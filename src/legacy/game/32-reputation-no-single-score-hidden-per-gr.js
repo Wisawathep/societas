@@ -92,22 +92,7 @@ Object.assign(CARDS,{
  empbrand:{t:"แบรนด์นายจ้าง (Employer Brand)",th:"Ambler และ Barrow (1996) เสนอว่าบริษัทมีแบรนด์ในสายตาคนทำงานเหมือนมีแบรนด์ในสายตาลูกค้า ได้แก่ ประโยชน์ด้านงาน เงิน และจิตใจที่พนักงานได้รับ แบรนด์นายจ้างที่ดีทำให้หาคนง่ายขึ้นและจ้างได้ในราคาที่สมเหตุผล",ex:"บทความ The Employer Brand ใน Journal of Brand Management (1996) และเว็บรีวิวที่ทำงานที่ผู้สมัครใช้อ่านก่อนตัดสินใจ (ในเกมใช้ชื่อสมมติ OfficeTalk)",src:"https://doi.org/10.1057/bm.1996.42",use:"การเลิกจ้างแบบไม่ใส่ใจหรือให้ทีมทำ OT ยาวๆ จะกลายเป็นรีวิว และทำให้คนสมัครน้อยลงหรือขอเงินเดือนสูงขึ้นอีกหลายเดือน",g:"people",lv:1},
  signal:{t:"อ่านสัญญาณแทนคะแนน",th:"ทฤษฎี Signaling ของ Michael Spence (1973) อธิบายว่าเมื่อข้อมูลไม่เท่ากัน ฝ่ายหนึ่งต้องอ่านสัญญาณที่สังเกตได้ ผู้บริหารก็เช่นกัน ไม่มีใครบอกคะแนนชื่อเสียง แต่ดูได้จากจำนวนลูกค้าที่ติดต่อเข้ามาเอง ส่วนลดที่ถูกขอ จำนวนผู้สมัครงาน และท่าทีของธนาคาร",ex:"บทความ Job Market Signaling ใน Quarterly Journal of Economics (1973) และในไทย ธนาคารขอดูงบการเงินที่บริษัทยื่นต่อกรมพัฒนาธุรกิจการค้าก่อนพิจารณาวงเงิน",src:"https://doi.org/10.2307/1882010",use:"ทุกเดือนดูหน้าบริษัทส่วนสัญญาณจากตลาด ถ้าลูกค้าขอลดมากขึ้นหรือคนสมัครน้อยลง แปลว่าบางกลุ่มเริ่มมองคุณต่างไปแล้ว",g:"strat",lv:1}});
 
-function renderCompany(){
- const P=S.profile;if(!P)return;repInit();const rank=RANKS.filter(r=>repAll()>=r[0]).pop()[1];
- const won=S.deals.filter(d=>d.stage==='won').length,lost=S.deals.filter(d=>d.stage==='lost').length;
- const roles=ROLES.map(r=>[r.r,S.team.filter(p=>p.r===r.r).length]).filter(x=>x[1]);
- const st={qual:'Qualified',lead:'ติดต่อมา',met:'ประชุมแล้ว',proposed:'รอคำตอบ',won:'ลูกค้าของเรา',lost:'ไม่ได้งาน',tor:'ประกาศ TOR',prep:'อ่าน TOR แล้ว',bid:'ยื่นซองแล้ว'};
- $('company').innerHTML=`<div class="hero"><section class="pan"><h2><span class="ptitle">โปรไฟล์บริษัท</span></h2>
-  <h1 style="box-shadow:8px 8px 0 ${COLORS[P.color]}">${esc(P.name)}</h1><br><span class="rank">${rank}</span>
-  <table style="margin-top:10px"><tr><td>CEO</td><td>${esc(CEO_BG[P.ceo].t)}</td></tr><tr><td>กลุ่มลูกค้าที่เน้น</td><td>${esc(FOCUS[P.focus].t)}</td></tr><tr><td>เงินทุนเริ่มต้น</td><td>${esc(FUND[P.fund].t)}</td></tr><tr><td>ที่ทำงาน</td><td>${esc(OFFICE[P.office].t)}</td></tr><tr><td>คุณถือหุ้น</td><td>${Math.round((1-S.equity)*100)}%</td></tr><tr><td>หนังสือรับรองผลงาน</td><td>${portN()} ฉบับ</td></tr></table></section>
-  <section class="pan"><h2><span class="ptitle">ผลงาน</span></h2><div class="kv"><div><span>ดำเนินการมา</span><b>${Math.min(S.month,LEN()||S.month)} ด.</b></div><div><span>ได้งาน</span><b>${won}</b></div><div><span>ไม่ได้งาน</span><b>${lost}</b></div><div><span>รายได้สะสม</span><b>${B(S.fin.rev)}</b></div><div><span>กำไรสะสม</span><b class="${S.fin.rev-S.fin.cost<0?'bad':''}">${B(S.fin.rev-S.fin.cost)}</b></div><div><span>การ์ดความรู้</span><b>${S.cards.length}/${Object.keys(CARDS).length}</b></div></div></section></div>
-  ${repHTML()}<main class="cmain" style="padding:0"><div><section class="pan"><h2><span class="ptitle">ลูกค้า</span></h2>${S.deals.map(d=>`<div class="person hasav">${clientAv(d.id,60,72)}<div><b>${esc(CLIENTS[d.id].name)}</b><br><span class="note">${esc(CLIENTS[d.id].who)}</span></div><div class="note">${st[d.stage]||''}${d.price&&d.stage==='won'?'<br>'+B(d.price):''}</div></div>`).join('')}</section>
-  <section class="pan"><h2><span class="ptitle">ความสำเร็จ</span> <span class="note">${Object.keys(S.ach||{}).length}/${ACH.length} · ${achPts()} แต้ม</span> <button class="sm" data-go="achieve">ดูทั้งหมด</button></h2>${ACH.filter(a=>(S.ach||{})[a.id]).sort((x,y)=>S.ach[y.id]-S.ach[x.id]).slice(0,4).map(achCard).join('')||'<p class="note">ยังไม่ได้ปลดล็อก ลองเปิดหน้าความสำเร็จดูว่าเป้าไหนใกล้ที่สุด</p>'}</section></div>
-  <div><section class="pan"><h2><span class="ptitle">โครงสร้างทีม</span></h2>${roles.map(([r,n])=>`<div class="rbar"><span>${esc(r)}</span><i style="width:${n/Math.max(1,S.team.length)*100}%"></i><span>${n}</span></div>`).join('')||'<p class="note">ไม่มีพนักงาน</p>'}<p class="note">ทีม ${S.team.length} คน · เงินเดือนรวม ${B(S.team.reduce((a,p)=>a+p.s,0))}</p></section><section class="pan"><h2><span class="ptitle">ความสามารถ CEO</span></h2>${compHTML()}</section></div></main>`;
-}
-function renderRoles(){
- $('roleSum').innerHTML=ROLES.map(r=>{const n=S.team.filter(p=>p.r===r.r).length;return `<div class="person"><div><b>${esc(r.r)}</b> <span class="note">× ${n}</span><br><span class="note">${esc(r.x)}</span></div></div>`}).join('');
-}
+// renderCompany() and renderRoles() are React now (src/ui/Company.tsx)
 // renderCodex() is React now (src/ui/Codex.tsx)
 async function loadMeets(){
  const el=$('meets');if(!db){el.innerHTML='<p class="note">ต้องเปิดบน claude.ai จึงจะดูบันทึกการประชุมจากฐานข้อมูลได้</p>';return}

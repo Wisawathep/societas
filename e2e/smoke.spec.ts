@@ -86,3 +86,20 @@ test('React codex lists every card and opens an unlocked one', async ({ page }) 
   }
   expect(errors).toEqual([]);
 });
+
+test('React company profile and role summary', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await page.getByRole('button', { name: /^เริ่มเกม/ }).click();
+  await page.locator('#sName').fill('ProfileCo');
+  for (let i = 0; i < 3; i++) await page.locator('#mbox button.pri').last().click();
+  await expect(page.locator('#company')).toBeEmpty();
+  await page.locator('#nav [data-go="company"]').evaluate((b: HTMLElement) => b.click());
+  await expect(page.locator('#company h1')).toHaveText('ProfileCo');
+  await expect(page.locator('#company .rank')).toHaveText('Software House ที่เริ่มมีชื่อ'); // same as legacy: reputation starts at 50
+  await expect(page.locator('#company .rbar').first()).toBeAttached();
+  await page.locator('#nav [data-go="team"]').evaluate((b: HTMLElement) => b.click());
+  await expect(page.locator('#roleSum .person')).toHaveCount(9);
+  expect(errors).toEqual([]);
+});

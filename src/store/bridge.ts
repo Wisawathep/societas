@@ -26,8 +26,19 @@ export interface LegacyHelpers {
   avatar(p: object): string;
   /** Short client name for a deal id (legacy `projName`). */
   projName(id: string): string;
-  /** Client portrait HTML (legacy `clientAv`). */
-  clientAv(id: string): string;
+  /** Client portrait HTML (legacy `clientAv`), optionally at a size. */
+  clientAv(id: string, w?: number, h?: number): string;
+  /** Current screen id (legacy `VIEW`); screens with render side effects draw only when shown. */
+  view(): string;
+  /** Profile option labels and company colours (legacy `FOCUS`, `COLORS`). */
+  focus(id: string): { t: string };
+  color(id: string): string;
+  /** Reputation panel, CEO competency bars, achievement card, achievement list and points. */
+  repHTML(): string;
+  compHTML(): string;
+  achCard(a: object): string;
+  achs(): { id: string }[];
+  achPts(): number;
   /** Client record incl. AI-made clients added at runtime (legacy `CLIENTS[id]`). */
   client(id: string): any; // eslint-disable-line @typescript-eslint/no-explicit-any
   /** Project as the CEO sees it: team-reported progress unless a PM or audit (legacy `viewP`). */
