@@ -244,18 +244,5 @@ function achCard(a){const got=(S.ach||{})[a.id];let r=[0,1];try{r=a.f()}catch(e)
  return `<div class="achc ${got?'got':''} t-${a.tr}"><span class="medal ${got?a.tr:'off'}" aria-hidden="true"></span><div><b>${hid?'ความสำเร็จลับ':esc(a.t)}</b><span class="note">${hid?'คำใบ้: '+esc(a.sec):esc(a.d)}</span>
  ${got?`<span class="adone">ปลดล็อกเดือนที่ ${got} · ${ATIER[a.tr][0]} +${ATIER[a.tr][1]}</span>`:hid?'':`<div class="apb" role="progressbar" aria-valuenow="${pc}" aria-valuemin="0" aria-valuemax="100" aria-label="ความคืบหน้า"><i style="width:${pc}%"></i></div><span class="note">${r[1]>1?big(r[0])+' / '+big(r[1]):'ยังไม่สำเร็จ'} · ${ATIER[a.tr][0]} ${ATIER[a.tr][1]} แต้ม</span>`}
  ${CARDS[a.c]&&!hid?`<button class="sm" data-act="card" data-id="${a.c}">หลักคิด: ${esc(CARDS[a.c].t.split(':')[0])}</button>`:''}</div></div>`}
-function renderAch(){const el=$('achx');if(!el||!S.profile)return;checkAch();const A=S.ach||{},got=ACH.filter(a=>A[a.id]),pts=achPts(),max=ACH.reduce((x,a)=>x+ATIER[a.tr][1],0);
- const rk=ARANK.filter(r=>pts>=r[0]).pop(),nx=ARANK.find(r=>r[0]>pts);
- const prog=a=>{try{const r=a.f();return r[0]/r[1]}catch(e){return 0}};
- const near=ACH.filter(a=>!A[a.id]&&!a.sec).map(a=>[a,prog(a)]).filter(x=>x[1]>0).sort((x,y)=>y[1]-x[1]).slice(0,3).map(x=>x[0]);
- const T={b:0,s:0,g:0};got.forEach(a=>T[a.tr]++);
- const show=a=>AFILT==='all'||(AFILT==='got'?!!A[a.id]:!A[a.id]);
- el.innerHTML=`<div class="hero"><section class="pan"><h2><span class="ptitle">ความสำเร็จของ CEO</span></h2>
-  <div class="kv"><div><span>แต้มความสำเร็จ</span><b>${pts} / ${max}</b></div><div><span>ปลดล็อกแล้ว</span><b>${got.length} / ${ACH.length}</b></div><div><span>ระดับ</span><b>${rk[1]}</b></div></div>
-  <div class="apb big" role="progressbar" aria-valuenow="${Math.round(pts/max*100)}" aria-valuemin="0" aria-valuemax="100" aria-label="แต้มรวม"><i style="width:${pts/max*100}%"></i></div>
-  <p class="note">${nx?`อีก ${nx[0]-pts} แต้มจะขึ้นเป็น ${nx[1]}`:'คุณถึงระดับสูงสุดแล้ว'} · เหรียญทอง ${T.g} · เงิน ${T.s} · ทองแดง ${T.b}</p>
-  <p class="note">ความสำเร็จวัดจากสิ่งที่ CEO ตัวจริงต้องทำได้ ทุกข้อผูกกับการ์ดหลักคิด กดอ่านได้ว่าทำไมเรื่องนี้สำคัญ</p></section>
-  <section class="pan"><h2><span class="ptitle">ใกล้สำเร็จ</span></h2>${near.map(achCard).join('')||'<p class="note">เริ่มเล่นสักพักแล้วจะเห็นเป้าที่ใกล้สำเร็จตรงนี้</p>'}</section></div>
-  <div class="acts afilt" role="group" aria-label="กรองความสำเร็จ">${[['all','ทั้งหมด'],['got','ปลดล็อกแล้ว'],['todo','ยังไม่ปลดล็อก']].map(([k,l])=>`<button class="sm${AFILT===k?' on':''}" data-act="afilt" data-id="${k}" aria-pressed="${AFILT===k}">${l}</button>`).join('')}</div>
-  ${Object.keys(ACG).map(g=>{const L=ACH.filter(a=>a.g===g),V=L.filter(show);return V.length?`<section class="pan"><h2><span class="ptitle">${ACG[g]}</span> <span class="note">${L.filter(a=>A[a.id]).length}/${L.length}</span></h2><div class="achg">${V.map(achCard).join('')}</div></section>`:''}).join('')||'<p class="note">ไม่มีรายการในตัวกรองนี้</p>'}`}
+// renderAch() is React now (src/ui/Achievements.tsx)
 // ---- rep.js ----
