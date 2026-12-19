@@ -1,3 +1,4 @@
+let CANDN=0; // candidates made in the same millisecond used to get the same id (~1 in 900)
 // ---------- company profile options ----------
 const CEO_BG={dev:{t:'อดีต Developer',d:'ประเมินงานแม่น ทีมเร็วขึ้น +2 แต้มงาน/เดือน แต่ถามลูกค้าได้ 5 ข้อต่อการประชุม',v:2,q:5,ch:0},sales:{t:'อดีตฝ่ายขาย',d:'ถามลูกค้าได้ 8 ข้อต่อการประชุม และลูกค้าตอบรับง่ายขึ้น +5%',v:0,q:8,ch:.05},fin:{t:'อดีตนักการเงิน',d:'ได้วงเงิน OD ตั้งแต่วันแรก ดอกเบี้ยถูกลงครึ่งหนึ่ง',v:0,q:6,ch:0}};
 const FOCUS={gov:{t:'งานภาครัฐ',d:'ข้อเสนอเทคนิคได้คะแนนเพิ่ม +8 และงานรัฐมาเร็วขึ้น'},priv:{t:'งานเอกชน',d:'ลูกค้าเอกชนตอบรับง่ายขึ้น +5%'},st:{t:'สตาร์ทอัพและนวัตกรรม',d:'มีลูกค้าสตาร์ทอัพตั้งแต่เดือนแรก ทีมขวัญกำลังใจ +5'}};
@@ -27,7 +28,7 @@ function genCand(used){
  let t=Math.random()*ROLES.reduce((a,x)=>a+x.p,0),ro=ROLES.find(x=>(t-=x.p)<0)||ROLES[3];const kk=ri(ro.k[0],ro.k[1]),k=kk,claim=Math.min(5,k+(Math.random()<.3?1:0));
  const n=NAMES.filter(x=>!used.includes(x));const name=n[ri(0,n.length-1)]||'นิว';used.push(name);
  const s=Math.round((ro.s[0]+(ro.s[1]-ro.s[0])*(claim-ro.k[0]+Math.random())/(ro.k[1]-ro.k[0]+1))/1000)*1000;
- return {id:'c'+Date.now().toString(36)+ri(100,999),n:name,r:ro.r,k,claim,s,tr:TRAITS[ri(0,TRAITS.length-1)][0],yrs:Math.max(1,k*2+ri(-1,2)),known:false};
+ return {id:'c'+Date.now().toString(36)+ri(100,999)+'_'+(++CANDN),n:name,r:ro.r,k,claim,s,tr:TRAITS[ri(0,TRAITS.length-1)][0],yrs:Math.max(1,k*2+ri(-1,2)),known:false};
 }
 
 const TERMS={'30/40/30':{d:.3,m:.4,f:.3,pen:.05},'50/50':{d:.5,m:0,f:.5,pen:.12},'0/50/50':{d:0,m:.5,f:.5,pen:0}};

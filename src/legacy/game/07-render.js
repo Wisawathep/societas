@@ -5,7 +5,7 @@ function sbarRender(){if(!$('sbYM')||!S.profile)return;const m=S.month,L=LEN();$
  const mx=Math.max(CFG.AP,S.ap);$('sbPips').innerHTML=Array.from({length:mx},(_,i)=>`<i class="${i<S.ap?'':'used'}"></i>`).join('');$('sbApN').textContent=`${S.ap}/${CFG.AP}`;
  const ap=document.querySelector('.ceop .sbap');const pk=S.profile.name+'|'+S.profile.color;if($('ceoPor').dataset.k!==pk){$('ceoPor').dataset.k=pk;$('ceoPor').innerHTML=portrait(Object.assign({anim:'idle',d:'-2s'},ceoLook()))}ap.setAttribute('aria-label',`แต้มเวลา CEO เหลือ ${S.ap} จาก ${CFG.AP}`);document.querySelector('.ceop').classList.toggle('low',S.ap<=2);if(SBAP!==null&&SBAP!==S.ap){ap.classList.remove('bump');void ap.offsetWidth;ap.classList.add('bump')}SBAP=S.ap;
  $('sbProg').textContent=S.over?'จบเกมแล้ว':L?`ผ่านไป ${m} จาก ${L} เดือน`:''}
-BRIDGE.provide({avatar,projName,clientAv,client:id=>CLIENTS[id],viewP,pstat,view:()=>VIEW,focus:id=>FOCUS[id],color:id=>COLORS[id],repHTML,compHTML,achCard,achs:()=>ACH,achPts,fcHTML,planGm:()=>plan().gm});
+BRIDGE.provide({avatar,projName,clientAv,client:id=>CLIENTS[id],viewP,pstat,view:()=>VIEW,focus:id=>FOCUS[id],color:id=>COLORS[id],repHTML,compHTML,achCard,achs:()=>ACH,achPts,fcHTML,planGm:()=>plan().gm,mailSel:()=>MSEL,pcHTML});
 function render(){try{cityHQ()}catch(e){}
  sbarRender(); // HQ panels are React screens (src/ui/*.tsx), drawn at BRIDGE.publish below
  $('nCards').textContent=S.cards.length;syncV6();checkAch();watchCut();if(S.profile)$('nAch').textContent=Object.keys(S.ach||{}).length+'/'+ACH.length;if($('nMail')){const un=(S.mail||[]).filter(x=>!x.read).length;$('nMail').textContent=un||'';$('bMail').setAttribute('aria-label','อีเมล'+(un?' '+un+' ฉบับยังไม่อ่าน':''));if(!$('mailPop').hidden)renderMailPop()}
@@ -13,6 +13,7 @@ function render(){try{cityHQ()}catch(e){}
  $('aOD').disabled=S.od;$('aFree').disabled=S.freeUsed;$('aLead').disabled=S.prospect===S.month||S.over;$('aMentor').disabled=S.mentorM===S.month||S.over;$('aLead2').disabled=$('aLead').disabled;
  const act=actDeals();
  act.forEach(viewP); // draws the hidden report bias here, as before; deals and projects are React (src/ui/Deals.tsx)
+ if(VIEW==='inbox'&&S.profile){syncV6();const M=S.mail||[],sel=M.find(x=>x.id===MSEL)||M[0];if(sel)sel.read=true} // inbox screen is React (src/ui/Docs.tsx)
  BRIDGE.publish(S); // React screens (src/ui) re-render from here; the event log is one of them
  $('game').classList.toggle('noco',!S.profile);
  renderTitle();renderView();renderAdvisor();

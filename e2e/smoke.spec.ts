@@ -103,3 +103,20 @@ test('React company profile and role summary', async ({ page }) => {
   await expect(page.locator('#roleSum .person')).toHaveCount(9);
   expect(errors).toEqual([]);
 });
+
+test('React docs and inbox open documents and mails through legacy handlers', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await page.getByRole('button', { name: /^เริ่มเกม/ }).click();
+  await page.locator('#sName').fill('DocCo');
+  for (let i = 0; i < 3; i++) await page.locator('#mbox button.pri').last().click();
+  await page.evaluate(() => { location.hash = 'docs'; });
+  await page.locator('#docsx .tile[data-k="profile"]').evaluate((b: HTMLElement) => b.click());
+  await expect(page.locator('#mbox .paper h3')).toHaveText('Company Profile และ Initial Business Plan');
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => { location.hash = 'inbox'; });
+  await expect(page.locator('#inboxx .mrow').first()).toHaveClass(/cur/);
+  await expect(page.locator('#inboxx .mrow.cur')).not.toHaveClass(/unread/);
+  expect(errors).toEqual([]);
+});
