@@ -195,3 +195,29 @@ test('React meeting room shows reports and a directive toggles through legacy', 
   await expect(page.locator('#meeting')).toContainText('เลือกแล้ว 1/2');
   expect(errors).toEqual([]);
 });
+
+test('React title menu offers the save slots once the DB has a save', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript(() => {
+    const docs: Record<string, unknown> = {};
+    const ref = (p: string) => ({
+      get: async () => ({ exists: p in docs, data: () => docs[p] }),
+      set: async (v: unknown) => { docs[p] = v; },
+      delete: async () => { delete docs[p]; },
+    });
+    const col = () => ({ orderBy: () => col(), limit: () => col(), get: async () => ({ docs: [] }) });
+    (window as any).claude = { use: async (c: string) => (c === 'db' ? { doc: ref, collection: col } : null) };
+  });
+  await page.goto('/');
+  await expect(page.locator('#tmenu [data-act="newgame"]')).toContainText('เริ่มเกม');
+  await expect(page.locator('#tmenu [data-go="codex"]')).toContainText('ปลดล็อกแล้ว 0/');
+  await page.locator('#tmenu [data-act="newgame"]').click();
+  await page.locator('#sName').fill('TitleCo');
+  for (let i = 0; i < 3; i++) await page.locator('#mbox button.pri').last().click();
+  await page.locator('#bExit').evaluate((b: HTMLElement) => b.click());
+  await expect(page.locator('#tmenu [data-act="slots"]')).toContainText('TitleCo');
+  await expect(page.locator('#tmenu [data-act="slots"]')).toContainText('สล็อตเซฟ 1/5');
+  await expect(page.locator('#tmenu [data-act="newgame"]')).toContainText('ก่อตั้งบริษัทใหม่');
+  expect(errors).toEqual([]);
+});
