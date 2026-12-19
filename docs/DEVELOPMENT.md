@@ -1,0 +1,74 @@
+# Societas: Developer notes
+
+How the game is built, tested and migrated. The player-facing intro is in the [README](../README.md).
+
+## Stack
+
+| Layer | Tool | Where |
+|---|---|---|
+| Language | TypeScript (strict) | everywhere |
+| Game rules | pure TS, no React, no DOM | `src/engine/` |
+| Content | JSON (cards, clients, roles, config) | `src/content/` |
+| State | Zustand (wires engine → UI → saves) | `src/store/` |
+| UI | React + Vite, Tailwind CSS v4, Motion (Framer Motion) | `src/ui/` |
+| Artifact runtime | typed `window.claude` (db, sample, hot) | `src/platform/` |
+| Unit + parity tests | Vitest | `tests/` |
+| Browser tests | Playwright on the built file | `e2e/` |
+
+## Commands
+
+```bash
+npm install
+npm run dev          # local dev server (no DB outside claude.ai)
+npm test             # engine unit tests + parity tests against the legacy build
+npm run build        # typecheck, then dist/index.html (single file)
+PW_CHROME=/usr/bin/google-chrome npm run e2e   # or: npx playwright install chromium && npm run e2e
+npm run content:extract -- path/to/legacy.html # refresh src/content/legacy/*.json
+node scripts/render-banner.mjs   # re-render README art docs/*.png from docs/banner/*.html
+```
+
+## Saves stay compatible
+
+Same documents as the legacy build: `saves/slot1..5` = `{state: JSON, month, sum, at}`,
+`saves/meta` = `{cur}`, `saves/side` = Side Story, `meetings/*` = chat transcripts.
+`GameState.v` stays `2`. Fields the new engine does not know yet are kept untouched.
+
+## How the game is built today
+
+The whole game now lives in this repo and builds from it:
+
+- `src/legacy/game/NN-*.js` is the game code, split by section from the v9.1 single file.
+  The build concatenates the parts back into one scope (`src/legacy/plugin.ts`), so it runs
+  exactly as before. `src/legacy/style.css`, `body.html` and `head.html` hold the rest.
+- `src/engine/` holds rules already rewritten in typed, pure TypeScript with parity tests.
+  The legacy scope imports it as `ENGINE` (see `src/legacy/plugin.ts`), so a ported rule has
+  exactly one implementation.
+- `src/ui/`, `src/store/`, `src/platform/` are the React/Zustand side. Legacy `render()` calls
+  `BRIDGE.publish(S)`; React screens read it with `useLegacy` and are mounted into the legacy
+  layout by id (`src/ui/mount.tsx`). Tailwind is loaded without preflight so legacy CSS is untouched.
+
+Edit the game here (not in the old `ceo-sim/side-src` patch scripts), then `npm run build`
+and publish `dist/index.html`.
+
+## Migration plan
+
+1. ✅ Toolchain, config, calendar, tax rules, save format
+2. ✅ Finance month close in `src/engine/finance.ts` (parity-tested against legacy `endMonth`)
+3. ✅ Whole game moved into the repo and built by Vite (`src/legacy`), bot parity in `e2e/parity.spec.ts`
+4. ✅ Legacy code calls the TS engine (config, tax, calendar, finance close, burn/outflow) via `ENGINE`
+5. ✅ Team velocity and the monthly project step in `src/engine/projects.ts`; market salary, flight risk, performance in `src/engine/people.ts` (hiring/market still legacy)
+6. ✅ Sales math in `src/engine/sales.ts`: proposal win chance, discount ask, gov technical score, e-Bidding evaluation (pipeline UI flow still legacy)
+7. ✅ Reputation memory in `src/engine/reputation.ts` (segments, half-lives, spill-over, blacklist); events/mail/achievements still legacy
+8. ✱ Screens move to React one at a time: bridge in `src/store/bridge.ts` (legacy `render()` publishes S), screens mounted by `src/ui/mount.tsx`. Done: event log, HQ stats, latest log, receivables, labour market, team, deals, active projects, CEO time points, game-over bar, company profile, role summary, finance summary, documents, inbox, achievements, HR table, learning, strategy (plan and variance), codex (cards from `src/content/cards.ts`), sales pipeline and requirement analysis (weighted pipeline in `src/engine/sales.ts`)
+9. AI meetings and advisor via typed `sample`; Side Story
+10. Fix remaining review findings on the new stack
+
+Each step is a PR. The live artifact can be republished from `dist/index.html` at any step,
+because the bot parity test checks the build plays like the live game.
+
+## Tests
+
+- `npm test`: engine unit tests and parity tests (`tests/legacy/oracle.ts` runs the frozen
+  legacy file `legacy/index.v9.1.html` in jsdom and calls its functions).
+- `npm run build && npm run e2e`: Playwright smoke tests plus a bot that plays 3 seeded games on
+  both the legacy file and the new build and requires the same pop-ups and the same numbers.
