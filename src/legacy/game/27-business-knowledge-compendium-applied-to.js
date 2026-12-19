@@ -145,10 +145,10 @@ const knownP=d=>d.audit===S.month||S.team.some(x=>x.as===d.id&&x.r==='Project Ma
 function viewP(d){const p=d.proj;if(!p||knownP(d))return p;if(p.bias==null)p.bias=+(.1+rnd()*.15).toFixed(2);const f=v=>Math.min(p.effort*.97,v*(1+p.bias));return {...p,done:Math.max(p.done,f(p.done)),hd:(p.hd||[]).map(f)}}
 const cpiK=d=>knownP(d)?cpiOf(d):null,gmK=d=>knownP(d)?gmNow(d):null;
 // 4: Brooks's Law for anyone who joins a running project; 8: WIP limit
-const nc=(p,d)=>!!(S.asSnap&&d.proj&&d.proj.done>0&&S.asSnap[p.id]!==undefined&&S.asSnap[p.id]!==d.id&&p.h!==S.month);
-const wipLim=()=>2+S.team.filter(p=>p.r==='Project Manager (PM)').length;
-const wipF=()=>{const n=actDeals().length,l=wipLim();return n>l?Math.max(.75,1-.07*(n-l)):1};
-const qaCap=d=>S.team.filter(x=>x.as===d.id&&x.r==='QA Engineer').reduce((a,x)=>a+x.k*(0.6+x.m/250)*1.6*(x.h===S.month?.5:1),0)*3;
+const nc=(p,d)=>ENGINE.newcomer(S,p,d);
+const wipLim=()=>ENGINE.wipLimit(S);
+const wipF=()=>ENGINE.wipFactor(S);
+const qaCap=d=>ENGINE.qaCapacity(S,d);
 // 5: Cynefin Complex events: context decides which option works, a small probe reveals it
 const isCx=k=>(EVTAG[k]||[])[1]==='Complex';
 function cxSwap(k){S.cx=S.cx||{};const id=k+'@'+S.month;if(S.cx[id]==null)S.cx[id]=rnd()<.3?1:0;return !!S.cx[id]}

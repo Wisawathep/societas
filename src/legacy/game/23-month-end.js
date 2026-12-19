@@ -6,32 +6,7 @@ function endMonth(){
  const EF=(f,...x)=>{const c=ENGINE.newClose(S);c.lines=lines;f(S,c,...x);mRev+=c.rev;mCost+=c.cost;mIn+=c.cin;mDC+=c.dc;c.learn.forEach(k=>learn(k))};
  syncV6();dirPre(lines);
  // projects + revenue recognition (percentage of completion)
- const act=S.deals.filter(d=>d.stage==='won'&&d.proj&&d.proj.done<d.proj.effort&&!d.paused);
- let otCost=0;
- (S.ma||[]).forEach(m=>{if(m.until===S.month-1&&!m.w&&!m.rn&&CLIENTS[m.id]){m.rn=1;const d=deal(m.id),q=d&&d.proj?d.proj.q:70;if(rnd()<clamp((q-30)/60+(dirOn('farm')?.15:0),.3,.95)){m.until+=12;m.rn=0;lines.push([`${CLIENTS[m.id].who} ต่อสัญญา MA อีก 12 เดือน`,0]);learn('mrr')}else lines.push([`${CLIENTS[m.id].who} ไม่ต่อสัญญา MA`,0])}});
- S.ma=(S.ma||[]).filter(m=>m.until>=S.month);let load=S.ma.reduce((a,m)=>a+m.pts,0)*(has('DevOps Engineer')?.6:1);const load0=load;
- act.forEach(d=>{const p=d.proj,c=CLIENTS[d.id],boost=S.managed.includes(d.id)?1.15:1,before=p.done;
-  const mem=S.team.filter(x=>x.as===d.id),add0=projV(d),qa=(mem.some(x=>x.r==='QA Engineer')?15:0)+(mem.some(x=>x.r==='DevOps Engineer')?10:0);
-  let add=add0*(cal(S.month)===4?.85:1)*dirVel();if(load>0&&add>0){const x=Math.min(load,add);add-=x;load-=x}
-  if(!add0)lines.push([`ไม่มีใครทำงาน ${c.name} เดือนนี้`,0]);if(mem.some(x=>nc(x,d))){learn('brooks');lines.push([`${projName(d.id)}: มีคนเพิ่งย้ายเข้าโครงการที่เดินอยู่ ต้องเรียนรู้งานและคนเดิมต้องสอน เดือนนี้ช้าลง (Brooks's Law)`,0])}if(wipF()<1&&d===act[0]){learn('littles');lines.push([`ทำ ${actDeals().length} โครงการพร้อมกัน เกินที่ทีมบริหารได้ (${wipLim()}) ทุกโครงการช้าลง ${Math.round((1-wipF())*100)}% (Little's Law)`,0])}
-  {const qm=mem.filter(x=>x.r==='QA Engineer');if(qm.length){const cap=qaCap(d),tot=add+(p.wait||0),pass=Math.min(tot,cap);p.wait=tot-pass;add=pass;if(p.wait>.5){learn('toc');lines.push([`${projName(d.id)}: งานรอทดสอบ ${Math.round(p.wait)} แต้ม QA ตรวจไม่ทัน (คอขวด)`,0])}}else if(p.wait){add+=p.wait;p.wait=0}}
-  {const dc=mem.reduce((a,m)=>a+m.s+Math.min(m.s*CFG.SSO_RATE,ssoCap())+(p.ot?m.s*.25:0),0);p.cost=(p.cost||0)+dc;mDC+=dc}
-  if(!mem.some(x=>x.r==='QA Engineer'))p.debt=(p.debt||0)+add*.08*(p.ot?1.5:1)*dirDebt();
-  if(!d.ko&&S.month>(d.wonM||0)){p.q=clamp(p.q-2,20,100);lines.push([`${projName(d.id)}: ยังไม่มี Kick-off ทีมกับลูกค้าเข้าใจขอบเขตไม่ตรงกัน คุณภาพลดลง`,0])}
-  p.done=Math.min(p.effort,p.done+add);if(p.ot){otCost+=mem.reduce((x,m)=>x+m.s*.25,0);learn('ot')}
-  const r=Math.max(0,d.price*p.done/p.effort-(p.rec||0));p.rec=(p.rec||0)+r;mRev+=r;
-  p.q=clamp(p.q+(S.managed.includes(d.id)?4:0)+(mem.some(x=>x.r==='Project Manager (PM)')?3:0)+(mem.some(x=>x.r==='Business Analyst (BA)')?2:0)+(mem.some(x=>x.r==='System Analyst (SA)')?2:0)+mem.filter(x=>x.tr==='ละเอียด').length*2-(p.ot?5:0)-(d.id==='startup'&&d.type!=='tm'&&!d.facts.includes('change')?3:0),20,100);
-  const t=TERMS[d.term]||{d:0,m:.4,f:.3};
-  const mile=c.type==='gov'?[[.33,.3],[.66,.4],[1,.3]]:[[.5,t.m],[1,t.f]];
-  p.ms=p.ms||[];mile.forEach(([th,pct],i)=>{if(pct&&!p.ms.includes(i)&&p.done>=th*p.effort){p.ms.push(i);(p.msM=p.msM||{})[i]=S.month;
-   const fail=rnd()*100>p.q+10+qa+(d.ko&&d.ko.acc?15:0)+(d.uat&&S.month-d.uat<=2?15:0);const m=S.month+(c.pay||1)+(fail?1:0);
-   addRecv(d,pct,`งวดที่ ${i+1}`,m);lines.push([`ส่งมอบงวด ${i+1}: ${c.who}${fail?' (ตรวจรับไม่ผ่านรอบแรก ต้องแก้ เงินเลื่อน)':''}`,0])}});
-  p.hd=(p.hd||[]).concat(Math.round(p.done));
-  if(p.done>=p.effort){d.doneM=S.month;lines.push([`ส่งมอบงานครบ: ${c.name}`,0]);if(d.pbond&&!d.pbRet){d.pbRet=1;S.bonds-=d.pbond;S.cash+=d.pbond;lines.push(['ได้รับหลักประกันสัญญาคืนหลังส่งมอบครบ',d.pbond])}if(d.ip==='keep'){S.lib=S.lib||{};S.lib[mseg(c)]=(S.lib[mseg(c)]||0)+1;lines.push(['เก็บโมดูลจากโครงการนี้เข้าคลังโค้ดของบริษัท งานกลุ่มเดียวกันครั้งหน้าจะเร็วขึ้น',0])}if(p.bc&&d.price){d.actGM=(d.price-(p.cost||0)/(p.ds||1))/d.price;lines.push([`${projName(d.id)}: กำไรขั้นต้นตอนเสนอ ${Math.round((d.estGM||0)*100)}% → จริง ${Math.round(d.actGM*100)}%`,0]);if(d.actGM<(d.estGM||0)-.1)learn('planfall');outc('ops',d.actGM>=(d.estGM||0)-.05?80:40)}{const bug=Math.round(p.debt||0);if(bug>0){S.ma.push({id:d.id,fee:0,pts:Math.min(3,1+bug/4),until:S.month+2,w:true,bug:true});repAdj(-Math.min(5,bug),d.id,'พบบั๊กหลังส่งมอบ: '+c.name);lines.push([`พบบั๊กหลังส่งมอบ ${bug} จุด (ทีมไม่มี QA ทดสอบ) ต้องแก้ฟรี 2 เดือน`,0])}}if(c.type.startsWith('gov')){S.ma.push({id:d.id,fee:0,pts:1,until:S.month+12,w:true});lines.push(['เริ่มระยะรับประกันความชำรุดบกพร่อง 12 เดือน (แก้ฟรี กันคน 1 แต้มงาน/เดือน)',0]);learn('ma')}else d.maOffer=true;repAdj(p.q>70?6:-4,d.id,(p.q>70?'ส่งมอบงานคุณภาพดี: ':'ส่งมอบงานที่ลูกค้าไม่ค่อยพอใจ: ')+c.name);portAdd(d,c,p)}
-  if(!c.type.startsWith('gov')&&p.done<p.effort&&p.planM&&S.month-p.start+1>p.planM+1){repAdj(-1,d.id,'งานช้ากว่าแผนที่บอกลูกค้า: '+c.name);lines.push([`${projName(d.id)} ช้ากว่าแผนที่บอกลูกค้า ลูกค้าเริ่มไม่พอใจ`,0])}
-  if(c.type==='gov'&&p.done<p.effort&&d.due&&S.month>=d.due){cost('ค่าปรับส่งงานช้า ('+projName(d.id)+')',d.price*CFG.GOV_FINE_MONTH);d.fineT=(d.fineT||0)+d.price*CFG.GOV_FINE_MONTH;learn('extension')}
- });
- if(load0>0)lines.push([`ดูแลระบบหลังส่งมอบ (MA/รับประกัน) ใช้แรงทีม ${load0.toFixed(1)} แต้มงาน`,0]);
+ const PJ=ENGINE.newClose(S);PJ.lines=lines;const {act,otCost}=ENGINE.runProjects(S,PJ,{rng:rnd,client:id=>CLIENTS[id],projName,dirOn,repAdj,portAdd,outc,learn});mRev+=PJ.rev;mCost+=PJ.cost;mIn+=PJ.cin;mDC+=PJ.dc;
  S.ma.filter(m=>m.fee>0).forEach(m=>{const c=CLIENTS[m.id];mRev+=m.fee;S.recv.push({id:m.id,l:`${c.who}: ค่า MA`,a:m.fee*(1-whtR(deal(m.id),c)),v:m.fee*CFG.VAT,wht:m.fee*whtR(deal(m.id),c),m:S.month+1});
   if(m.sla&&rnd()<.2){if(has('DevOps Engineer'))lines.push([`ระบบ ${c.who} มีปัญหา ทีม DevOps แก้ทันตาม SLA`,0]);else{const f=m.fee*.1;S.cash-=f;mCost+=f;repAdj(-1,m.id,'ระบบลูกค้าล่ม แก้ไม่ทัน SLA');lines.push([`ระบบ ${c.who} ล่ม แก้ไม่ทัน SLA ถูกหักค่าบริการ 10%`,-f])}}});
  // receivables

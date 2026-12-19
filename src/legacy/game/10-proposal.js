@@ -77,5 +77,5 @@ function win(d){
  const bench=S.team.filter(p=>!p.as&&p.r!=='Account Manager'&&p.r!=='Business Analyst (BA)');bench.forEach(p=>p.as=d.id);log(bench.length?`จัด ${bench.map(p=>p.n).join(', ')} ที่ว่างอยู่ลงโปรเจคนี้ ปรับได้ในส่วนทีม`:'ไม่มีใครว่าง ต้องดึงคนจากงานอื่นมาทำโปรเจคนี้');
  {const v=projV(d)||teamV()*.5;d.proj.planM=c.type==='gov'?(c.months||6):Math.max(1,Math.ceil(d.proj.effort/Math.max(1,v)))}
 }
-function addRecv(d,pct,label,m){const c=CLIENTS[d.id],w=whtR(d,c),base=d.price*pct;S.recv.push({id:d.id,l:`${c.who}: ${label}`,a:base*(1-w),v:base*CFG.VAT,wht:base*w,m})}
+function addRecv(d,pct,label,m){ENGINE.addReceivable(S,d,CLIENTS[d.id],pct,label,m)}
 
