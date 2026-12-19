@@ -1,6 +1,8 @@
 # Notes for Claude
 
 - Reply to James in Thai.
+- The running game is `src/legacy/game/*.js` (one shared scope, concatenated in file order).
+  Fix bugs there; move a system to `src/engine` only with parity tests.
 - Game rules go in `src/engine/` as pure functions (no React/DOM, no Math.random: take an `Rng`).
 - Every rule ported from the legacy build needs a parity test in `tests/legacy/parity.test.ts`
   using `legacy()` from `tests/legacy/oracle.ts`. If the port intentionally fixes a legacy bug,
@@ -8,5 +10,5 @@
 - Keep the save format compatible (`src/engine/save.ts`). Never drop unknown state fields.
 - Content (cards, clients, events text) lives in JSON under `src/content/`, not in code.
 - Side Story state never touches the CEO game state.
-- Do not publish over the live artifact (https://claude.ai/artifact/VnsXMzawiiFZbe16mZi9qJ)
-  until step 9 of the migration plan in README.md.
+- Publish `dist/index.html` to the live artifact (https://claude.ai/artifact/VnsXMzawiiFZbe16mZi9qJ)
+  only when James asks, after `npm test` and `npm run e2e` pass.

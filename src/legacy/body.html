@@ -1,0 +1,118 @@
+<div id="v-title" class="title">
+ <div class="tbg" aria-hidden="true"><i></i><i></i><i></i></div><div class="tcity" aria-hidden="true"></div>
+ <div class="tinner">
+  <p class="tkick">Business Simulator · Software House Edition</p>
+  <h1 class="tlogo">SOCIETAS</h1>
+  <div class="tmenu" id="tmenu"></div>
+  <p class="tsave" id="tsave">กำลังเชื่อมต่อฐานข้อมูล...</p>
+ </div>
+</div>
+<div id="city" aria-hidden="true"></div>
+<div id="v-side" hidden></div>
+<div id="game" hidden>
+<div aria-live="polite"><button class="achtoast" id="achToast" data-go="achieve" hidden></button></div>
+<div class="logtw" aria-live="polite"><button class="logtoast" id="logToast" data-go="log" hidden></button></div>
+<div id="cutin" class="cutin" hidden aria-hidden="true"></div>
+<button class="advfab" id="advFab" aria-label="แชทกับเมนเทอร์" aria-controls="advChat" aria-expanded="false" hidden><span class="advfp" aria-hidden="true"></span><span class="advnb" id="advNb" hidden></span></button>
+<section class="advchat" id="advChat" role="dialog" aria-label="แชทกับเมนเทอร์" hidden><header class="advh"><div class="advhp" aria-hidden="true"></div><div><b>คุณอรุณี</b><small>เมนเทอร์และที่ปรึกษาของคุณ · อดีต CEO Software House 15 ปี (ตัวละครสมมติ)</small></div><button class="mx" id="advX" aria-label="ปิดแชท" title="ปิด (Esc)">✕</button></header><div class="advmsgs" id="advMsgs" aria-live="polite"></div><div class="advchips" id="advChips"></div><form class="advin" id="advForm"><input id="advQ" autocomplete="off" aria-label="พิมพ์คำถามถึงเมนเทอร์"><button class="pri" id="advSend">ส่ง</button></form></section>
+<div class="appbar"><div class="wrap abw">
+ <button class="ib" id="bMenu" aria-label="เปิดเมนู" aria-controls="nav" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+ <span class="brand">SOCIE<i>TAS</i></span><span class="crumb" id="crumb"></span><button class="pri" id="bEnd">จบเดือนนี้</button>
+ <span class="sp"></span>
+ <div class="mwrap"><button class="ib bell" id="bMail" aria-label="อีเมล" aria-haspopup="true" aria-controls="mailPop" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="M3.5 6l8.5 7 8.5-7"/></svg><span id="nMail" class="nb"></span></button>
+  <div class="mpop" id="mailPop" role="region" aria-label="อีเมลล่าสุด" hidden></div></div>
+ <button class="ib" id="bExit" data-go="title" aria-label="กลับเมนูหลัก" title="กลับเมนูหลัก"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4H6v16h8"/><path d="M10 12h10M17 9l3 3-3 3"/></svg></button>
+</div></div>
+<header class="top"><div class="hcity" aria-hidden="true"></div>
+ <div class="wrap">
+  <div class="hrow">
+   <div><h1 id="coTitle">Societas</h1><div class="sub" id="coname"></div></div>
+  </div>
+  <div class="stats" id="stats"></div>
+ </div>
+</header>
+<div class="wrap shell">
+<nav class="side" id="nav" aria-label="เมนูเกม">
+ <div class="grp nco"><div class="gl">ภาพรวม</div><button data-go="hq">CEO Dashboard</button></div>
+ <div class="grp nco"><div class="gl">งานลูกค้า</div><button data-go="sales">ขายและลูกค้า</button><button data-go="projects">โครงการ</button><button data-go="docs">เอกสาร</button></div>
+ <div class="grp nco"><div class="gl">บริหารองค์กร</div><button data-go="finance">การเงินและบัญชี</button><button data-go="team">บุคลากร</button><button data-go="meeting">ห้องประชุม</button></div>
+ <div class="grp nco"><div class="gl">กลยุทธ์และผลงาน</div><button data-go="strategy">กลยุทธ์และ BI</button><button data-go="company">บริษัท</button><button data-go="achieve">ความสำเร็จ <span id="nAch"></span></button><button data-go="log">บันทึก</button></div>
+ <div class="grp"><div class="gl">เรียนรู้</div><button data-go="learn">เรียนรู้และประเมิน</button><button data-go="codex">คลังความรู้ <span id="nCards">0</span></button><button data-go="howto">วิธีเล่น</button></div>
+</nav>
+<div class="ceop ceobar" id="ceoBar" role="status" aria-label="สถานะ CEO เดือนนี้"><div class="ceopor" id="ceoPor" aria-hidden="true"></div><div class="cbwho"><small>CEO</small><b id="cbCo"></b></div><div class="cbdate"><b id="sbYM"></b><span id="sbMon"></span></div><div class="sbap"><small class="sbl">แต้มเวลา CEO</small><span class="apbox sbpips" id="sbPips" aria-hidden="true"></span><b id="sbApN"></b></div><small id="sbProg"></small></div>
+<div class="scrim" id="scrim" hidden></div>
+<div class="content">
+ <p class="note" id="saveNote">กำลังเชื่อมต่อฐานข้อมูล...</p>
+ <div id="overBar" class="overbar" hidden></div>
+ <main class="view" id="v-hq">
+  <div id="office" class="office"></div>
+  <div>
+   <section class="pan"><h2><span class="ptitle">เรื่องที่ CEO ต้องตัดสินใจ</span></h2><div id="dDec"></div></section>
+   <section class="pan"><h2><span class="ptitle">ความเสี่ยงสำคัญ</span></h2><div id="dRisk"></div></section>
+   <section class="pan"><h2><span class="ptitle">โครงการที่กำลังดำเนินการ</span> <button class="sm" data-go="projects">บริหารโครงการ</button></h2><div id="projs"></div></section>
+   <section class="pan"><h2><span class="ptitle">ล่าสุด</span> <button class="sm" data-go="log">ดูทั้งหมด</button></h2><div class="log" id="logMini"></div></section>
+  </div>
+  <div>
+   <section class="pan"><h2><span class="ptitle">ภาพรวมการเงิน</span> <button class="sm" data-go="finance">รายละเอียด</button></h2><div id="dFin"></div></section>
+   <section class="pan"><h2><span class="ptitle">แต้มเวลา CEO</span></h2><div id="ap"></div>
+    <div class="co" style="margin-top:12px">
+     <button id="aTeam">ดูแลทีม (1)</button>
+     <button id="aFree">จ้างฟรีแลนซ์ (1)</button>
+     <button id="aLead">หาลูกค้าใหม่ (1)</button>
+     <button id="aMentor">เรียนกับเมนเทอร์ (1)</button>
+     <button id="aOD">ขอวงเงิน OD (1)</button>
+    </div></section>
+   <section class="pan"><h2><span class="ptitle">อีเมลล่าสุด</span></h2><div id="dMail"></div></section>
+   <section class="pan"><h2><span class="ptitle">เงินที่รอรับ</span></h2><div id="recv"></div></section>
+  </div>
+ </main>
+ <main class="view" id="v-sales">
+  <div><section class="pan"><h2><span class="ptitle">ดีลและลูกค้า</span> <span class="note">ใช้แต้มเวลา CEO เพื่อทำแต่ละอย่าง</span></h2><div class="acts" style="margin-bottom:12px"><button id="aLead2">หาลูกค้าใหม่ (1)</button></div><div id="deals"></div></section></div>
+  <div id="salesx"></div>
+ </main>
+ <div class="view" id="v-projects"><div id="projx"></div></div>
+ <div class="view" id="v-inbox"><div id="inboxx"></div></div>
+ <div class="view" id="v-docs"><div id="docsx"></div></div>
+ <div class="view" id="v-learn"><div id="learnx"></div></div>
+ <main class="view" id="v-team">
+  <div><section class="pan"><h2><span class="ptitle">ทีมและหน้าที่เดือนนี้</span></h2><div id="team"></div></section><div id="hrx"></div></div>
+  <div>
+   <section class="pan"><h2><span class="ptitle">โครงสร้างทีม</span></h2><div id="roleSum"></div></section>
+   <section class="pan"><h2><span class="ptitle">ตลาดแรงงาน</span> <span class="note">สัมภาษณ์ 1 แต้ม</span></h2><div id="market"></div></section>
+  </div>
+ </main>
+ <div class="view" id="v-company"><div id="company"></div></div>
+ <div class="view" id="v-finance"><div id="finance"></div><div id="finance2"></div></div>
+ <div class="view" id="v-meeting"><div id="execx"></div><div id="meeting"></div></div>
+ <div class="view" id="v-strategy"><div id="strategy"></div><div id="strategy2"></div></div>
+ <div class="view" id="v-log">
+  <section class="pan"><h2><span class="ptitle">บันทึกเหตุการณ์</span></h2><div class="log long" id="log"></div></section>
+  <section class="pan"><h2><span class="ptitle">บันทึกการประชุม</span> <span class="note">ทุกบทสนทนากับลูกค้าที่เก็บไว้ในฐานข้อมูล</span></h2><div id="meets"></div></section>
+ </div>
+ <div class="view" id="v-achieve"><div id="achx"></div></div>
+ <div class="view" id="v-codex"><div id="codex"></div></div>
+ <div class="view" id="v-howto">
+  <section class="pan"><h2><span class="ptitle">วิธีเล่น</span></h2>
+   <div class="how">
+    <div><b>1</b><h3>เป้าหมาย</h3><p>พาบริษัทให้รอดครบตามระยะเวลาที่เลือก (12 เดือน 36 เดือน หรือไม่จำกัด) โดยไม่ให้เงินสดติดลบจนจ่ายเงินเดือนไม่ได้ ยิ่งกำไร ชื่อเสียงดี และเก็บการ์ดความรู้ได้มาก ยิ่งดี</p></div>
+    <div><b>2</b><h3>1 เดือน = 1 เทิร์น</h3><p>ทุกเดือนคุณมีแต้มเวลา CEO 10 แต้ม ใช้ประชุมลูกค้า ทำ Proposal อ่าน TOR สัมภาษณ์คน หรือดูแลทีม แล้วกด "จบเดือนนี้" เพื่อจ่ายเงินเดือนและดูผล</p></div>
+    <div><b>3</b><h3>คุยกับลูกค้าให้เป็น</h3><p>ลูกค้าแต่ละรายซ่อนข้อมูลไว้ เช่น Pain จริง งบ คนตัดสินใจ ถามให้ตรงจุดตามกรอบ SPIN จะได้ข้อมูล ข้อมูลยิ่งครบ ข้อเสนอยิ่งตรงและปิดดีลง่าย</p></div>
+    <div><b>4</b><h3>จัดทีมลงงาน</h3><p>ในหน้าทีม เลือกหน้าที่ให้ทุกคนทุกเดือน ลงโปรเจค ฝึกทักษะ หรือช่วยขาย แต่ละตำแหน่งให้ผลต่างกัน คนว่างคือเงินเดือนที่ไม่มีรายได้</p></div>
+    <div><b>5</b><h3>ดูเงินสด ไม่ใช่แค่กำไร</h3><p>ลูกค้าจ่ายหลังส่งงวดและตรวจรับ งานรัฐจ่ายช้าและต้องวางหลักประกัน ดู Runway ทุกเดือน ขอมัดจำ และเปิดวงเงิน OD ไว้ก่อนเงินตึง</p></div>
+    <div><b>6</b><h3>วงจรของ CEO ทุกครั้ง</h3><p>เรียนรู้ → สังเกตข้อมูล → ตัดสินใจ → เห็นผล → สะท้อนคิด เกมให้คะแนนจากกระบวนการคิด 5 ด้าน ไม่ใช่จากว่าได้งานหรือไม่ เพราะผลลัพธ์มีโชคปนอยู่เสมอ</p></div>
+    <div><b>7</b><h3>แผนก่อนลงมือ</h3><p>ตอนเปิดบริษัทคุณเขียน Initial Business Plan ซึ่งจะถูกล็อกไว้ หน้ากลยุทธ์จะเทียบแผนกับผลจริง (Variance) ปรับแผนได้แต่ทุกฉบับถูกเก็บไว้ให้ย้อนดู</p></div>
+    <div><b>8</b><h3>ประตูตัดสินใจของดีล</h3><p>New Lead → ประเมิน Go/No-Go → Discovery → Proposal (คิดราคาจาก Man-day และ GM เป้า) → Won → ประชุม Kick-off ก่อนเริ่มงาน ข้ามขั้นได้แต่มีผลตามมาทีหลัง</p></div>
+    <div><b>9</b><h3>ห้องประชุมผู้บริหาร</h3><p>CFO COO Sales HR รายงานทุกเดือน พร้อม Cash Flow Forecast 6 เดือน แต่ทีมอาจรายงานโปรเจคดีกว่าความจริง ถ้าไม่มี PM ให้ใช้ "ตรวจเชิงลึก" ดู SPI ของจริง</p></div>
+    <div><b>10</b><h3>โหมดการเรียน</h3><p>Guided มีที่ปรึกษาและป้ายความเสี่ยงครบ, Realistic เตือนเฉพาะเรื่องใหญ่, Blind ไม่มีคำใบ้ ต้องตัดสินใจเองเหมือนชีวิตจริง</p></div>
+    <div><b>11</b><h3>เล่นได้หลายปี</h3><p>ทุกปีงบประมาณ (เริ่มตุลาคม) จะมีงานประมูล e-Bidding ใหม่ 2 งาน วงเงินโตขึ้นตามปี ถ้าส่งมอบงานรัฐจนมีผลงานถึงเกณฑ์ใน TOR จะยื่นเองได้โดยไม่ต้องร่วมค้า เลือกเล่น 1 ปี 3 ปี หรือไม่จำกัด ทุกปีมีรอบจริงของบริษัทไทย: สงกรานต์ ค่าสอบบัญชี ภ.ง.ด.51 ภ.ง.ด.50 งานรัฐช่วงปลายปีงบประมาณ และสรุปประจำปีที่ต้องตัดสินใจขึ้นเงินเดือนและโบนัส ลูกค้าใหม่จะติดต่อเข้ามาตามชื่อเสียง และลูกค้าเดิมที่พอใจจะกลับมาพร้อมงานเฟสต่อไป</p></div>
+    <div><b>12</b><h3>เมนเทอร์</h3><p>เดือนละครั้ง ใช้ 1 แต้มคุยกับเมนเทอร์ เธอจะเลือกเรื่องที่ตรงกับสถานการณ์บริษัทตอนนั้น และปลดล็อกการ์ดใหม่ให้ 1 ใบ</p></div>
+    <div><b>13</b><h3>เก็บการ์ดความรู้</h3><p>ทุกเหตุการณ์สำคัญจะเปิดการ์ดที่มีทฤษฎี ตัวอย่างจริง และประโยคที่เอาไปใช้กับลูกค้าจริงได้ ทบทวนได้ในคลังความรู้</p></div>
+    <div><b>14</b><h3>บริษัทเสมือนจริง</h3><p>ลูกค้า ทีม สำนักงานบัญชี ธนาคาร และหน่วยงานรัฐจะส่งอีเมลมาหาคุณ (ไอคอนจดหมายมุมขวาบน ตัวเลขสีเหลืองคือฉบับที่ยังไม่อ่าน) เหตุการณ์สำคัญมาในรูปอีเมลที่ต้องตัดสินใจ ส่วนใบเสนอราคา สัญญา TOR ใบกำกับภาษี และรายงานรายเดือนถูกเก็บในแฟ้มเอกสารโดยอัตโนมัติ</p></div>
+    <div><b>15</b><h3>8 หน้าจอของ CEO</h3><p>CEO Dashboard (เรื่องที่ต้องตัดสินใจและความเสี่ยง) · ขายและลูกค้า · โครงการ · การเงินและบัญชี · บุคลากร · ห้องประชุม (สั่งการได้เดือนละ 2 ข้อ) · กลยุทธ์และ BI (ตลาด คู่แข่ง Five Forces แผนเติบโต) · เรียนรู้และประเมิน (แบบทดสอบรายเดือน จุดบอด และพัฒนาการ)</p></div>
+    <div><b>16</b><h3>ความสำเร็จ</h3><p>มี 48 เป้าหมายใน 7 หมวด แบ่งเป็นเหรียญทองแดง เงิน ทอง แต่ละข้อผูกกับการ์ดหลักคิด ดูความคืบหน้าและเป้าที่ใกล้สำเร็จได้ที่เมนูความสำเร็จ</p></div>
+   </div>
+  </section>
+ </div>
+</div></div>
+</div>
+<div id="modal" role="dialog" aria-modal="true"><div class="box" id="mbox"></div></div>

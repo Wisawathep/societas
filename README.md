@@ -33,21 +33,38 @@ Same documents as the legacy build: `saves/slot1..5` = `{state: JSON, month, sum
 `saves/meta` = `{cur}`, `saves/side` = Side Story, `meetings/*` = chat transcripts.
 `GameState.v` stays `2`. Fields the new engine does not know yet are kept untouched.
 
-## Migration from the legacy build
+## How the game is built today
 
-The live game is `legacy/index.v9.1.html` (generated from `ceo-sim/side-src` in project files).
-`tests/legacy/oracle.ts` runs it in jsdom and exposes its functions, so every ported rule is
-checked against the game as it plays today. Port order:
+The whole game now lives in this repo and builds from it:
 
-1. ✅ Config, calendar, tax/labour rules, save format, DB adapter, title + save slots
-2. Finance month close (payroll, SSO, VAT, WHT, CIT, OD, bonds, AR) + cash forecast
-3. Team, hiring market, assignment, velocity, projects (EVM, Brooks, QA)
-4. Sales pipeline, gates, proposals, negotiation (BATNA/ZOPA), e-Bidding
-5. Reputation v9 (segments, memory, portfolio, signals), events/mail, achievements
-6. Screens: HQ, team, projects, finance, strategy, meeting, company, codex, learning
-7. AI: client meetings, advisor chat, exec Q&A (`sample`)
-8. Side Story (BA sim + 8 role chapters), separate state `saves/side`
-9. Parity check with a bot playing both builds, then publish over the live artifact
+- `src/legacy/game/NN-*.js` is the game code, split by section from the v9.1 single file.
+  The build concatenates the parts back into one scope (`src/legacy/plugin.ts`), so it runs
+  exactly as before. `src/legacy/style.css`, `body.html` and `head.html` hold the rest.
+- `src/engine/` holds rules already rewritten in typed, pure TypeScript with parity tests.
+- `src/ui/`, `src/store/`, `src/platform/` are the React/Zustand side that screens move to.
+
+Edit the game here (not in the old `ceo-sim/side-src` patch scripts), then `npm run build`
+and publish `dist/index.html`.
+
+## Migration plan
+
+1. ✅ Toolchain, config, calendar, tax rules, save format
+2. ✅ Finance month close in `src/engine/finance.ts` (parity-tested against legacy `endMonth`)
+3. ✅ Whole game moved into the repo and built by Vite (`src/legacy`), bot parity in `e2e/parity.spec.ts`
+4. Legacy code calls the TS engine (tax, calendar, finance) instead of its own copies
+5. Team, hiring, projects (EVM, Brooks, QA) into `src/engine`
+6. Sales pipeline, gates, proposals, negotiation, e-Bidding
+7. Reputation, events/mail, achievements
+8. Screens move to React one at a time (HQ, team, projects, finance, ...)
+9. AI meetings and advisor via typed `sample`; Side Story
 10. Fix remaining review findings on the new stack
 
-Rule: the legacy build is not touched by this repo; the live artifact is replaced only at step 9.
+Each step is a PR. The live artifact can be republished from `dist/index.html` at any step,
+because the bot parity test checks the build plays like the live game.
+
+## Tests
+
+- `npm test`: engine unit tests and parity tests (`tests/legacy/oracle.ts` runs the frozen
+  legacy file `legacy/index.v9.1.html` in jsdom and calls its functions).
+- `npm run build && npm run e2e`: Playwright smoke tests plus a bot that plays 3 seeded games on
+  both the legacy file and the new build and requires the same pop-ups and the same numbers.
