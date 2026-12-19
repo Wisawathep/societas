@@ -10,14 +10,13 @@ function go(v){
  render();window.scrollTo(0,0);if(v==='finance')learn('pnl');if(v==='log')loadMeets();if(v!=='title')showQueue();
 }
 addEventListener('hashchange',()=>go(location.hash.slice(1)));
-function renderView(){if(VIEW==='hq')renderOffice();if(VIEW==='meeting'&&$('execx')&&!$('execx').innerHTML)$('execx').innerHTML=execScene();if(VIEW==='achieve')renderAch();if(VIEW==='hq')renderDash();if(VIEW==='sales')renderSales();if(VIEW==='projects')renderProjects();if(VIEW==='inbox')renderInbox();if(VIEW==='docs')renderDocs();if(VIEW==='learn')renderLearn();if(VIEW==='finance')renderFin2();if(VIEW==='strategy')renderStrat2();if(VIEW==='team')renderHR();if(VIEW==='meeting'&&!document.activeElement?.closest?.('#exf'))renderMeeting();if(VIEW==='strategy')renderStrategy();if(VIEW==='company')renderCompany();if(VIEW==='finance')finance();if(VIEW==='team')renderRoles()}
+function renderView(){if(VIEW==='hq')renderOffice();if(VIEW==='meeting'&&$('execx')&&!$('execx').innerHTML)$('execx').innerHTML=execScene();if(VIEW==='achieve')renderAch();if(VIEW==='hq')renderDash();if(VIEW==='sales')renderSales();if(VIEW==='projects')renderProjects();if(VIEW==='inbox')renderInbox();if(VIEW==='docs')renderDocs();if(VIEW==='learn')renderLearn();if(VIEW==='finance')renderFin2();if(VIEW==='strategy')renderStrat2();if(VIEW==='team')renderHR();if(VIEW==='meeting'&&!document.activeElement?.closest?.('#exf'))renderMeeting();if(VIEW==='strategy')renderStrategy();if(VIEW==='finance')finance();}
 function renderTitle(){
  const P=S.profile;
  const nS=Object.values(SLOTS).filter(x=>x&&!x.err).length;
  $('tmenu').innerHTML=(db&&(P||nS)?`<button data-act="slots">เล่นต่อ<span>${P?`${esc(P.name)} · ${mLab(Math.min(S.month,LEN()||S.month))} · เงินสด ${B(S.cash)} · `:''}เลือกจากสล็อตเซฟ ${nS}/${NSLOT} ช่อง</span></button>`:P?`<button data-go="${S.over?'company':'hq'}">${S.over?'ดูผลบริษัท':'เล่นต่อ'}<span>${esc(P.name)} · ${mLab(Math.min(S.month,LEN()||S.month))} · เงินสด ${B(S.cash)}</span></button>`:'')+
  `<button data-act="newgame">${P?'ก่อตั้งบริษัทใหม่':'เริ่มเกม'}<span>${P?'เลือกช่องว่างเพื่อเก็บบริษัทเดิมไว้':'ตั้งชื่อ เลือกเงินทุน และทีมแรก'}</span></button><button data-ss="open">Side Story<span>8 ตำแหน่ง เล่นแยกจากเกม CEO ไม่มีผลต่อกัน</span></button><button data-act="howto">วิธีเล่น<span>อ่าน 1 นาทีก่อนเริ่ม</span></button><button data-go="codex">คลังความรู้<span>ปลดล็อกแล้ว ${S.cards.length}/${Object.keys(CARDS).length} ใบ</span></button>`;
 }
-const RANKS=[[0,'บริษัทเปิดใหม่'],[45,'Software House ที่เริ่มมีชื่อ'],[60,'ผู้รับจ้างที่ลูกค้าไว้ใจ'],[75,'Software House แถวหน้า']];
 // ----- portraits: large realistic bust silhouettes (original art, inline SVG) -----
 const hsh=s=>{let h=7;for(const ch of String(s))h=(h*31+ch.charCodeAt(0))|0;return Math.abs(h)};
 const PK='#0a0a0a';

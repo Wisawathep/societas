@@ -6,6 +6,7 @@ import { EventLog } from './EventLog';
 import { Deals, Projects } from './Deals';
 import { OverBar, TimePoints } from './Status';
 import { Codex } from './Codex';
+import { Company, RoleSummary } from './Company';
 import { LogMini, Market, Receivables, Stats, Team } from './Hq';
 
 const SCREENS: [id: string, node: ReactNode][] = [
@@ -20,6 +21,8 @@ const SCREENS: [id: string, node: ReactNode][] = [
   ['ap', <TimePoints />],
   ['overBar', <OverBar />],
   ['codex', <Codex />],
+  ['company', <Company />],
+  ['roleSum', <RoleSummary />],
 ];
 
 export function mountScreens() {
