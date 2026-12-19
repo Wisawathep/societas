@@ -20,6 +20,7 @@ import { ProjectsView } from './ProjectsView';
 import { Meeting } from './Meeting';
 import { Office } from './Office';
 import { TitleMenu } from './TitleMenu';
+import { MailPop, SbApN, SbCompany, SbMonth, SbPips, SbProgress, SbYearMonth } from './Chrome';
 import { DashDecisions, DashFinance, DashMail, DashRisks } from './Dash';
 import { LogMini, Market, Receivables, Stats, Team } from './Hq';
 
@@ -55,6 +56,13 @@ const SCREENS: [id: string, node: ReactNode][] = [
   ['meeting', <Meeting />],
   ['office', <Office />],
   ['tmenu', <TitleMenu />],
+  ['mailPop', <MailPop />],
+  ['cbCo', <SbCompany />],
+  ['sbYM', <SbYearMonth />],
+  ['sbMon', <SbMonth />],
+  ['sbPips', <SbPips />],
+  ['sbApN', <SbApN />],
+  ['sbProg', <SbProgress />],
 ];
 
 export function mountScreens() {
