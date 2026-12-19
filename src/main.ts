@@ -1,7 +1,10 @@
-// Entry. Today the game runs the legacy code (src/legacy) inside the Vite build, so it plays
-// exactly like the live artifact. Screens and rules move to src/engine + src/ui step by step.
+// Entry. The game runs the legacy code (src/legacy) inside the Vite build; screens move to
+// React one at a time (src/ui/mount.tsx) and rules to src/engine.
 import './legacy/style.css';
+import './index.css';
 import body from './legacy/body.html?raw';
+import { mountScreens } from './ui/mount';
 
 document.body.insertAdjacentHTML('afterbegin', body);
+mountScreens();
 await import('virtual:legacy-game');
