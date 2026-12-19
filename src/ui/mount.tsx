@@ -8,6 +8,7 @@ import { OverBar, TimePoints } from './Status';
 import { Codex } from './Codex';
 import { Company, RoleSummary } from './Company';
 import { Finance } from './Finance';
+import { Finance2 } from './Finance2';
 import { Docs, Inbox } from './Docs';
 import { Achievements } from './Achievements';
 import { HrTable } from './Hr';
@@ -31,6 +32,7 @@ const SCREENS: [id: string, node: ReactNode][] = [
   ['company', <Company />],
   ['roleSum', <RoleSummary />],
   ['finance', <Finance />],
+  ['finance2', <Finance2 />],
   ['docsx', <Docs />],
   ['inboxx', <Inbox />],
   ['achx', <Achievements />],

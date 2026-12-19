@@ -60,6 +60,8 @@ export interface LegacyHelpers {
   mode(): string;
   bi(): { SEGN: Record<string, string>; RIVALS: object[]; FF: [string, string][]; GROWTH: Record<string, [string, string, string]> };
   vrioHTML(): string;
+  /** Balance-sheet panel on the finance screen (legacy HTML). */
+  bsHTML(): string;
   /** Client record incl. AI-made clients added at runtime (legacy `CLIENTS[id]`). */
   client(id: string): any; // eslint-disable-line @typescript-eslint/no-explicit-any
   /** Project as the CEO sees it: team-reported progress unless a PM or audit (legacy `viewP`). */
