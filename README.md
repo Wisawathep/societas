@@ -1,77 +1,90 @@
-<p align="center"><img src="docs/banner.png" alt="Societas: Business Simulator, Software House Edition. คุณคือ CEO ของ Software House ไทย" width="100%"></p>
+<p align="center"><img src="docs/wordmark.png" alt="Societas" width="100%"></p>
 
-# Societas
+<p align="center"><b>Business Simulator · Software House Edition</b><br>
+A business simulation game where you are the CEO of a small Thai software house.</p>
 
-Business Simulator · Software House Edition. Single-player, ships as **one HTML file** to a
-private Claude Artifact that keeps its built-in DB (saves).
+<p align="center"><img src="docs/banner.png" alt="The CEO faces a client in a meeting room" width="100%"></p>
 
-## Stack
+## What is Societas?
 
-| Layer | Tool | Where |
-|---|---|---|
-| Language | TypeScript (strict) | everywhere |
-| Game rules | pure TS, no React, no DOM | `src/engine/` |
-| Content | JSON (cards, clients, roles, config) | `src/content/` |
-| State | Zustand (wires engine → UI → saves) | `src/store/` |
-| UI | React + Vite, Tailwind CSS v4, Motion (Framer Motion) | `src/ui/` |
-| Artifact runtime | typed `window.claude` (db, sample, hot) | `src/platform/` |
-| Unit + parity tests | Vitest | `tests/` |
-| Browser tests | Playwright on the built file | `e2e/` |
+*Societas* is Latin for "partnership" or "company".
 
-## Commands
+You start with a tiny software company, limited money and a handful of people, and you have to keep it alive
+and growing one month at a time. Find clients, dig for their real pain points, close deals, bid for government
+work through Thai e-Bidding, deliver on time, and above all, don't run out of cash before the month ends.
+
+Every decision carries risk and has consequences, and every event comes with a lesson drawn from business theory
+and real-world examples. The game is built for people without a business background (developers especially)
+who want to learn to think like a CEO: how to talk with clients, negotiate money and manage cash flow.
+
+## What you do
+
+**Found your company**
+Name it and pick its colour. Choose the CEO's background (former developer, former salesperson or former
+finance person), how you fund it (your own savings, a family loan or an angel investor), where you work,
+and how long to play: 1 year, 3 years or open-ended.
+
+**Build a team**
+Hire from the labour market across 9 roles: PM, BA, SA, Junior/Senior Developer, DevOps, QA, UX/UI Designer
+and Account Manager. Each role affects the work differently. Résumés can overstate real skill, good people may
+leave if you pay below market, and every month you decide who works on projects, who trains and who helps sell.
+
+**Meet clients**
+Clients range from private companies to government agencies: a dental clinic chain, an auto-parts factory,
+a startup, a city municipality, a district office. Step into the meeting room and ask questions to uncover what
+they really need. Each client hides information; better questions get better answers, and a proposal that hits
+the real pain point is more likely to win.
+
+**Bid for government work**
+Submit proposals through e-Bidding, clear the technical score threshold, post bid and performance bonds,
+and live with the late-delivery fines if you slip.
+
+**Deliver and manage the money**
+Every project runs in milestones, with a kick-off, change requests and warranty after delivery.
+On the finance side you pay salaries, social security, VAT, withholding tax and corporate income tax.
+When cash runs short you choose between an overdraft and selling your receivables, and both cost money.
+
+**Build a reputation**
+There is no single reputation score. Each client segment remembers what you did, and a project that goes badly
+with one client can spill over to others in the same group.
+
+## Learn while you play
+
+- **170 knowledge cards** unlock through events in the game. Each one has the theory, a real example and a takeaway,
+  and you can reread them in the codex.
+- **Khun Arunee, your mentor**, a former software-house CEO (fictional), is always one tap away in the chat
+  button at the bottom right.
+- **Risk tags** on every choice tell you whether it is low, medium or high risk before you commit.
+- **Side Story** lets you play other roles on the team: BA, SA, Developer, DevOps, QA, UX/UI, AM and PM.
+  Nothing that happens in a Side Story affects your main CEO game.
+
+## One month in the game
+
+1. Start the month with **10 CEO time points**. Spend them finding leads, meeting clients, writing proposals,
+   interviewing candidates or handling problems.
+2. Assign your team for the month.
+3. Answer email and make the decisions that land on your desk.
+4. Press **End month**. The game advances projects, collects from clients, pays salaries and taxes,
+   and shows you a summary.
+
+The game ends when the time you chose runs out, or when the company runs out of money.
+
+## The numbers
+
+Tax rates, social security, bonds and market salaries are based on real Thai figures for 2026 and live in
+[`src/content/legacy/CFG.json`](src/content/legacy/CFG.json). They are there for learning; check official sources
+or an expert before using them for a real business. All clients, agencies and characters in the game are fictional.
+
+## For developers
+
+The game is written in TypeScript, React and Vite, and builds to a single HTML file that runs as a Claude Artifact,
+with saves kept in the artifact's database.
 
 ```bash
 npm install
-npm run dev          # local dev server (no DB outside claude.ai)
-npm test             # engine unit tests + parity tests against the legacy build
-npm run build        # typecheck, then dist/index.html (single file)
-PW_CHROME=/usr/bin/google-chrome npm run e2e   # or: npx playwright install chromium && npm run e2e
-npm run content:extract -- path/to/legacy.html # refresh src/content/legacy/*.json
-node scripts/render-banner.mjs   # re-render docs/banner.png from docs/banner/banner.html
+npm run dev     # run the game locally (no saves outside claude.ai)
+npm test        # unit and parity tests
+npm run build   # produces dist/index.html
 ```
 
-## Saves stay compatible
-
-Same documents as the legacy build: `saves/slot1..5` = `{state: JSON, month, sum, at}`,
-`saves/meta` = `{cur}`, `saves/side` = Side Story, `meetings/*` = chat transcripts.
-`GameState.v` stays `2`. Fields the new engine does not know yet are kept untouched.
-
-## How the game is built today
-
-The whole game now lives in this repo and builds from it:
-
-- `src/legacy/game/NN-*.js` is the game code, split by section from the v9.1 single file.
-  The build concatenates the parts back into one scope (`src/legacy/plugin.ts`), so it runs
-  exactly as before. `src/legacy/style.css`, `body.html` and `head.html` hold the rest.
-- `src/engine/` holds rules already rewritten in typed, pure TypeScript with parity tests.
-  The legacy scope imports it as `ENGINE` (see `src/legacy/plugin.ts`), so a ported rule has
-  exactly one implementation.
-- `src/ui/`, `src/store/`, `src/platform/` are the React/Zustand side. Legacy `render()` calls
-  `BRIDGE.publish(S)`; React screens read it with `useLegacy` and are mounted into the legacy
-  layout by id (`src/ui/mount.tsx`). Tailwind is loaded without preflight so legacy CSS is untouched.
-
-Edit the game here (not in the old `ceo-sim/side-src` patch scripts), then `npm run build`
-and publish `dist/index.html`.
-
-## Migration plan
-
-1. ✅ Toolchain, config, calendar, tax rules, save format
-2. ✅ Finance month close in `src/engine/finance.ts` (parity-tested against legacy `endMonth`)
-3. ✅ Whole game moved into the repo and built by Vite (`src/legacy`), bot parity in `e2e/parity.spec.ts`
-4. ✅ Legacy code calls the TS engine (config, tax, calendar, finance close, burn/outflow) via `ENGINE`
-5. ✅ Team velocity and the monthly project step in `src/engine/projects.ts`; market salary, flight risk, performance in `src/engine/people.ts` (hiring/market still legacy)
-6. ✅ Sales math in `src/engine/sales.ts`: proposal win chance, discount ask, gov technical score, e-Bidding evaluation (pipeline UI flow still legacy)
-7. ✅ Reputation memory in `src/engine/reputation.ts` (segments, half-lives, spill-over, blacklist); events/mail/achievements still legacy
-8. ✱ Screens move to React one at a time: bridge in `src/store/bridge.ts` (legacy `render()` publishes S), screens mounted by `src/ui/mount.tsx`. Done: event log, HQ stats, latest log, receivables, labour market, team, deals, active projects, CEO time points, game-over bar, company profile, role summary, finance summary, documents, inbox, achievements, HR table, learning, strategy (plan and variance), codex (cards from `src/content/cards.ts`), sales pipeline and requirement analysis (weighted pipeline in `src/engine/sales.ts`)
-9. AI meetings and advisor via typed `sample`; Side Story
-10. Fix remaining review findings on the new stack
-
-Each step is a PR. The live artifact can be republished from `dist/index.html` at any step,
-because the bot parity test checks the build plays like the live game.
-
-## Tests
-
-- `npm test`: engine unit tests and parity tests (`tests/legacy/oracle.ts` runs the frozen
-  legacy file `legacy/index.v9.1.html` in jsdom and calls its functions).
-- `npm run build && npm run e2e`: Playwright smoke tests plus a bot that plays 3 seeded games on
-  both the legacy file and the new build and requires the same pop-ups and the same numbers.
+Code structure, tests, the save format and the migration plan are in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
