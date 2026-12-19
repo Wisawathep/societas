@@ -43,7 +43,9 @@ The whole game now lives in this repo and builds from it:
 - `src/engine/` holds rules already rewritten in typed, pure TypeScript with parity tests.
   The legacy scope imports it as `ENGINE` (see `src/legacy/plugin.ts`), so a ported rule has
   exactly one implementation.
-- `src/ui/`, `src/store/`, `src/platform/` are the React/Zustand side that screens move to.
+- `src/ui/`, `src/store/`, `src/platform/` are the React/Zustand side. Legacy `render()` calls
+  `BRIDGE.publish(S)`; React screens read it with `useLegacy` and are mounted into the legacy
+  layout by id (`src/ui/mount.tsx`). Tailwind is loaded without preflight so legacy CSS is untouched.
 
 Edit the game here (not in the old `ceo-sim/side-src` patch scripts), then `npm run build`
 and publish `dist/index.html`.
@@ -57,7 +59,7 @@ and publish `dist/index.html`.
 5. ✅ Team velocity and the monthly project step in `src/engine/projects.ts` (hiring/market still legacy)
 6. ✅ Sales math in `src/engine/sales.ts`: proposal win chance, discount ask, gov technical score, e-Bidding evaluation (pipeline UI flow still legacy)
 7. ✅ Reputation memory in `src/engine/reputation.ts` (segments, half-lives, spill-over, blacklist); events/mail/achievements still legacy
-8. Screens move to React one at a time (HQ, team, projects, finance, ...)
+8. ✱ Screens move to React one at a time: bridge in `src/store/bridge.ts` (legacy `render()` publishes S), screens mounted by `src/ui/mount.tsx`. Done: event log, HQ stats, latest log, receivables, labour market, team
 9. AI meetings and advisor via typed `sample`; Side Story
 10. Fix remaining review findings on the new stack
 

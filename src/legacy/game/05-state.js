@@ -34,10 +34,10 @@ const actDeals=()=>ENGINE.activeDeals(S);
 const nSales=()=>Math.min(3,S.team.filter(p=>p.as==='sales'&&!(S.sub&&(S.sub.ids||[]).includes(p.id))).reduce((a,p)=>a+(p.r==='Business Analyst (BA)'||p.r==='Account Manager'?2:1),0));
 const projV=d=>ENGINE.projectV(S,d);
 const projName=id=>({clinic:'คลินิก',gov:'เทศบาล',startup:'สตาร์ทอัพ',factory:'โรงงาน',district:'สำนักงานเขต'}[id]||(CLIENTS[id]?CLIENTS[id].name.split(':')[0].slice(0,30):id));
-const costPt=()=>burn()/Math.max(1,teamV()*CFG.UTIL_T);
+const costPt=()=>ENGINE.costPerPoint(S);
 const has=r=>S.team.some(p=>p.r===r);
 const cnt=t=>S.team.filter(p=>p.tr===t).length;
 const odRate=()=>ENGINE.odRate(S);
-const avgM=()=>S.team.length?S.team.reduce((a,p)=>a+p.m,0)/S.team.length:0;
+const avgM=()=>ENGINE.avgMorale(S);
 const spend=n=>{if(S.ap<n){toast('แต้มเวลาไม่พอเดือนนี้');return false}S.ap-=n;return true};
 

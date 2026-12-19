@@ -27,7 +27,7 @@ function portAdd(d,c,p){repInit();const sg=mseg(c),late=c.type.startsWith('gov')
  const term=!!d.termd,ok=!term&&p.q>=55,sat=term||p.q<55||(late&&p.q<70)?'bad':p.q>=72&&!late?'fan':'ok';
  S.port.push({id:d.id,n:c.name,who:c.who,seg:sg,v:Math.round(d.price||0),m:S.month,q:Math.round(p.q),ok,late,sat,trust:ok&&(sg==='govs'||sg==='corp'),wom:0});
  if(ok){learn('reflet');mail(c.who,sg==='govs'?'gov':'client',`หนังสือรับรองผลงาน: ${c.name}`,`ขอรับรองว่าบริษัท ${S.profile.name} ได้ดำเนินงาน ${c.name} มูลค่าสัญญา ${B(d.price||0)} แล้วเสร็จ${late?' (ส่งมอบล่าช้ากว่ากำหนด)':' ตามสัญญา'}\nเอกสารนี้ใช้แนบเป็นผลงานในการเสนอราคาครั้งต่อไปได้`)}}
-const portN=()=>(S.port||[]).filter(p=>p.ok).length;
+const portN=()=>ENGINE.portfolioCount(S);
 function refMax(){let v=S.govRef||0;(S.port||[]).forEach(p=>{if(p.ok&&p.trust)v=Math.max(v,p.v)});return v}
 function repWinAdj(c){const sg=mseg(c),n=(S.port||[]).filter(p=>p.ok&&p.seg===sg).length;return (repSeg(sg)-50)/250+Math.min(.09,n*.03)}
 // ----- blacklist (ผู้ทิ้งงาน) -----

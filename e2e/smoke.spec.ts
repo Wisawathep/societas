@@ -33,3 +33,35 @@ test('reads a save through the artifact DB and continues it', async ({ page }) =
   expect(saved).toMatchObject({ name: 'SaveCo', v: 2 });
   expect(errors).toEqual([]);
 });
+
+test('React event log shows what happened after a month', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await page.getByRole('button', { name: /^เริ่มเกม/ }).click();
+  await page.locator('#sName').fill('LogCo');
+  for (let i = 0; i < 3; i++) await page.locator('#mbox button.pri').last().click();
+  await page.locator('#nav [data-go="log"]').evaluate((b: HTMLElement) => b.click());
+  await expect(page.locator('#log')).toContainText('ก่อตั้ง LogCo');
+  expect(errors).toEqual([]);
+});
+
+test('React HQ panels render and assigning staff goes through legacy', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await page.getByRole('button', { name: /^เริ่มเกม/ }).click();
+  await page.locator('#sName').fill('HqCo');
+  for (let i = 0; i < 3; i++) await page.locator('#mbox button.pri').last().click();
+  await expect(page.locator('#stats .stat')).toHaveCount(5);
+  await expect(page.locator('#stats')).toContainText('เงินสด');
+  await expect(page.locator('#logMini p').first()).toBeAttached();
+  const sel = page.locator('#team select[data-as]').first();
+  await expect(sel).toBeAttached();
+  await expect(page.locator('#team .person .av svg').first()).toBeAttached();
+  const id = await sel.getAttribute('data-as');
+  await sel.evaluate((el: HTMLSelectElement) => { el.value = 'train'; el.dispatchEvent(new Event('change', { bubbles: true })); });
+  await expect(page.locator(`#team label[for="as-${id}"]`)).toContainText('เรียนแล้ว 0/2 เดือน');
+  await expect(sel).toHaveValue('train');
+  expect(errors).toEqual([]);
+});

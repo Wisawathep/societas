@@ -1,0 +1,48 @@
+// Bridge between the legacy game (which owns the state object S and re-renders with
+// innerHTML) and React screens. Legacy render() calls publish(S); React components read the
+// state through useLegacy and re-render. The state object is shared, not copied, so React
+// must treat it as read-only and change the game only through legacy actions (buttons with
+// data-act / data-go and selects with data-as are handled by legacy listeners on document).
+import { create } from 'zustand';
+import { flushSync } from 'react-dom';
+import type { GameState } from '../engine/state';
+
+interface LegacyStore { s: GameState | null; v: number }
+
+export const useLegacy = create<LegacyStore>(() => ({ s: null, v: 0 }));
+
+/**
+ * Called by legacy render() after every state change. Flushed synchronously so React screens
+ * show the state as of this render(), like the innerHTML they replace: legacy code sometimes
+ * changes S and opens a modal without rendering again, and the screen must not show that yet.
+ */
+export function publish(s: GameState) {
+  flushSync(() => useLegacy.setState((x) => ({ s, v: x.v + 1 })));
+}
+
+/** Legacy view helpers React still needs until they are ported (portraits are big SVG strings). */
+export interface LegacyHelpers {
+  /** Portrait avatar HTML for a person (legacy `avatar`). */
+  avatar(p: object): string;
+  /** Short client name for a deal id (legacy `projName`). */
+  projName(id: string): string;
+}
+
+let helpers: LegacyHelpers | null = null;
+
+/** Called once by the legacy game before its first render. */
+export function provide(h: LegacyHelpers) {
+  helpers = h;
+}
+
+export function legacyHelpers(): LegacyHelpers {
+  if (!helpers) throw new Error('legacy helpers not provided yet');
+  return helpers;
+}
+
+/** Subscribe a component to every legacy render and return the current state. */
+export function useGame(): GameState | null {
+  const s = useLegacy((x) => x.s);
+  useLegacy((x) => x.v);
+  return s;
+}

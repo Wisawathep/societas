@@ -10,7 +10,7 @@ import { CFG } from './config';
 import { cal } from './calendar';
 import { clamp, type Rng } from './rng';
 import { whtRate } from './tax';
-import { employerSso, expense, type MonthClose, type Receivable } from './finance';
+import { burn, employerSso, expense, type MonthClose, type Receivable } from './finance';
 import type { Employee, GameState } from './state';
 import rolesJson from '../content/legacy/ROLES.json';
 import ceoJson from '../content/legacy/CEO_BG.json';
@@ -64,6 +64,10 @@ export const effSkill = (s: GameState, p: Employee) => (p.k + (p.tr === 'สา�
 export const personV = (s: GameState, p: Employee) => effSkill(s, p) * (0.6 + p.m / 250) * 1.6;
 /** Whole team's work points incl. the CEO's own (legacy `teamV`). */
 export const teamV = (s: GameState) => s.team.reduce((a, p) => a + effSkill(s, p) * (0.6 + p.m / 250), 0) * 1.6 + ceoV(s);
+/** Average team morale, 0 with no team (legacy `avgM`). */
+export const avgMorale = (s: GameState) => (s.team.length ? s.team.reduce((a, p) => a + p.m, 0) / s.team.length : 0);
+/** Fixed cost per work point at target utilization (legacy `costPt`). */
+export const costPerPoint = (s: GameState) => burn(s) / Math.max(1, teamV(s) * CFG.UTIL_T);
 /** Won projects still in progress (legacy `actDeals`). */
 export const activeDeals = (s: GameState) => deals(s).filter((d) => d.stage === 'won' && d.proj && d.proj.done < d.proj.effort);
 /** Projects a team can run at once: 2 + one per PM (legacy `wipLim`). */
