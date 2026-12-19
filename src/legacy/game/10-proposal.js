@@ -45,7 +45,7 @@ function sendProp(id){
 }
 function resolveProp(d,ch){
  const c=CLIENTS[d.id];
- if(ch===undefined){const o=c.options.find(x=>x.id===d.opt),r=d.facts.length/Object.keys(c.facts).length;ch=clamp(.12+.45*o.fit+.3*(d.price/c.budget<=1?1:.4)+.2*r-TERMS[d.term].pen,.05,.95);const pr=d.price/c.budget;if(pr>1.15)ch*=Math.max(.06,1-(pr-1.15)*1.6)}
+ if(ch===undefined){const o=c.options.find(x=>x.id===d.opt);ch=ENGINE.proposalChance({fit:o.fit,price:d.price,budget:c.budget,facts:d.facts.length,factsTotal:Object.keys(c.facts).length,termPen:TERMS[d.term].pen})}
  if(rnd()>clamp(ch+(d.vc||0),.02,.97)){d.stage='lost';repAdj(-1,d.id,'แพ้การเสนอราคา: '+c.who);log(`${c.who} ปฏิเสธข้อเสนอ`);const cw=Math.round(c.budget*(.72+rnd()*.2)/10000)*10000;d.compWin=cw;
   modal(`<h2><span class="ptitle">ดีลหลุด</span></h2><p>${esc(c.who)} ตัดสินใจไม่จ้าง</p><p class="note">สาเหตุที่เป็นไปได้: ขอบเขตไม่ตรง Pain จริง ราคาเกินงบโดยลูกค้ายังไม่เห็นมูลค่า หรือรู้ข้อมูลลูกค้าน้อยเกินไป (รู้ ${d.facts.length}/${Object.keys(c.facts).length} เรื่อง)</p><p>ข้อมูลภายหลัง: คู่แข่งที่ได้งาน (${esc(rival(mseg(c)).n)}) เสนอราว ${B(d.compWin)}${d.price>d.compWin*1.2?' ต่ำกว่าคุณมาก ลูกค้ายังไม่เห็นว่าทำไมของคุณคุ้มกว่า':d.price<d.compWin?' แพงกว่าคุณ แสดงว่าลูกค้าเลือกจากความมั่นใจหรือความเข้าใจปัญหา ไม่ใช่ราคา':''}</p><button class="pri" data-act="close">รับทราบ</button>`);return}
  negModal(d)}

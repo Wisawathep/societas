@@ -5,10 +5,10 @@ import { readFileSync } from 'node:fs';
 import { mulberry32 } from '../../src/engine/rng';
 
 const FILE = new URL('../../legacy/index.v9.1.html', import.meta.url);
-const EXPOSE = ['cit', 'bidBond', 'sevM', 'ssoCap', 'whtR', 'ewhtOn', 'cal', 'yr', 'mLab', 'fresh', 'migrate', 'slotSum', 'endMonth', 'forecast', 'burn', 'outflow', 'projV', 'teamV', 'qaCap', 'wipF', 'nc', 'actDeals'] as const;
+const EXPOSE = ['cit', 'bidBond', 'sevM', 'ssoCap', 'whtR', 'ewhtOn', 'cal', 'yr', 'mLab', 'fresh', 'migrate', 'slotSum', 'endMonth', 'forecast', 'burn', 'outflow', 'projV', 'teamV', 'qaCap', 'wipF', 'nc', 'actDeals', 'govResult', 'resolveProp', 'smeGov', 'CLIENTS', 'repAdj', 'repSeg', 'repAll'] as const;
 
 type Fn = (...a: any[]) => any;
-export type Legacy = Record<(typeof EXPOSE)[number], Fn> & { setS(s: unknown): void; getS(): any; seed(n: number): void };
+export type Legacy = Record<Exclude<(typeof EXPOSE)[number], 'CLIENTS'>, Fn> & { CLIENTS: Record<string, any> } & { setS(s: unknown): void; getS(): any; seed(n: number): void };
 
 let cached: Legacy | null = null;
 let rng = mulberry32(1);
