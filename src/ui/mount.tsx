@@ -19,6 +19,7 @@ import { Sales } from './Sales';
 import { ProjectsView } from './ProjectsView';
 import { Meeting } from './Meeting';
 import { Office } from './Office';
+import { TitleMenu } from './TitleMenu';
 import { DashDecisions, DashFinance, DashMail, DashRisks } from './Dash';
 import { LogMini, Market, Receivables, Stats, Team } from './Hq';
 
@@ -53,6 +54,7 @@ const SCREENS: [id: string, node: ReactNode][] = [
   ['dMail', <DashMail />],
   ['meeting', <Meeting />],
   ['office', <Office />],
+  ['tmenu', <TitleMenu />],
 ];
 
 export function mountScreens() {

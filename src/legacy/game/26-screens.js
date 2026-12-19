@@ -11,12 +11,8 @@ function go(v){
 }
 addEventListener('hashchange',()=>go(location.hash.slice(1)));
 function renderView(){if(VIEW==='meeting'&&$('execx')&&!$('execx').innerHTML)$('execx').innerHTML=execScene();if(VIEW==='achieve')checkAch();if(VIEW==='sales'&&S.profile)syncV6();if(VIEW==='docs'&&S.profile)syncV6();if(VIEW==='finance'&&S.profile)syncV6();if(VIEW==='strategy'&&S.profile)syncV6();if(VIEW==='finance'&&S.profile)learn('forecast');}
-function renderTitle(){
- const P=S.profile;
- const nS=Object.values(SLOTS).filter(x=>x&&!x.err).length;
- $('tmenu').innerHTML=(db&&(P||nS)?`<button data-act="slots">เล่นต่อ<span>${P?`${esc(P.name)} · ${mLab(Math.min(S.month,LEN()||S.month))} · เงินสด ${B(S.cash)} · `:''}เลือกจากสล็อตเซฟ ${nS}/${NSLOT} ช่อง</span></button>`:P?`<button data-go="${S.over?'company':'hq'}">${S.over?'ดูผลบริษัท':'เล่นต่อ'}<span>${esc(P.name)} · ${mLab(Math.min(S.month,LEN()||S.month))} · เงินสด ${B(S.cash)}</span></button>`:'')+
- `<button data-act="newgame">${P?'ก่อตั้งบริษัทใหม่':'เริ่มเกม'}<span>${P?'เลือกช่องว่างเพื่อเก็บบริษัทเดิมไว้':'ตั้งชื่อ เลือกเงินทุน และทีมแรก'}</span></button><button data-ss="open">Side Story<span>8 ตำแหน่ง เล่นแยกจากเกม CEO ไม่มีผลต่อกัน</span></button><button data-act="howto">วิธีเล่น<span>อ่าน 1 นาทีก่อนเริ่ม</span></button><button data-go="codex">คลังความรู้<span>ปลดล็อกแล้ว ${S.cards.length}/${Object.keys(CARDS).length} ใบ</span></button>`;
-}
+// The title menu is React now (src/ui/TitleMenu.tsx). Callers outside render() (slot load/delete) publish so it redraws.
+function renderTitle(){BRIDGE.publish(S)}
 // ----- portraits: large realistic bust silhouettes (original art, inline SVG) -----
 const hsh=s=>{let h=7;for(const ch of String(s))h=(h*31+ch.charCodeAt(0))|0;return Math.abs(h)};
 const PK='#0a0a0a';
