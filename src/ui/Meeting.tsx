@@ -1,0 +1,67 @@
+// Executive meeting room (legacy renderMeeting): CFO/COO/Sales/HR/CTO reports, ask an executive
+// (AI), monthly directives, 6-month cash forecast, CEO competencies and the decision log.
+import { useRef, type FormEvent } from 'react';
+import { legacyHelpers, useGame } from '../store/bridge';
+import { Html } from './Html';
+
+interface Decision { m: number; title: string; score: number; why?: string; dims: [string, number, string][] }
+
+function AskExec({ roles }: { roles: string[] }) {
+  const H = legacyHelpers(), ai = H.ai();
+  const role = useRef<HTMLSelectElement>(null), q = useRef<HTMLInputElement>(null);
+  const submit = (e: FormEvent) => { e.preventDefault(); void H.askExec(role.current!.value, q.current!.value.trim()); };
+  return (
+    <>
+      <form id="exf" className="row" style={{ marginTop: 10 }} onSubmit={submit}>
+        <select id="exr" ref={role} style={{ flex: 'none', width: 'auto' }}>{roles.map((r) => <option key={r}>{r}</option>)}</select>
+        <input id="exq" ref={q} placeholder={ai ? 'ถามผู้บริหาร เช่น ถ้าจ้าง Senior เพิ่ม 1 คน เงินพอไหม' : 'ถาม AI ได้เมื่อเปิดใน claude.ai'} disabled={!ai} />
+        <button className="pri" style={{ flex: 'none' }} disabled={!ai}>ถาม</button>
+      </form>
+      {/* askExec writes its answer here; React leaves the children alone */}
+      <div id="exa" />
+    </>
+  );
+}
+
+export function Meeting() {
+  const s = useGame();
+  const H = legacyHelpers();
+  if (!s?.profile || H.view() !== 'meeting') return null;
+  const R = H.execReports(), dl = (s.dlog as unknown as Decision[]) || [];
+  return (
+    <div className="cmain" style={{ display: 'grid' }}>
+      <div>
+        <section className="pan">
+          <h2><span className="ptitle">ประชุมผู้บริหารประจำเดือน {s.month as number}</span></h2>
+          <p className="note">แต่ละฝ่ายรายงานจากตัวเลขในระบบ แต่ทีมอาจรายงานโปรเจคดีกว่าความจริง ถ้าไม่มี PM หรือคุณยังไม่ได้ตรวจเชิงลึก</p>
+          {R.map(([r, n, ls]) => (
+            <div className="xrep" key={r}>
+              <Html html={H.execAv(r)} />
+              <div className="tip l1"><b>{r} · {n}</b>{ls.map((l, i) => <span key={i}>{l}</span>)}</div>
+            </div>
+          ))}
+          <AskExec roles={R.map(([r]) => r)} />
+        </section>
+        <Html html={H.dirHTML()} />
+        <section className="pan">
+          <h2><span className="ptitle">Cash Flow Forecast</span> <span className="note">6 เดือนข้างหน้า</span></h2>
+          <Html html={H.fcHTML()} />
+          <button className="sm" data-act="card" data-id="forecast">หลักคิด</button>
+        </section>
+      </div>
+      <div>
+        <section className="pan"><h2><span className="ptitle">ความสามารถ CEO</span> <span className="note">8 ด้าน</span></h2><Html html={H.compHTML()} /></section>
+        <section className="pan">
+          <h2><span className="ptitle">บันทึกการตัดสินใจ</span></h2>
+          {dl.length ? dl.slice(0, 12).map((e, i) => (
+            <div className={`tip ${e.score >= 70 ? 'l1' : e.score >= 40 ? 'l2' : 'l3'}`} key={i}>
+              <b>เดือน {e.m} · {e.title} · {e.score}/100</b>
+              <span>{e.dims.filter((x) => x[1] < 2).map((x) => x[0] + ': ' + x[2]).join(' · ') || 'กระบวนการครบทุกด้าน'}</span>
+              {e.why ? <span>เหตุผล: {e.why}</span> : null}
+            </div>
+          )) : <p className="note">ยังไม่มี การส่งข้อเสนอและยื่นซองจะถูกประเมินที่นี่</p>}
+        </section>
+      </div>
+    </div>
+  );
+}

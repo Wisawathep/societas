@@ -89,6 +89,16 @@ export interface LegacyHelpers {
   dashFin(): { last: { rev: number; cost: number; dc?: number }; yv: number; yc: number; ydc: number; ex: [string, number][]; rev: number };
   /** Whether a learning card id exists (legacy `CARDS[id]`, incl. cards added at runtime). */
   hasCard(id: string): boolean;
+  /** Monthly executive reports: [role, area, lines] (legacy `execReports`). */
+  execReports(): [string, string, string[]][];
+  /** Executive portrait (legacy `execAv`). */
+  execAv(role: string): string;
+  /** This month's executive directives panel (legacy `dirHTML`). */
+  dirHTML(): string;
+  /** Ask an executive through the AI sample capability; writes the answer into #exa (legacy `askExec`). */
+  askExec(role: string, q: string): Promise<void>;
+  /** Whether the AI sample capability is available. */
+  ai(): boolean;
   /** Client record incl. AI-made clients added at runtime (legacy `CLIENTS[id]`). */
   client(id: string): any; // eslint-disable-line @typescript-eslint/no-explicit-any
   /** Project as the CEO sees it: team-reported progress unless a PM or audit (legacy `viewP`). */
