@@ -7,14 +7,14 @@ import { dirname, join } from 'node:path';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const targets = [
   { src: 'docs/banner/banner.html', out: 'docs/banner.png', width: 1280, height: 640 },
-  { src: 'docs/banner/wordmark.html', out: 'docs/wordmark.png', width: 1600, height: 320, transparent: true },
+  { src: 'docs/banner/wordmark.html', out: 'docs/wordmark.png', width: 1600, height: 320, transparent: true, clip: { x: 190, y: 30, width: 1220, height: 260 } },
 ];
 const browser = await chromium.launch(process.env.PW_CHROME ? { executablePath: process.env.PW_CHROME } : {});
 for (const t of targets) {
   const page = await browser.newPage({ viewport: { width: t.width, height: t.height }, deviceScaleFactor: 2 });
   await page.goto(pathToFileURL(join(root, t.src)).href, { waitUntil: 'networkidle' });
   await page.evaluate(() => document.fonts.ready);
-  await page.screenshot({ path: join(root, t.out), omitBackground: !!t.transparent });
+  await page.screenshot({ path: join(root, t.out), omitBackground: !!t.transparent, clip: t.clip });
   await page.close();
 }
 await browser.close();
