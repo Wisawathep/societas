@@ -2,21 +2,27 @@
 // TypeScript engine can be checked against the game James actually plays (parity tests).
 import { JSDOM, VirtualConsole } from 'jsdom';
 import { readFileSync } from 'node:fs';
+import { mulberry32 } from '../../src/engine/rng';
 
 const FILE = new URL('../../legacy/index.v9.1.html', import.meta.url);
-const EXPOSE = ['cit', 'bidBond', 'sevM', 'ssoCap', 'whtR', 'ewhtOn', 'cal', 'yr', 'mLab', 'fresh', 'migrate', 'slotSum'] as const;
+const EXPOSE = ['cit', 'bidBond', 'sevM', 'ssoCap', 'whtR', 'ewhtOn', 'cal', 'yr', 'mLab', 'fresh', 'migrate', 'slotSum', 'endMonth', 'forecast', 'burn', 'outflow'] as const;
 
 type Fn = (...a: any[]) => any;
-export type Legacy = Record<(typeof EXPOSE)[number], Fn> & { setS(s: unknown): void };
+export type Legacy = Record<(typeof EXPOSE)[number], Fn> & { setS(s: unknown): void; getS(): any; seed(n: number): void };
 
 let cached: Legacy | null = null;
+let rng = mulberry32(1);
 export function legacy(): Legacy {
   if (cached) return cached;
   let html = readFileSync(FILE, 'utf8').replace(/<link[^>]+fonts\.googleapis[^>]*>/g, '');
   const end = html.lastIndexOf('}\n</script>');
-  const hook = `\nwindow.__L={${EXPOSE.map((n) => `${n}`).join(',')},setS:x=>{S=x}};\n`;
+  const hook = `\nwindow.__L={${EXPOSE.map((n) => `${n}`).join(',')},setS:x=>{S=x},getS:()=>S};\n`;
   html = html.slice(0, end) + hook + html.slice(end);
-  const dom = new JSDOM(html, { runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://example.invalid/', virtualConsole: new VirtualConsole() });
+  const dom = new JSDOM(html, { runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://example.invalid/legacy.html', virtualConsole: new VirtualConsole(),
+    // Legacy captures Math.random once (rnd=Math.random); route it through a reseedable RNG.
+    beforeParse(w) { w.Math.random = () => rng(); },
+  });
   cached = (dom.window as unknown as { __L: Legacy }).__L;
+  cached.seed = (n: number) => { rng = mulberry32(n); };
   return cached;
 }
