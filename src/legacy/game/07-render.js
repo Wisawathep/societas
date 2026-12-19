@@ -7,10 +7,9 @@ function sbarRender(){if(!$('sbYM')||!S.profile)return;const m=S.month,L=LEN();$
  $('sbProg').textContent=S.over?'จบเกมแล้ว':L?`ผ่านไป ${m} จาก ${L} เดือน`:''}
 BRIDGE.provide({avatar,projName,clientAv,client:id=>CLIENTS[id],viewP,pstat});
 function render(){try{cityHQ()}catch(e){}
- sbarRender(); // HQ stats, log, receivables, market and team are React screens (src/ui/Hq.tsx)
+ sbarRender(); // HQ panels are React screens (src/ui/*.tsx), drawn at BRIDGE.publish below
  $('nCards').textContent=S.cards.length;syncV6();checkAch();watchCut();if(S.profile)$('nAch').textContent=Object.keys(S.ach||{}).length+'/'+ACH.length;if($('nMail')){const un=(S.mail||[]).filter(x=>!x.read).length;$('nMail').textContent=un||'';$('bMail').setAttribute('aria-label','อีเมล'+(un?' '+un+' ฉบับยังไม่อ่าน':''));if(!$('mailPop').hidden)renderMailPop()}
  if(S.profile){const P=S.profile;$('coTitle').textContent=P.name;$('coTitle').style.boxShadow='8px 8px 0 '+COLORS[P.color];$('coname').textContent=`CEO ${CEO_BG[P.ceo].t} · ถนัด${FOCUS[P.focus].t} · ${OFFICE[P.office].t} · ทีม ${S.team.length} คน`+(S.equity?` · นักลงทุนถือหุ้น ${Math.round(S.equity*100)}%`:'')+(S.loan>0?` · หนี้ครอบครัว ${B(S.loan)}`:'')}
- $('ap').innerHTML=`<div class="apbox">${Array.from({length:CFG.AP},(_,i)=>`<i class="${i<S.ap?'':'used'}"></i>`).join('')}</div><div class="note">เหลือ ${S.ap} แต้ม · กำลังทีมรวม ${teamV().toFixed(1)} แต้มงาน/เดือน · ลงโปรเจคอยู่ ${S.team.filter(p=>actDeals().some(d=>d.id===p.as)).length}/${S.team.length} คน · ต้นทุนต่อแต้มงาน ≈ ${B(costPt())}</div>`;
  $('aOD').disabled=S.od;$('aFree').disabled=S.freeUsed;$('aLead').disabled=S.prospect===S.month||S.over;$('aMentor').disabled=S.mentorM===S.month||S.over;$('aLead2').disabled=$('aLead').disabled;
  const act=actDeals();
  act.forEach(viewP); // draws the hidden report bias here, as before; deals and projects are React (src/ui/Deals.tsx)
@@ -18,6 +17,6 @@ function render(){try{cityHQ()}catch(e){}
  $('game').classList.toggle('noco',!S.profile);
  renderTitle();renderView();renderAdvisor();
  $('bEnd').disabled=S.over;
- const ob=$('overBar');ob.hidden=!S.over;if(S.over)ob.innerHTML=`<b>${S.broke||S.cash<0?'เกมจบ: เงินสดติดลบ จ่ายเงินเดือนไม่ได้':'ครบ '+LEN()+' เดือนแล้ว'}</b><span>ดูสรุปผลงานและความสำเร็จได้ที่หน้าบริษัท</span><button data-go="company">ดูโปรไฟล์บริษัท</button>${!S.broke&&S.cash>=0?'<button data-act="extend">เล่นต่อแบบไม่จำกัด</button>':''}<button data-act="newgame">ก่อตั้งบริษัทใหม่</button>`;
+ $('overBar').hidden=!S.over; // its content is React (src/ui/Status.tsx)
 }
 

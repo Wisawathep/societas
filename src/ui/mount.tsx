@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import type { ReactNode } from 'react';
 import { EventLog } from './EventLog';
 import { Deals, Projects } from './Deals';
+import { OverBar, TimePoints } from './Status';
 import { LogMini, Market, Receivables, Stats, Team } from './Hq';
 
 const SCREENS: [id: string, node: ReactNode][] = [
@@ -15,6 +16,8 @@ const SCREENS: [id: string, node: ReactNode][] = [
   ['team', <Team />],
   ['deals', <Deals />],
   ['projs', <Projects />],
+  ['ap', <TimePoints />],
+  ['overBar', <OverBar />],
 ];
 
 export function mountScreens() {
