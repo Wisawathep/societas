@@ -30,6 +30,8 @@ async function slotNew(n){await slotFlush();SLOTBACK=S.profile?SLOT:0;slotUse(n)
 async function slotDel(n){if(!db)return;if(n===SLOT){while(saving)await new Promise(r=>setTimeout(r,60));dirty=false}
  try{await db.doc('saves/slot'+n).delete()}catch(e){{note('ลบไม่สำเร็จ: '+(e.message||e));return}}SLOTS[n]=null;if(n===SLOT){S=fresh();LSTG=null}note('ลบสล็อต '+n+' แล้ว');if(VIEW==='title')renderTitle();slotModal('load')}
 async function boot(){
+ // AI first: the no-DB early return below used to skip it, so AI never worked without saves
+ try{sample=await window.claude?.use?.('sample')}catch(e){sample=null}
  try{
   db=await window.claude?.use?.('db');
   if(!db){note('เปิดนอก claude.ai: เล่นได้แต่ไม่บันทึก');return}
@@ -43,6 +45,5 @@ async function boot(){
   else note('เกมใหม่ บันทึกอัตโนมัติลงสล็อต '+SLOT+' ทุกครั้งที่ตัดสินใจ');
   if(VIEW==='title')renderTitle();
  }catch(e){note('เชื่อมฐานข้อมูลไม่ได้: '+(e.message||e))}
- try{sample=await window.claude?.use?.('sample')}catch(e){sample=null}
 }
 

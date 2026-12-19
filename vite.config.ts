@@ -12,6 +12,7 @@ export default defineConfig({
   plugins: [legacyGame(fileURLToPath(new URL('./src/legacy/game', import.meta.url)), {
     ENGINE: fileURLToPath(new URL('./src/engine/index.ts', import.meta.url)),
     BRIDGE: fileURLToPath(new URL('./src/store/bridge.ts', import.meta.url)),
+    AI: fileURLToPath(new URL('./src/ai/index.ts', import.meta.url)),
   }), react(), tailwindcss(), viteSingleFile()],
   build: { target: 'es2022', assetsInlineLimit: 100_000_000, cssCodeSplit: false },
   test: {

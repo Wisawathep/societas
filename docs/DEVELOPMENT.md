@@ -60,7 +60,7 @@ and publish `dist/index.html`.
 6. ✅ Sales math in `src/engine/sales.ts`: proposal win chance, discount ask, gov technical score, e-Bidding evaluation (pipeline UI flow still legacy)
 7. ✅ Reputation memory in `src/engine/reputation.ts` (segments, half-lives, spill-over, blacklist); events/mail/achievements still legacy
 8. ✱ Screens move to React one at a time: bridge in `src/store/bridge.ts` (legacy `render()` publishes S), screens mounted by `src/ui/mount.tsx`. Done: event log, HQ stats, latest log, receivables, labour market, team, deals, active projects, CEO time points, game-over bar, company profile, role summary, finance summary, documents, inbox, achievements, HR table, learning, strategy (plan and variance), codex (cards from `src/content/cards.ts`), sales pipeline and requirement analysis (weighted pipeline in `src/engine/sales.ts`), projects overview (project cards still legacy `projCard`), CEO dashboard panels (decisions, risk register, finance, mails), executive meeting room, office roster, title menu, sidebar CEO bar texts and mail popover
-9. AI meetings and advisor via typed `sample`; Side Story
+9. ✱ AI meetings and advisor via typed `sample` (`src/ai/index.ts`: `askJson` + checks for client NPC replies, executive and mentor answers, AI-written clients; legacy calls go through `AI.*`); Side Story
 10. Fix remaining review findings on the new stack
 
 Each step is a PR. The live artifact can be republished from `dist/index.html` at any step,
