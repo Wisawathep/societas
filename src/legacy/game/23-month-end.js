@@ -2,6 +2,8 @@
 function endMonth(){
  if(S.over)return;const lines=[],b0=S.cash;let mRev=0,mCost=0,mIn=0,mDC=0;
  const cost=(l,a)=>{S.cash-=a;mCost+=a;lines.push([l,-a])};
+ // finance steps run in the TS engine (src/engine/finance.ts); EF adds each step's totals here
+ const EF=(f,...x)=>{const c=ENGINE.newClose(S);c.lines=lines;f(S,c,...x);mRev+=c.rev;mCost+=c.cost;mIn+=c.cin;mDC+=c.dc;c.learn.forEach(k=>learn(k))};
  syncV6();dirPre(lines);
  // projects + revenue recognition (percentage of completion)
  const act=S.deals.filter(d=>d.stage==='won'&&d.proj&&d.proj.done<d.proj.effort&&!d.paused);
@@ -33,27 +35,13 @@ function endMonth(){
  S.ma.filter(m=>m.fee>0).forEach(m=>{const c=CLIENTS[m.id];mRev+=m.fee;S.recv.push({id:m.id,l:`${c.who}: ค่า MA`,a:m.fee*(1-whtR(deal(m.id),c)),v:m.fee*CFG.VAT,wht:m.fee*whtR(deal(m.id),c),m:S.month+1});
   if(m.sla&&rnd()<.2){if(has('DevOps Engineer'))lines.push([`ระบบ ${c.who} มีปัญหา ทีม DevOps แก้ทันตาม SLA`,0]);else{const f=m.fee*.1;S.cash-=f;mCost+=f;repAdj(-1,m.id,'ระบบลูกค้าล่ม แก้ไม่ทัน SLA');lines.push([`ระบบ ${c.who} ล่ม แก้ไม่ทัน SLA ถูกหักค่าบริการ 10%`,-f])}}});
  // receivables
- S.recv.filter(r=>r.m<=S.month).forEach(r=>{invPaid(r,r.id==='startup'&&deal('startup')&&deal('startup').bust);if(r.id==='startup'&&deal('startup').bust){mCost+=r.a;lines.push([`${r.l}: สตาร์ทอัพปิดตัว เก็บเงินไม่ได้ บันทึกเป็นค่าใช้จ่ายหนี้สูญ ${B(r.a)}`,0]);learn('baddebt')}else{S.cash+=r.a+(r.v||0);mIn+=r.a;S.whtCredit=(S.whtCredit||0)+(r.wht||0);lines.push([`รับเงิน ${r.l}`,r.a]);if(r.v){S.vatDue=(S.vatDue||0)+r.v;lines.push([`  + VAT 7% ที่เก็บแทนรัฐ (ต้องนำส่งเดือนหน้า)`,r.v]);learn('vat')}}});
- S.recv=S.recv.filter(r=>r.m>S.month);
+ EF(ENGINE.collectReceivables);
  // costs
- if(S.vatPrev){S.cash-=S.vatPrev;lines.push(['นำส่ง VAT ของเดือนก่อน (ภ.พ.30) ไม่ใช่ค่าใช้จ่าย',-S.vatPrev]);S.vatPrev=0}
- {const cm=cal(S.month);
-  if(cm===1&&(yr(S.month)===4||yr(S.month)===7))lines.push([`ประกันสังคม: เพดานค่าจ้างขึ้นเป็น ${B(ssoCap()*20)} เงินสมทบสูงสุด ${B(ssoCap())}/คน/เดือน ตามกฎกระทรวง`,0]);
-  if(cm===4&&act.length)lines.push(['เมษายน: วันหยุดสงกรานต์ งานโปรเจคเดินช้าลงราว 15%',0]);
-  if(cm===4&&S.month>12){cost('ค่าสอบบัญชีและจัดทำงบการเงินประจำปี (ก่อนประชุมผู้ถือหุ้น)',S.team.length>8?60000:35000);learn('audit')}
-  [['citDue','ภ.ง.ด.50 ภาษีเงินได้นิติบุคคลของปีก่อน'],['pnd51','ภ.ง.ด.51 ประมาณการภาษีครึ่งปี']].forEach(([k,l])=>{const x=S[k];if(x&&x.m===S.month){if(x.a>0){S.cash-=x.a;lines.push([l,-x.a]);if(k==='pnd51')S.p51Paid=(S.p51Paid||0)+x.a}learn('pnd50');S[k]=null}});
-  if(S.sub){if(S.sub.until>=S.month){S.cash+=S.sub.fee;mRev+=S.sub.fee;mIn+=S.sub.fee;lines.push(['รายได้งานช่วง (Subcontract)',S.sub.fee]);mDC+=S.team.filter(p=>(S.sub.ids||[]).includes(p.id)).reduce((a,p)=>a+p.s+Math.min(p.s*CFG.SSO_RATE,ssoCap()),0)}else{S.sub=null;lines.push(['งานช่วงครบกำหนด คนที่ไปช่วยกลับมาว่าง จัดงานใหม่ในหน้าทีม',0])}}
-  if(S.citRef&&S.citRef.m===S.month){S.cash+=S.citRef.a;lines.push(['ได้รับคืนภาษีที่ถูกหักไว้เกิน (หลังสรรพากรตรวจ)',S.citRef.a]);S.citRef=null}}
- const pay=S.team.reduce((a,p)=>a+p.s,0),sso=S.team.reduce((a,p)=>a+Math.min(p.s*CFG.SSO_RATE,ssoCap()),0);
- cost('เงินเดือนทีม',pay);{const bn=S.team.filter(p=>!p.as).reduce((a,p)=>a+p.s,0);if(bn)lines.push([`  ในนี้เป็นเงินเดือนคนว่าง ${B(bn)} ไม่ได้อยู่ในงานที่เก็บเงินได้ (ต้นทุนของ Utilization ต่ำ)`,0])}cost('ประกันสังคมส่วนนายจ้าง',sso);cost('ค่าออฟฟิศ ('+OFFICE[S.profile.office].t+')',off());cost('ค่าเครื่องมือและ Cloud',tools());{const vin=Math.round((off()+tools())*CFG.VAT);S.cash-=vin;S.vatIn=(S.vatIn||0)+vin;lines.push(['VAT ซื้อ 7% ของค่าออฟฟิศและเครื่องมือ (ใบกำกับภาษีเต็มรูป นำไปหัก VAT ขายได้)',-vin]);learn('vatin')}
- if(S.freeUsed){cost('ค่าฟรีแลนซ์',CFG.FREELANCE);mDC+=CFG.FREELANCE;const fd=deal(S.freeTo);if(fd&&fd.proj)fd.proj.cost=(fd.proj.cost||0)+CFG.FREELANCE}
+ EF(ENGINE.remitVat);EF(ENGINE.calendarItems,act.length);
+ EF(ENGINE.payOperating);
  dirMonth(cost,lines,act);repTick(lines,act);{const gr=growthMonth(cost,lines);if(gr){S.cash+=gr;mRev+=gr;mIn+=gr}}
- if(otCost)cost('ค่าล่วงเวลา (OT 1.5 เท่า)',otCost);if(otCost)S.otM=(S.otM||0)+1;
- const tr=S.team.filter(x=>x.as==='train');if(tr.length){cost('ค่าคอร์สฝึกอบรม',tr.length*8000);tr.forEach(x=>{x.tp=(x.tp||0)+1;if(x.tp>=2){x.tp=0;if(x.k<5){(x.k++,x.k>=5&&(S.grown=1));lines.push([`${x.n} เรียนจบคอร์ส ทักษะเพิ่มเป็น ${x.k}/5`,0])}x.as=''}});learn('train')}
- if(S.loan>0){const lp=Math.min(S.loan,FUND.loan.pay);S.loan-=lp;S.cash-=lp;lines.push(['ผ่อนคืนเงินยืมครอบครัว (ไม่ใช่ค่าใช้จ่ายในงบกำไรขาดทุน)',-lp])}
- if(S.odUsed)cost('ดอกเบี้ย OD',S.odUsed*odRate());
- if(S.cash<0&&S.od){const need=Math.min(-S.cash,CFG.OD_LIMIT-S.odUsed);S.odUsed+=need;S.cash+=need;if(need)lines.push(['เบิก OD มาจ่ายเงินเดือน',need])}
- else if(S.odUsed>0){const r=Math.min(S.odUsed,Math.max(0,Math.round(S.cash-outflow())));if(r>0){S.odUsed-=r;S.cash-=r;lines.push([S.odUsed>0?'คืนเงิน OD บางส่วน (เก็บเงินสดไว้เท่ารายจ่าย 1 เดือน)':'คืนเงิน OD ครบแล้ว ไม่เสียดอกเบี้ยอีก',-r])}}
+ EF(ENGINE.payOtAndTraining,otCost);
+ EF(ENGINE.debtService);
  // morale
  const om=OFFICE[S.profile.office].m,teach=cnt('สอนเก่ง');
  S.team.forEach(p=>{const pd=act.find(d=>d.id===p.as);p.tm=(p.tm||0)+1;if(pd)p.bm=(p.bm||0)+1;p.m=clamp(p.m+(pd?(pd.proj.ot?-8:1):p.as==='train'?3:p.as==='sales'?0:-2)+om+teach-(p.tr==='ย้ายงานบ่อย'?2:0),0,100)});
@@ -64,25 +52,18 @@ function endMonth(){
  S.deals.filter(x=>CLIENTS[x.id]&&CLIENTS[x.id].type==='gov'&&['tor','prep'].includes(x.stage)&&x.close&&x.close<=S.month).forEach(x=>{x.stage='lost';x.nogo=true;lines.push([`หมดเวลายื่นซอง: ${projName(x.id)}`,0])});
  const st=deal('startup');if(st&&st.stage==='won'&&!st.bust&&S.month>=st.wonM+3&&st.term!=='50/50'&&rnd()<.35)st.bust=true;
  const idle=busy===0;
- S.fin.rev+=mRev;S.fin.cost+=mCost;S.fin.cin+=mIn;
- S.hist.push({m:S.month,cash:Math.round(S.cash),rev:Math.round(mRev),cost:Math.round(mCost),cin:Math.round(mIn),dc:Math.round(mDC)});
+ {const c=ENGINE.newClose(S);Object.assign(c,{rev:mRev,cost:mCost,cin:mIn,dc:mDC});ENGINE.recordMonth(S,c)}
  {const o2=outflow(),rw2=o2?S.cash/o2:9;if(rw2<2)S.lowRw=(S.lowRw||0)+1;outc('fin',rw2>=3?80:rw2>=1.5?50:20);outc('ops',util>=60&&util<=90?80:util>=40?55:30);outc('people',avgM());const ng=forecast(3).find(r=>r.end<0);if(ng){S.fneg=(S.fneg||0)+1;mail('CFO','exec','เตือน: Cash Flow Forecast ติดลบ',`ถ้าเป็นไปตามแผน เงินสดจะติดลบในเดือน ${ng.m} ครับ\nควรเร่งเก็บเงิน ขอมัดจำงานใหม่ ชะลอการจ้าง หรือเตรียมวงเงิน OD`,{act:{l:'ดู Forecast',go:'finance'}})}if(ng)lines.push([`CFO เตือน: forecast บอกว่าเงินสดจะติดลบเดือน ${ng.m}`,0])}
  lst(S.hist).lg=lgScores();
  if(cal(S.month)%3===0&&S.okr&&S.okr.q===qid())okrScore(lines);
- if(S.cash<0){S.over=true;S.broke=true;log('จ่ายเงินเดือนไม่ได้ บริษัทต้องหยุดกิจการ')}
+ if(ENGINE.bankruptcyCheck(S))log('จ่ายเงินเดือนไม่ได้ บริษัทต้องหยุดกิจการ')
  const done=LEN()>0&&S.month>=LEN();
- {const cm=cal(S.month),y=yr(S.month),H=S.hist.filter(h=>yr(h.m)===y),pf=H.reduce((a,h)=>a+h.rev-h.cost,0);
-  if(cm===6){const w=(S.whtCredit||0)-(S.whtUsed||0);const a=Math.max(0,Math.round(cit(pf*2)/2-w));S.pnd51={a,m:S.month+2};lines.push([`ครึ่งปีแรกกำไร ${B(pf)} ยื่น ภ.ง.ด.51 ประมาณการภาษี ${B(a)} ในเดือนสิงหาคม`,0]);learn('pnd50')}
-  if(cm===12){const w=(S.whtCredit||0)-(S.whtUsed||0);S.whtUsed=S.whtCredit||0;const tax=Math.round(cit(pf)),due=tax-w-(S.p51Paid||0);S.p51Paid=0;
-   if(due>0)S.citDue={a:due,m:S.month+5};else if(due<0)S.citRef={a:-due,m:S.month+8};
-   S.years=S.years||[];S.years.push({y,rev:Math.round(H.reduce((a,h)=>a+h.rev,0)),cost:Math.round(H.reduce((a,h)=>a+h.cost,0)),pf:Math.round(pf),tax,cash:Math.round(S.cash),cards:S.cards.length,team:S.team.length,rep:S.rep});
-   lines.push([`ปิดปีที่ ${y}: กำไรทั้งปี ${B(pf)} ภาษีเงินได้นิติบุคคลประมาณ ${B(tax)} ${due>0?'จ่ายเพิ่ม '+B(due)+' ตอนยื่น ภ.ง.ด.50 เดือนพฤษภาคม':due<0?'ขอคืนภาษีได้ '+B(-due)+' (ได้รับหลังสรรพากรตรวจ)':''}`,0]);
-   if(!done&&!S.over)S.annual=true}}
+ EF(ENGINE.taxYear,done);
  if(S.month===1)learn('pnd');if(S.month===2)learn('company');if(S.month===13){learn('greiner');learn('okr')}if(S.team.length>=6)learn('oneonone');if(avgM()<55)learn('psysafe');if(act.length>=3)learn('kanban');if(act.some(d=>(d.proj.debt||0)>3))learn('techdebt');if(forecast(3).some(r=>r.end<0))learn('scenario');if(S.team.length>=4&&S.month>=5)learn('busfactor');if((S.vatDue||0)>0&&S.month>=3)learn('vatin');
  if(S.recv.length&&S.cash<2*burn())learn('cashcycle');
  if(mRev>0&&mIn<mRev*.5)learn('pnl');
  if(avgM()<50)S.event={k:'burnout'};
- {const net=(S.vatDue||0)-(S.vatIn||0);S.vatPrev=Math.max(0,net);S.vatIn=Math.max(0,-net);S.vatDue=0;if(net!==0)lines.push([net>0?`ภ.พ.30: VAT ขาย − VAT ซื้อ = ต้องนำส่ง ${B(net)} เดือนหน้า`:`ภ.พ.30: VAT ซื้อมากกว่า VAT ขาย ยกไปเครดิตเดือนหน้า ${B(-net)}`,0])}
+ EF(ENGINE.closeVat);
  log(`ปิดเดือน: เงินสดเปลี่ยนแปลง ${B(S.cash-b0)} คงเหลือ ${B(S.cash)}`);
  mailMonth(lst(S.hist),lines);
  // next month

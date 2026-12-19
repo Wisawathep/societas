@@ -7,7 +7,8 @@ import type { Plugin } from 'vite';
 const ID = 'virtual:legacy-game';
 const RID = '\0' + ID;
 
-export function legacyGame(dir: string): Plugin {
+/** `engine` = path of src/engine/index.ts; the legacy code sees it as ENGINE. */
+export function legacyGame(dir: string, engine: string): Plugin {
   return {
     name: 'legacy-game',
     resolveId: (id) => (id === ID ? RID : undefined),
@@ -15,7 +16,7 @@ export function legacyGame(dir: string): Plugin {
       if (id !== RID) return;
       const files = readdirSync(dir).filter((f) => f.endsWith('.js')).sort();
       for (const f of files) this.addWatchFile(join(dir, f));
-      return '{\n' + files.map((f) => `// ===== ${f} =====\n` + readFileSync(join(dir, f), 'utf8')).join('\n') + '\n}\n';
+      return `import * as ENGINE from ${JSON.stringify(engine)};\n{\n` + files.map((f) => `// ===== ${f} =====\n` + readFileSync(join(dir, f), 'utf8')).join('\n') + '\n}\n';
     },
   };
 }

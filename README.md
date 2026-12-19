@@ -41,6 +41,8 @@ The whole game now lives in this repo and builds from it:
   The build concatenates the parts back into one scope (`src/legacy/plugin.ts`), so it runs
   exactly as before. `src/legacy/style.css`, `body.html` and `head.html` hold the rest.
 - `src/engine/` holds rules already rewritten in typed, pure TypeScript with parity tests.
+  The legacy scope imports it as `ENGINE` (see `src/legacy/plugin.ts`), so a ported rule has
+  exactly one implementation.
 - `src/ui/`, `src/store/`, `src/platform/` are the React/Zustand side that screens move to.
 
 Edit the game here (not in the old `ceo-sim/side-src` patch scripts), then `npm run build`
@@ -51,7 +53,7 @@ and publish `dist/index.html`.
 1. ✅ Toolchain, config, calendar, tax rules, save format
 2. ✅ Finance month close in `src/engine/finance.ts` (parity-tested against legacy `endMonth`)
 3. ✅ Whole game moved into the repo and built by Vite (`src/legacy`), bot parity in `e2e/parity.spec.ts`
-4. Legacy code calls the TS engine (tax, calendar, finance) instead of its own copies
+4. ✅ Legacy code calls the TS engine (config, tax, calendar, finance close, burn/outflow) via `ENGINE`
 5. Team, hiring, projects (EVM, Brooks, QA) into `src/engine`
 6. Sales pipeline, gates, proposals, negotiation, e-Bidding
 7. Reputation, events/mail, achievements

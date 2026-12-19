@@ -1,5 +1,5 @@
 // ---------- state ----------
-const fresh=()=>({v:2,profile:null,month:1,cash:0,ap:CFG.AP,rep:50,od:false,odUsed:0,free:0,freeUsed:false,over:false,team:[],deals:[],leads:[],sched:{},recv:[],bonds:0,log:[],cards:[],queue:[],managed:[],event:null,market:[],loan:0,equity:0,hist:[],fin:{rev:0,cost:0,cin:0,cout:0},used:[]});
+const fresh=ENGINE.fresh;
 let S=fresh(), db=null, sample=null, saving=false, dirty=false;
 
 const $=i=>document.getElementById(i);
@@ -9,7 +9,7 @@ const rnd=Math.random;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const THM=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
 const LEN=()=>S.profile&&S.profile.len!=null?S.profile.len:CFG.MONTHS;
-const cal=m=>((m-1)%12)+1, yr=m=>Math.ceil(m/12), mLab=m=>`${THM[cal(m)-1]} ปีที่ ${yr(m)}`;
+const cal=ENGINE.cal, yr=ENGINE.yr, mLab=ENGINE.mLab;
 const LENS={'12':{t:'1 ปี (12 เดือน)',d:'โหมดฝึก จบเร็ว เห็นภาพรวมหนึ่งรอบปี'},'36':{t:'3 ปี (36 เดือน)',d:'แนะนำ ได้เจอรอบภาษี งบประจำปี การขึ้นเงินเดือน และการเติบโต'},'0':{t:'ไม่จำกัด',d:'เล่นไปเรื่อยๆ จนกว่าจะพอ หรือเงินหมด'}};
 const learn1=a=>{const k=a.find(k=>CARDS[k]&&!S.cards.includes(k)&&!S.queue.includes(k));if(k)learn(k)};
 const deal=id=>S.deals.find(d=>d.id===id);
@@ -22,10 +22,10 @@ function logToastShow(){LTT=null;const q=LTQ;LTQ=[];if(!q.length)return;const el
  clearTimeout(LTH);LTH=setTimeout(()=>{el.classList.add('out');LTH=setTimeout(()=>{el.hidden=true;el.classList.remove('in','out')},320)},Math.min(7000,3600+q.length*700))}
 document.addEventListener('click',e=>{if(e.target.closest('#logToast')){clearTimeout(LTH);const el=$('logToast');el.hidden=true;el.classList.remove('in','out')}},true);
 const learn=id=>{if(!S.cards.includes(id)&&!S.queue.includes(id))S.queue.push(id)};
-const off=()=>S.profile?OFFICE[S.profile.office].c:CFG.OFFICE;
-const tools=()=>CFG.TOOLS-(has('DevOps Engineer')?5000:0);
-const burn=()=>S.team.reduce((a,p)=>a+p.s+Math.min(p.s*CFG.SSO_RATE,ssoCap()),0)+off()+tools();
-const outflow=()=>burn()+(S.loan>0?FUND.loan.pay:0);
+const off=()=>ENGINE.officeCost(S);
+const tools=()=>ENGINE.toolsCost(S);
+const burn=()=>ENGINE.burn(S);
+const outflow=()=>ENGINE.outflow(S);
 const ke=p=>(p.k+(p.tr==='สายเร็ว'?.5:0))*(p.h===S.month?.5:1)*RW(p.r);
 const teamV=()=>S.team.reduce((a,p)=>a+ke(p)*(0.6+p.m/250),0)*1.6+(S.profile?CEO_BG[S.profile.ceo].v:0);
 const velocity=()=>teamV()+S.free;
@@ -40,7 +40,7 @@ const projName=id=>({clinic:'คลินิก',gov:'เทศบาล',startu
 const costPt=()=>burn()/Math.max(1,teamV()*CFG.UTIL_T);
 const has=r=>S.team.some(p=>p.r===r);
 const cnt=t=>S.team.filter(p=>p.tr===t).length;
-const odRate=()=>CFG.OD_RATE*(S.profile&&S.profile.ceo==='fin'?.5:1);
+const odRate=()=>ENGINE.odRate(S);
 const avgM=()=>S.team.length?S.team.reduce((a,p)=>a+p.m,0)/S.team.length:0;
 const spend=n=>{if(S.ap<n){toast('แต้มเวลาไม่พอเดือนนี้');return false}S.ap-=n;return true};
 
