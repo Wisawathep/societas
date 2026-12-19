@@ -64,18 +64,12 @@ function risks(){const R=[],o=outflow(),rw=o?S.cash/o:9,F=forecast(),neg=F.find(
  return R.map(r=>({l:r[0],i:r[1],s:r[0]*r[1],t:r[2],d:r[3],m:r[4],c:r[5]})).sort((a,b)=>b.s-a.s)}
 const LV=['','ต่ำ','กลาง','สูง'];
 function growthCost(){return S.growth&&S.growth.k==='pdev'&&S.month-S.growth.m<6?80000:0}
-function dashFin(){const H=S.hist,h=lst(H)||{rev:0,cost:0,dc:0},y=yr(S.month),Y=H.filter(x=>yr(x.m)===y),yv=Y.reduce((a,x)=>a+x.rev,0),yc=Y.reduce((a,x)=>a+x.cost,0),ydc=Y.reduce((a,x)=>a+(x.dc||0),0);
+// CEO Dashboard panels (dDec, dRisk, dFin, dMail) are React now (src/ui/Dash.tsx).
+// dashFinData() gives the numbers of the finance panel.
+function dashFinData(){const H=S.hist,h=lst(H)||{rev:0,cost:0,dc:0},y=yr(S.month),Y=H.filter(x=>yr(x.m)===y),yv=Y.reduce((a,x)=>a+x.rev,0),yc=Y.reduce((a,x)=>a+x.cost,0),ydc=Y.reduce((a,x)=>a+(x.dc||0),0);
  const pay=S.team.reduce((a,p)=>a+p.s,0),sso=S.team.reduce((a,p)=>a+Math.min(p.s*CFG.SSO_RATE,ssoCap()),0);
- const ex=[['เงินเดือน',pay],['ประกันสังคม',sso],['ออฟฟิศ',off()],['เครื่องมือ/Cloud',tools()],['ผ่อนเงินยืม',S.loan>0?FUND.loan.pay:0],['ดอกเบี้ย OD',S.odUsed*odRate()],['ลงทุนสินค้า',growthCost()]].filter(x=>x[1]>0),mx=Math.max(1,...ex.map(x=>x[1]));
- return `<div class="kv"><div><span>รายได้เดือนก่อน</span><b>${B(h.rev)}</b></div><div><span>กำไรเดือนก่อน</span><b class="${h.rev-h.cost<0?'bad':'ok'}">${B(h.rev-h.cost)}</b></div><div><span>รายได้ปีนี้</span><b>${B(yv)}</b></div><div><span>กำไรปีนี้</span><b class="${yv-yc<0?'bad':'ok'}">${B(yv-yc)}</b></div><div><span>กำไรขั้นต้นปีนี้</span><b>${yv?pct(yv-ydc,yv)+'%':'-'}</b></div><div><span>เป้ารายได้ต่อเดือน</span><b>${B(plan().rev)}</b></div></div>
- <h3 style="margin-top:14px">ค่าใช้จ่ายประจำเดือน ${B(ex.reduce((a,x)=>a+x[1],0))}</h3>${ex.map(([l,v])=>`<div class="rbar w"><span>${l}</span><i style="width:${v/mx*100}%"></i><span>${B(v)}</span></div>`).join('')}<p class="note">รายได้นับตามงานที่ทำเสร็จ (เกณฑ์คงค้าง) ไม่ใช่เงินที่เข้า ดูความต่างในหน้าการเงิน</p>`}
-function renderDash(){if(!S.profile||!$('dDec'))return;syncV6();
- const D=decisions(),R=risks(),M=(S.mail||[]).slice(0,4),un=(S.mail||[]).filter(x=>!x.read).length;
- const bt=(a,id,l)=>a==='go'?`<button class="sm" data-go="${id}">${esc(l)}</button>`:`<button class="sm" data-act="${a}" data-id="${esc(id)}">${esc(l)}</button>`;
- $('dDec').innerHTML=consHTML()+(D.length?D.slice(0,8).map(([u,t,d,a,id,l])=>`<div class="tip l${u>=3?3:u===2?2:1}"><b>${esc(t)}</b><span>${esc(d)}</span>${bt(a,id,l)}</div>`).join('')+(D.length>8?`<p class="note">และอีก ${D.length-8} เรื่อง</p>`:''):'<p class="note">ไม่มีเรื่องค้าง ใช้เวลาไปหาลูกค้าใหม่หรือพัฒนาทีม</p>');
- $('dRisk').innerHTML=R.length?`<table><tr><td>ความเสี่ยง</td><td>โอกาส</td><td>ผลกระทบ</td></tr>${R.slice(0,7).map(r=>`<tr><td><b class="${r.s>=6?'bad':r.s>=4?'warn':''}">${esc(r.t)}</b><br><span class="note">${esc(r.d)}${mode()!=='blind'?' · รับมือ: '+esc(r.m):''}</span>${CARDS[r.c]?` <button class="sm" data-act="card" data-id="${r.c}">หลักคิด</button>`:''}${rrHTML(r)}</td><td>${LV[r.l]}</td><td>${LV[r.i]}</td></tr>`).join('')}</table><p class="note">Risk Register: คะแนน = โอกาสเกิด × ผลกระทบ ทบทวนทุกเดือน</p>`:'<p class="note">ยังไม่พบความเสี่ยงสำคัญ</p>';
- $('dFin').innerHTML=dashFin();
- $('dMail').innerHTML=(M.length?M.map(x=>`<button class="mrow${x.read?'':' unread'}" data-act="mopen" data-id="${x.id}"><span class="mtag">${MTAG[x.tag]||x.tag}</span><b>${esc(x.subj)}</b><span class="note">${esc(x.from)} · เดือน ${x.m}</span></button>`).join(''):'<p class="note">ยังไม่มีอีเมล</p>')+`<button class="sm" data-go="inbox">เปิดกล่องอีเมล${un?' ('+un+' ยังไม่อ่าน)':''}</button>`}
+ const ex=[['เงินเดือน',pay],['ประกันสังคม',sso],['ออฟฟิศ',off()],['เครื่องมือ/Cloud',tools()],['ผ่อนเงินยืม',S.loan>0?FUND.loan.pay:0],['ดอกเบี้ย OD',S.odUsed*odRate()],['ลงทุนสินค้า',growthCost()]].filter(x=>x[1]>0);
+ return {last:h,yv,yc,ydc,ex,rev:plan().rev}}
 
 // ----- Sales & client -----
 function reqHTML(d){const c=CLIENTS[d.id],F=c.facts,ks=Object.keys(F),G={S:'Situation: สภาพปัจจุบัน',P:'Problem: ปัญหา',I:'Implication: ผลกระทบ',N:'Need-payoff: มูลค่า'};

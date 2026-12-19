@@ -158,3 +158,23 @@ test('React Five Forces form keeps choices across renders and submits to legacy'
   await expect(page.locator('#mbox h2')).toContainText('/100');
   expect(errors).toEqual([]);
 });
+
+test('React CEO dashboard panels render and a decision button goes through legacy', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await page.getByRole('button', { name: /^เริ่มเกม/ }).click();
+  await page.locator('#sName').fill('DashCo');
+  for (let i = 0; i < 3; i++) await page.locator('#mbox button.pri').last().click();
+  await expect(page.locator('#dDec .cons')).toBeAttached();
+  await expect(page.locator('#dFin')).toContainText('เงินเดือน');
+  await expect(page.locator('#dMail [data-go="inbox"]')).toBeAttached();
+  await expect(page.locator('#dRisk')).not.toBeEmpty();
+  const go = page.locator('#dDec [data-go]').first();
+  if (await go.count()) {
+    const to = await go.getAttribute('data-go');
+    await go.evaluate((b: HTMLElement) => b.click());
+    await expect(page.locator(`#v-${to}`)).toBeVisible();
+  }
+  expect(errors).toEqual([]);
+});

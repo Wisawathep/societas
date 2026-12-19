@@ -21,6 +21,9 @@ export function publish(s: GameState) {
 }
 
 /** Legacy view helpers React still needs until they are ported (portraits are big SVG strings). */
+/** One risk register row: likelihood, impact, score, title, detail, mitigation, card id. */
+export interface Risk { l: number; i: number; s: number; t: string; d: string; m: string; c: string }
+
 export interface LegacyHelpers {
   /** Portrait avatar HTML for a person (legacy `avatar`). */
   avatar(p: object): string;
@@ -74,6 +77,18 @@ export interface LegacyHelpers {
   teamV(): number;
   /** Direct cost per work point (legacy `costPt`). */
   costPt(): number;
+  /** Dashboard to-do list [urgency, title, detail, action, id, label] (legacy `decisions`). */
+  decisions(): [number, string, string, string, string, string][];
+  /** Risk register rows, highest score first (legacy `risks`). */
+  risks(): Risk[];
+  /** Theory-of-constraints bottleneck box (legacy `consHTML`). */
+  consHTML(): string;
+  /** Risk response buttons or the response already chosen (legacy `rrHTML`). */
+  rrHTML(r: Risk): string;
+  /** Dashboard finance numbers (legacy `dashFinData`). */
+  dashFin(): { last: { rev: number; cost: number; dc?: number }; yv: number; yc: number; ydc: number; ex: [string, number][]; rev: number };
+  /** Whether a learning card id exists (legacy `CARDS[id]`, incl. cards added at runtime). */
+  hasCard(id: string): boolean;
   /** Client record incl. AI-made clients added at runtime (legacy `CLIENTS[id]`). */
   client(id: string): any; // eslint-disable-line @typescript-eslint/no-explicit-any
   /** Project as the CEO sees it: team-reported progress unless a PM or audit (legacy `viewP`). */

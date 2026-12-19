@@ -17,6 +17,7 @@ import { Strategy } from './Strategy';
 import { StrategyBi } from './StrategyBi';
 import { Sales } from './Sales';
 import { ProjectsView } from './ProjectsView';
+import { DashDecisions, DashFinance, DashMail, DashRisks } from './Dash';
 import { LogMini, Market, Receivables, Stats, Team } from './Hq';
 
 const SCREENS: [id: string, node: ReactNode][] = [
@@ -44,6 +45,10 @@ const SCREENS: [id: string, node: ReactNode][] = [
   ['strategy2', <StrategyBi />],
   ['salesx', <Sales />],
   ['projx', <ProjectsView />],
+  ['dDec', <DashDecisions />],
+  ['dRisk', <DashRisks />],
+  ['dFin', <DashFinance />],
+  ['dMail', <DashMail />],
 ];
 
 export function mountScreens() {

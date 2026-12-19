@@ -6,7 +6,7 @@ function sbarRender(){if(!$('sbYM')||!S.profile)return;const m=S.month,L=LEN();$
  const ap=document.querySelector('.ceop .sbap');const pk=S.profile.name+'|'+S.profile.color;if($('ceoPor').dataset.k!==pk){$('ceoPor').dataset.k=pk;$('ceoPor').innerHTML=portrait(Object.assign({anim:'idle',d:'-2s'},ceoLook()))}ap.setAttribute('aria-label',`แต้มเวลา CEO เหลือ ${S.ap} จาก ${CFG.AP}`);document.querySelector('.ceop').classList.toggle('low',S.ap<=2);if(SBAP!==null&&SBAP!==S.ap){ap.classList.remove('bump');void ap.offsetWidth;ap.classList.add('bump')}SBAP=S.ap;
  $('sbProg').textContent=S.over?'จบเกมแล้ว':L?`ผ่านไป ${m} จาก ${L} เดือน`:''}
 // consts from later files (e.g. plan) must be wrapped in arrows: they are not initialised yet here
-BRIDGE.provide({avatar,projName,clientAv,client:id=>CLIENTS[id],viewP,pstat,view:()=>VIEW,focus:id=>FOCUS[id],color:id=>COLORS[id],repHTML,compHTML,achCard,achs:()=>ACH,achPts,fcHTML,planGm:()=>plan().gm,mailSel:()=>MSEL,pcHTML,achFilter:()=>AFILT,learnScores:()=>({lg:lgScores(),acumen:acumen(),finlit:finlit(),blind:blindSpots(),quizAcc:qAcc()}),outcHTML,lgSVG,plan:()=>plan(),strat:id=>STRAT[id].t,modeLabel:()=>MODES[mode()].t,mode:()=>mode(),bi:()=>({SEGN,RIVALS,FF,GROWTH}),vrioHTML,bsHTML,reqHTML,wPipe:()=>wPipe(),sigSum:(k,n)=>sigSum(k,n),projCard,teamV:()=>teamV(),costPt:()=>costPt()});
+BRIDGE.provide({avatar,projName,clientAv,client:id=>CLIENTS[id],viewP,pstat,view:()=>VIEW,focus:id=>FOCUS[id],color:id=>COLORS[id],repHTML,compHTML,achCard,achs:()=>ACH,achPts,fcHTML,planGm:()=>plan().gm,mailSel:()=>MSEL,pcHTML,achFilter:()=>AFILT,learnScores:()=>({lg:lgScores(),acumen:acumen(),finlit:finlit(),blind:blindSpots(),quizAcc:qAcc()}),outcHTML,lgSVG,plan:()=>plan(),strat:id=>STRAT[id].t,modeLabel:()=>MODES[mode()].t,mode:()=>mode(),bi:()=>({SEGN,RIVALS,FF,GROWTH}),vrioHTML,bsHTML,reqHTML,wPipe:()=>wPipe(),sigSum:(k,n)=>sigSum(k,n),projCard,teamV:()=>teamV(),costPt:()=>costPt(),decisions:()=>decisions(),risks:()=>risks(),consHTML:()=>consHTML(),rrHTML:r=>rrHTML(r),dashFin:()=>dashFinData(),hasCard:id=>!!CARDS[id]});
 function render(){try{cityHQ()}catch(e){}
  sbarRender(); // HQ panels are React screens (src/ui/*.tsx), drawn at BRIDGE.publish below
  $('nCards').textContent=S.cards.length;syncV6();checkAch();watchCut();if(S.profile)$('nAch').textContent=Object.keys(S.ach||{}).length+'/'+ACH.length;if($('nMail')){const un=(S.mail||[]).filter(x=>!x.read).length;$('nMail').textContent=un||'';$('bMail').setAttribute('aria-label','อีเมล'+(un?' '+un+' ฉบับยังไม่อ่าน':''));if(!$('mailPop').hidden)renderMailPop()}
@@ -15,6 +15,7 @@ function render(){try{cityHQ()}catch(e){}
  const act=actDeals();
  act.forEach(viewP); // draws the hidden report bias here, as before; deals and projects are React (src/ui/Deals.tsx)
  if(VIEW==='inbox'&&S.profile){syncV6();const M=S.mail||[],sel=M.find(x=>x.id===MSEL)||M[0];if(sel)sel.read=true} // inbox screen is React (src/ui/Docs.tsx)
+ if(VIEW==='hq'&&S.profile)pendList(); // dashboard decisions read it; it may move a shown event to pending (as legacy renderDash did)
  BRIDGE.publish(S); // React screens (src/ui) re-render from here; the event log is one of them
  $('game').classList.toggle('noco',!S.profile);
  renderTitle();renderView();renderAdvisor();
