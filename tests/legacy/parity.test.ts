@@ -71,3 +71,12 @@ describe('sales parity with legacy v9.1', () => {
     expect(wins).toBeLessThan(280);
   });
 });
+
+describe('learning card content matches legacy', () => {
+  it('has the same cards and groups in the same order', async () => {
+    const { CARDS, CARD_GROUPS } = await import('../../src/content/cards');
+    expect(Object.keys(CARDS)).toEqual(Object.keys(L.CARDS));
+    expect(JSON.parse(JSON.stringify(L.CARDS))).toEqual(CARDS);
+    expect(Object.entries(CARD_GROUPS)).toEqual(Object.entries(L.CGN));
+  });
+});

@@ -108,11 +108,7 @@ function renderCompany(){
 function renderRoles(){
  $('roleSum').innerHTML=ROLES.map(r=>{const n=S.team.filter(p=>p.r===r.r).length;return `<div class="person"><div><b>${esc(r.r)}</b> <span class="note">× ${n}</span><br><span class="note">${esc(r.x)}</span></div></div>`}).join('');
 }
-function renderCodex(){
- const all=Object.keys(CARDS).length,un=S.unread||[];
- $('codex').innerHTML=`<section class="pan"><h2><span class="ptitle">คลังความรู้</span> <span class="note">ปลดล็อกแล้ว ${S.cards.length} จาก ${all} ใบ${un.length?` · ยังไม่ได้อ่าน ${un.length}`:''}</span></h2><div class="prog"><i style="width:${S.cards.length/all*100}%"></i></div><p class="note">ปลดล็อกการ์ดได้จากเหตุการณ์ การตัดสินใจ และการเรียนกับเมนเทอร์ที่สำนักงาน การ์ดบางใบจะเปิดเมื่อบริษัทอยู่มาหลายปี</p>
- ${Object.entries(CGN).map(([g,gn])=>{const ks=Object.keys(CARDS).filter(k=>CARDS[k].g===g);return `<div class="cgroup"><h3 style="margin-bottom:10px">${gn} <span class="note">${ks.filter(k=>S.cards.includes(k)).length}/${ks.length}</span></h3><div class="cgrid">${ks.map(k=>S.cards.includes(k)?`<button class="tile${un.includes(k)?' newc':''}" data-act="card" data-id="${k}">${esc(CARDS[k].t)}<small>${un.includes(k)?'ใหม่ · ยังไม่ได้อ่าน':'อ่านการ์ด'}</small></button>`:`<button class="tile" disabled>???<small>${CARDS[k].lv>1?'เปิดได้ตั้งแต่ปีที่ '+CARDS[k].lv:'ยังไม่ปลดล็อก'}</small></button>`).join('')}</div></div>`}).join('')}</section>`;
-}
+// renderCodex() is React now (src/ui/Codex.tsx)
 async function loadMeets(){
  const el=$('meets');if(!db){el.innerHTML='<p class="note">ต้องเปิดบน claude.ai จึงจะดูบันทึกการประชุมจากฐานข้อมูลได้</p>';return}
  el.innerHTML='<p class="note">กำลังโหลด...</p>';
