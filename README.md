@@ -1,77 +1,87 @@
-<p align="center"><img src="docs/banner.png" alt="Societas: Business Simulator, Software House Edition. คุณคือ CEO ของ Software House ไทย" width="100%"></p>
+<p align="center"><img src="docs/wordmark.png" alt="Societas" width="100%"></p>
 
-# Societas
+<p align="center"><b>Business Simulator · Software House Edition</b><br>
+เกมจำลองธุรกิจที่คุณคือ CEO ของ Software House เล็กๆ ในไทย</p>
 
-Business Simulator · Software House Edition. Single-player, ships as **one HTML file** to a
-private Claude Artifact that keeps its built-in DB (saves).
+<p align="center"><img src="docs/banner.png" alt="CEO เผชิญหน้าลูกค้าในห้องประชุม" width="100%"></p>
 
-## Stack
+## Societas คืออะไร
 
-| Layer | Tool | Where |
-|---|---|---|
-| Language | TypeScript (strict) | everywhere |
-| Game rules | pure TS, no React, no DOM | `src/engine/` |
-| Content | JSON (cards, clients, roles, config) | `src/content/` |
-| State | Zustand (wires engine → UI → saves) | `src/store/` |
-| UI | React + Vite, Tailwind CSS v4, Motion (Framer Motion) | `src/ui/` |
-| Artifact runtime | typed `window.claude` (db, sample, hot) | `src/platform/` |
-| Unit + parity tests | Vitest | `tests/` |
-| Browser tests | Playwright on the built file | `e2e/` |
+*Societas* เป็นภาษาละติน แปลว่า "หุ้นส่วน" หรือ "บริษัท"
 
-## Commands
+คุณเริ่มจากบริษัทซอฟต์แวร์ตัวเล็กๆ เงินทุนจำกัด ทีมไม่กี่คน แล้วต้องพาบริษัทให้รอดและโตขึ้นทีละเดือน
+หาลูกค้า คุยหา Pain Point ปิดดีล ยื่นประมูลงานรัฐผ่าน e-Bidding ส่งมอบงานให้ทัน
+และที่สำคัญที่สุดคือห้ามให้เงินสดหมดก่อนสิ้นเดือน
+
+ทุกการตัดสินใจมีความเสี่ยงและผลลัพธ์ และทุกเหตุการณ์มาพร้อมบทเรียนจากทฤษฎีธุรกิจและตัวอย่างจากโลกจริง
+เกมนี้ทำมาเพื่อให้คนที่ไม่มีพื้นฐานธุรกิจ (โดยเฉพาะสาย Developer) ได้ลองคิดแบบ CEO
+ทั้งเรื่องการคุยกับลูกค้า การต่อรองเงิน และการบริหารกระแสเงินสด
+
+## สิ่งที่คุณจะได้ทำ
+
+**ตั้งบริษัทของคุณเอง**
+ตั้งชื่อและสีบริษัท เลือกพื้นเพของ CEO (อดีต Developer, อดีตฝ่ายขาย หรืออดีตนักการเงิน)
+เลือกแหล่งเงินทุน (เงินเก็บตัวเอง, ยืมครอบครัว หรือนักลงทุน Angel) เลือกที่ทำงาน
+และเลือกความยาวของเกม 1 ปี, 3 ปี หรือเล่นไปเรื่อยๆ
+
+**สร้างทีม**
+จ้างคนจากตลาดแรงงาน 9 ตำแหน่ง: PM, BA, SA, Junior/Senior Developer, DevOps, QA, UX/UI Designer และ Account Manager
+แต่ละตำแหน่งมีผลต่องานต่างกัน เรซูเม่อาจเขียนเก่งเกินจริง คนเก่งอาจลาออกถ้าเงินเดือนต่ำกว่าตลาด
+และทุกเดือนคุณต้องเลือกว่าใครทำโปรเจค ใครไปเรียนเพิ่ม หรือใครช่วยขาย
+
+**คุยกับลูกค้า**
+ลูกค้ามีทั้งเอกชนและหน่วยงานรัฐ เช่น คลินิกทันตกรรม โรงงานชิ้นส่วนรถยนต์ สตาร์ทอัพ เทศบาล และสำนักงานเขต
+เข้าห้องประชุมแล้วถามคำถามเพื่อหา Pain Point ที่แท้จริง ลูกค้าแต่ละรายมีข้อมูลที่ซ่อนอยู่
+คำถามดีได้ข้อมูลดี ข้อเสนอที่ตรงใจก็มีโอกาสชนะมากขึ้น
+
+**ประมูลงานรัฐ**
+ยื่นข้อเสนอผ่าน e-Bidding ให้ผ่านเกณฑ์คะแนนเทคนิค วางหลักประกันซอง หลักประกันสัญญา
+และรับมือกับค่าปรับถ้าส่งงานช้า
+
+**ส่งมอบงานและคุมเงิน**
+ทุกโปรเจคแบ่งเป็น Milestone มี Kick-off, Change Request และการรับประกันหลังส่งมอบ
+ฝั่งการเงินต้องจ่ายเงินเดือน ประกันสังคม VAT ภาษีหัก ณ ที่จ่าย และภาษีนิติบุคคล
+ถ้าเงินขาดมือก็ต้องตัดสินใจว่าจะใช้ OD หรือขายลูกหนี้ ซึ่งมีต้นทุนทั้งคู่
+
+**สร้างชื่อเสียง**
+ไม่มีคะแนนชื่อเสียงตัวเดียว ลูกค้าแต่ละกลุ่มจำสิ่งที่คุณทำไว้ต่างกัน
+งานที่ทำพังกับลูกค้ารายหนึ่งอาจลามไปถึงลูกค้าในกลุ่มเดียวกัน
+
+## เรียนไปพร้อมกับเล่น
+
+- **การ์ดความรู้ 170 ใบ** ปลดล็อกตามเหตุการณ์ในเกม แต่ละใบมีทฤษฎี ตัวอย่างจริง และข้อคิด
+  เปิดอ่านย้อนหลังได้ในคลังความรู้
+- **คุณอรุณี เมนเทอร์ประจำเกม** อดีต CEO Software House (ตัวละครสมมติ) ถามได้ตลอดเวลาจากปุ่มแชทมุมขวาล่าง
+- **ป้ายความเสี่ยง** ทุกตัวเลือกบอกว่าเสี่ยงต่ำ กลาง หรือสูง ก่อนตัดสินใจ
+- **Side Story** โหมดแยกสำหรับลองเล่นเป็นตำแหน่งอื่นในทีม เช่น BA, SA, Developer, DevOps, QA, UX/UI, AM และ PM
+  สิ่งที่เกิดใน Side Story ไม่กระทบเกม CEO หลัก
+
+## หนึ่งเดือนในเกม
+
+1. เริ่มเดือนด้วย **แต้มเวลา CEO 10 แต้ม** ใช้หาลูกค้า เข้าประชุม เขียนข้อเสนอ สัมภาษณ์คน หรือจัดการปัญหา
+2. จัดทีมว่าเดือนนี้ใครทำอะไร
+3. ตอบอีเมลและตัดสินใจเรื่องที่เข้ามา
+4. กด **จบเดือนนี้** เกมจะคิดความคืบหน้างาน เก็บเงินลูกค้า จ่ายเงินเดือนและภาษี แล้วสรุปผลให้ดู
+
+เกมจบเมื่อครบระยะเวลาที่เลือก หรือเมื่อบริษัทเงินหมด
+
+## ตัวเลขในเกม
+
+ตัวเลขภาษี อัตราประกันสังคม หลักประกัน และเงินเดือนในตลาด อิงจากข้อมูลจริงของไทยปี 2026
+และรวมไว้ที่ [`src/content/legacy/CFG.json`](src/content/legacy/CFG.json)
+ใช้เพื่อการเรียนรู้เท่านั้น ถ้าจะใช้กับธุรกิจจริงควรตรวจสอบกับแหล่งทางการหรือผู้เชี่ยวชาญอีกครั้ง
+ลูกค้า หน่วยงาน และตัวละครทั้งหมดในเกมเป็นเรื่องสมมติ
+
+## สำหรับนักพัฒนา
+
+เกมเขียนด้วย TypeScript, React และ Vite แล้ว build ออกมาเป็นไฟล์ HTML ไฟล์เดียว
+รันเป็น Claude Artifact ที่เก็บเซฟไว้ในฐานข้อมูลของ Artifact
 
 ```bash
 npm install
-npm run dev          # local dev server (no DB outside claude.ai)
-npm test             # engine unit tests + parity tests against the legacy build
-npm run build        # typecheck, then dist/index.html (single file)
-PW_CHROME=/usr/bin/google-chrome npm run e2e   # or: npx playwright install chromium && npm run e2e
-npm run content:extract -- path/to/legacy.html # refresh src/content/legacy/*.json
-node scripts/render-banner.mjs   # re-render docs/banner.png from docs/banner/banner.html
+npm run dev     # เปิดเกมบนเครื่อง (ไม่มีระบบเซฟนอก claude.ai)
+npm test        # unit test และ parity test
+npm run build   # ได้ dist/index.html
 ```
 
-## Saves stay compatible
-
-Same documents as the legacy build: `saves/slot1..5` = `{state: JSON, month, sum, at}`,
-`saves/meta` = `{cur}`, `saves/side` = Side Story, `meetings/*` = chat transcripts.
-`GameState.v` stays `2`. Fields the new engine does not know yet are kept untouched.
-
-## How the game is built today
-
-The whole game now lives in this repo and builds from it:
-
-- `src/legacy/game/NN-*.js` is the game code, split by section from the v9.1 single file.
-  The build concatenates the parts back into one scope (`src/legacy/plugin.ts`), so it runs
-  exactly as before. `src/legacy/style.css`, `body.html` and `head.html` hold the rest.
-- `src/engine/` holds rules already rewritten in typed, pure TypeScript with parity tests.
-  The legacy scope imports it as `ENGINE` (see `src/legacy/plugin.ts`), so a ported rule has
-  exactly one implementation.
-- `src/ui/`, `src/store/`, `src/platform/` are the React/Zustand side. Legacy `render()` calls
-  `BRIDGE.publish(S)`; React screens read it with `useLegacy` and are mounted into the legacy
-  layout by id (`src/ui/mount.tsx`). Tailwind is loaded without preflight so legacy CSS is untouched.
-
-Edit the game here (not in the old `ceo-sim/side-src` patch scripts), then `npm run build`
-and publish `dist/index.html`.
-
-## Migration plan
-
-1. ✅ Toolchain, config, calendar, tax rules, save format
-2. ✅ Finance month close in `src/engine/finance.ts` (parity-tested against legacy `endMonth`)
-3. ✅ Whole game moved into the repo and built by Vite (`src/legacy`), bot parity in `e2e/parity.spec.ts`
-4. ✅ Legacy code calls the TS engine (config, tax, calendar, finance close, burn/outflow) via `ENGINE`
-5. ✅ Team velocity and the monthly project step in `src/engine/projects.ts`; market salary, flight risk, performance in `src/engine/people.ts` (hiring/market still legacy)
-6. ✅ Sales math in `src/engine/sales.ts`: proposal win chance, discount ask, gov technical score, e-Bidding evaluation (pipeline UI flow still legacy)
-7. ✅ Reputation memory in `src/engine/reputation.ts` (segments, half-lives, spill-over, blacklist); events/mail/achievements still legacy
-8. ✱ Screens move to React one at a time: bridge in `src/store/bridge.ts` (legacy `render()` publishes S), screens mounted by `src/ui/mount.tsx`. Done: event log, HQ stats, latest log, receivables, labour market, team, deals, active projects, CEO time points, game-over bar, company profile, role summary, finance summary, documents, inbox, achievements, HR table, learning, strategy (plan and variance), codex (cards from `src/content/cards.ts`), sales pipeline and requirement analysis (weighted pipeline in `src/engine/sales.ts`)
-9. AI meetings and advisor via typed `sample`; Side Story
-10. Fix remaining review findings on the new stack
-
-Each step is a PR. The live artifact can be republished from `dist/index.html` at any step,
-because the bot parity test checks the build plays like the live game.
-
-## Tests
-
-- `npm test`: engine unit tests and parity tests (`tests/legacy/oracle.ts` runs the frozen
-  legacy file `legacy/index.v9.1.html` in jsdom and calls its functions).
-- `npm run build && npm run e2e`: Playwright smoke tests plus a bot that plays 3 seeded games on
-  both the legacy file and the new build and requires the same pop-ups and the same numbers.
+โครงสร้างโค้ด, การทดสอบ, รูปแบบไฟล์เซฟ และแผนย้ายระบบ อยู่ที่ [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)
