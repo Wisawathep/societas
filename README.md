@@ -56,10 +56,10 @@ and publish `dist/index.html`.
 2. ✅ Finance month close in `src/engine/finance.ts` (parity-tested against legacy `endMonth`)
 3. ✅ Whole game moved into the repo and built by Vite (`src/legacy`), bot parity in `e2e/parity.spec.ts`
 4. ✅ Legacy code calls the TS engine (config, tax, calendar, finance close, burn/outflow) via `ENGINE`
-5. ✅ Team velocity and the monthly project step in `src/engine/projects.ts` (hiring/market still legacy)
+5. ✅ Team velocity and the monthly project step in `src/engine/projects.ts`; market salary, flight risk, performance in `src/engine/people.ts` (hiring/market still legacy)
 6. ✅ Sales math in `src/engine/sales.ts`: proposal win chance, discount ask, gov technical score, e-Bidding evaluation (pipeline UI flow still legacy)
 7. ✅ Reputation memory in `src/engine/reputation.ts` (segments, half-lives, spill-over, blacklist); events/mail/achievements still legacy
-8. ✱ Screens move to React one at a time: bridge in `src/store/bridge.ts` (legacy `render()` publishes S), screens mounted by `src/ui/mount.tsx`. Done: event log, HQ stats, latest log, receivables, labour market, team, deals, active projects, CEO time points, game-over bar, company profile, role summary, finance summary, documents, inbox, achievements, codex (cards from `src/content/cards.ts`)
+8. ✱ Screens move to React one at a time: bridge in `src/store/bridge.ts` (legacy `render()` publishes S), screens mounted by `src/ui/mount.tsx`. Done: event log, HQ stats, latest log, receivables, labour market, team, deals, active projects, CEO time points, game-over bar, company profile, role summary, finance summary, documents, inbox, achievements, HR table, codex (cards from `src/content/cards.ts`)
 9. AI meetings and advisor via typed `sample`; Side Story
 10. Fix remaining review findings on the new stack
 
