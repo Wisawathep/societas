@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<!-- Source for docs/wordmark.png (transparent). Render: node scripts/render-banner.mjs -->
+<link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{background:transparent}
+body{width:1600px;height:360px;overflow:hidden;font-family:Anton,sans-serif}
+.w{position:relative;width:1600px;height:360px}
+.sh{position:absolute;inset:0;clip-path:polygon(var(--p))}
+.f1{--p:150px 52px,1490px 30px,1450px 318px,110px 338px;background:#e0001b}
+.f0{--p:122px 28px,1473px 7px,1437px 307px,83px 327px;background:#0a0a0a}
+.f2{--p:128px 34px,1466px 14px,1430px 300px,90px 320px;background:#fff}
+.f3{--p:140px 46px,1454px 26px,1418px 288px,102px 308px;background:#0a0a0a}
+.hal{--p:140px 46px,1454px 26px,1418px 288px,102px 308px;background:radial-gradient(circle,#ffffff16 2px,transparent 2.6px) 0 0/14px 14px}
+.cut{position:absolute;background:#e0001b;transform:skewX(-22deg);border:4px solid #0a0a0a}
+.line{position:absolute;height:6px;background:#fff;transform:skewX(-22deg)}
+.logo{position:absolute;left:0;right:0;top:52px;text-align:center;font-size:206px;line-height:1;letter-spacing:6px;color:#fff;transform:skewX(-10deg) rotate(-2deg);text-shadow:9px 9px 0 #e0001b}
+.logo i{font-style:normal;color:#e0001b;text-shadow:9px 9px 0 #fff}
+.kick{position:absolute;left:186px;top:4px;background:#e0001b;color:#fff;font-size:26px;letter-spacing:5px;padding:4px 22px 6px;transform:skewX(-16deg) rotate(-2deg)}
+.kick2{position:absolute;right:196px;bottom:6px;background:#fff;color:#0a0a0a;font-size:24px;letter-spacing:5px;padding:3px 22px 5px;border:4px solid #0a0a0a;transform:skewX(-16deg) rotate(-2deg)}
+</style></head><body>
+<div class="w">
+ <div class="sh f1"></div><div class="sh f0"></div><div class="sh f2"></div><div class="sh f3"></div><div class="sh hal"></div>
+ <div class="cut" style="left:36px;top:96px;width:44px;height:168px"></div>
+ <div class="cut" style="left:10px;top:134px;width:22px;height:92px;background:#fff"></div>
+ <div class="cut" style="right:22px;top:82px;width:44px;height:168px"></div>
+ <div class="cut" style="right:6px;top:120px;width:22px;height:92px;background:#fff"></div>
+ <div class="line" style="left:200px;top:300px;width:300px;background:#e0001b"></div>
+ <div class="logo">SOCIE<i>TAS</i></div>
+ <div class="kick">BUSINESS SIMULATOR</div>
+ <div class="kick2">SOFTWARE HOUSE EDITION</div>
+</div>
+</body></html>

@@ -1,31 +1,38 @@
 <!doctype html>
 <html lang="th"><head><meta charset="utf-8">
 <!-- Source for docs/banner.png. Render: node scripts/render-banner.mjs -->
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Kanit:ital,wght@0,500;0,700;0,800;1,800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Kanit:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0}
 body{width:1280px;height:640px;overflow:hidden;font-family:Kanit,sans-serif;color:#fff;background:#e0001b}
 .b{position:relative;width:1280px;height:640px;overflow:hidden;background:radial-gradient(circle,#ffffff1c 2px,transparent 2.6px) 0 0/16px 16px,#e0001b}
-.slab{position:absolute;left:680px;top:-200px;width:900px;height:1100px;background:#0a0a0a;transform:rotate(16deg)}
-.stripe{position:absolute;left:640px;top:-200px;width:24px;height:1100px;background:#fff;transform:rotate(16deg)}
+.slab{position:absolute;left:740px;top:-200px;width:900px;height:1100px;background:#0a0a0a;transform:rotate(16deg)}
+.stripe{position:absolute;left:702px;top:-200px;width:22px;height:1100px;background:#fff;transform:rotate(16deg)}
 .sun{position:absolute;right:-70px;bottom:-110px;width:470px;height:470px;border-radius:50%;border:14px solid #fff;background:radial-gradient(circle,#ffffff2a 2.2px,transparent 2.8px) 0 0/14px 14px,#e0001b}
-.city{position:absolute;left:600px;right:0;bottom:0;height:210px}
-.in{position:absolute;left:70px;top:78px;width:720px}
-.kick{display:inline-block;background:#0a0a0a;font-weight:800;font-style:italic;font-size:22px;padding:3px 18px;transform:skew(-12deg)}
-.logo{font-family:Anton,sans-serif;font-size:156px;line-height:.9;letter-spacing:2px;margin-top:26px;transform:rotate(-4deg);transform-origin:left;text-shadow:10px 10px 0 #0a0a0a}
-.tag{display:inline-block;margin-top:40px;background:#fff;color:#0a0a0a;font-weight:700;font-size:27px;padding:6px 22px 8px;transform:skew(-8deg);box-shadow:8px 8px 0 #0a0a0a}
-.chips{display:flex;gap:12px;margin-top:30px}
-.chips span{background:#0a0a0a;font-weight:700;font-style:italic;font-size:20px;padding:6px 18px;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);border:0}
-.card{position:absolute;right:120px;top:92px;width:330px;transform:rotate(4deg)}
-.card .h{display:inline-block;background:#e0001b;font-weight:800;font-style:italic;font-size:20px;padding:3px 18px 5px 12px;transform:skew(-12deg) rotate(-1.5deg);position:relative;z-index:2;margin-left:-8px}
-.card .p{background:#0a0a0a;border:3px solid #fff;padding:22px 22px 18px;margin-top:-6px;box-shadow:12px 12px 0 #e0001b;clip-path:polygon(0 0,100% 0,100% calc(100% - 22px),calc(100% - 22px) 100%,0 100%)}
+.city{position:absolute;left:640px;right:0;bottom:0;height:200px}
+svg.frame{position:absolute;inset:0;pointer-events:none}
+.sh{position:absolute;clip-path:polygon(var(--p))}
+.kick{position:absolute;left:92px;top:66px;z-index:3;background:#0a0a0a;color:#fff;font-family:Anton,sans-serif;font-size:22px;letter-spacing:4px;padding:3px 20px 5px;transform:skewX(-16deg) rotate(-2deg);border:3px solid #fff}
+.logo{position:absolute;left:84px;top:116px;width:600px;text-align:center;font-family:Anton,sans-serif;font-size:140px;line-height:1;letter-spacing:4px;color:#fff;transform:skewX(-10deg) rotate(-2deg);text-shadow:7px 7px 0 #e0001b}
+.logo i{font-style:normal;color:#e0001b;text-shadow:7px 7px 0 #fff}
+.tag{position:absolute;left:78px;top:330px;background:#fff;color:#0a0a0a;font-weight:700;font-size:28px;padding:6px 26px 8px;transform:skewX(-12deg) rotate(-1.5deg);box-shadow:8px 8px 0 #0a0a0a}
+.tag>span{display:inline-block;transform:skewX(12deg)}
+.chips{position:absolute;left:78px;top:420px;display:flex;gap:12px}
+.chips span{background:#0a0a0a;font-weight:600;font-size:20px;padding:6px 20px;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}
+.chips span:nth-child(2){background:#fff;color:#0a0a0a}
+.foot{position:absolute;left:84px;bottom:58px;font-size:17px;font-weight:500;display:flex;align-items:center;gap:12px}
+.foot::before{content:"";width:46px;height:6px;background:#fff;transform:skewX(-30deg)}
+.card{position:absolute;right:118px;top:96px;width:330px;transform:rotate(4deg)}
+.card .ghost{position:absolute;inset:18px -18px -18px 18px;border:3px solid #fff;clip-path:polygon(0 0,100% 0,100% 100%,0 100%);transform:skewX(-6deg)}
+.card .h{display:inline-block;background:#e0001b;font-weight:700;font-size:20px;padding:3px 18px 5px 12px;transform:skew(-12deg) rotate(-1.5deg);position:relative;z-index:2;margin-left:-8px;border:3px solid #fff}
+.card .h span{display:inline-block;transform:skewX(12deg)}
+.card .p{position:relative;background:#0a0a0a;border:3px solid #fff;padding:22px 22px 18px;margin-top:-6px;box-shadow:12px 12px 0 #e0001b;clip-path:polygon(0 0,100% 0,100% calc(100% - 22px),calc(100% - 22px) 100%,0 100%)}
 .row{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #3a3a3a;padding:7px 0;font-size:18px;color:#dadada}
-.row b{font-family:Anton,sans-serif;font-weight:400;font-size:30px;color:#fff;letter-spacing:.5px}
+.row b{font-family:Anton,Kanit,sans-serif;font-weight:400;font-size:30px;color:#fff;letter-spacing:.5px}
 .row b.y{color:#ffd400}.row b.g{color:#5be38a}
 .bar{height:10px;background:#333;transform:skew(-20deg);margin:14px 0 4px}.bar i{display:block;height:100%;width:62%;background:#ffd400}
 .risk{display:inline-block;margin-top:10px;font-size:15px;font-weight:700;padding:1px 10px;transform:skewX(-8deg)}
 .lo{background:#2bd46b;color:#000}.md{background:#ffd400;color:#000}.hi{background:#ff2a44;color:#fff}
-.foot{position:absolute;left:70px;bottom:34px;font-size:17px;font-weight:500;color:#fff;opacity:.92}
 </style></head><body>
 <div class="b">
  <div class="slab"></div><div class="stripe"></div><div class="sun"></div>
@@ -33,8 +40,28 @@ body{width:1280px;height:640px;overflow:hidden;font-family:Kanit,sans-serif;colo
   <path d="M0 210V150h40v-30h30v50h26V96h44v114h12V130h34V70h12V52h8v18h12v140h14v-90h40v90h10V112h22V84h36v126h16v-70h30v-24h28v94h18V92h50v118h14v-60h34v60h20V120h44v90h26v-54h36v54z"/>
   <g fill="#ffd400"><rect x="104" y="108" width="8" height="10"/><rect x="122" y="108" width="8" height="10"/><rect x="104" y="128" width="8" height="10"/><rect x="200" y="86" width="7" height="10"/><rect x="214" y="86" width="7" height="10"/><rect x="214" y="104" width="7" height="10"/><rect x="345" y="96" width="8" height="10"/><rect x="361" y="114" width="8" height="10"/><rect x="474" y="106" width="9" height="10"/><rect x="492" y="106" width="9" height="10"/><rect x="474" y="124" width="9" height="10"/></g>
  </svg>
+ <!-- slanted outer frame -->
+ <svg class="frame" viewBox="0 0 1280 640">
+  <polygon points="46,24 1258,16 1234,620 22,628" fill="none" stroke="#fff" stroke-width="4"/>
+  <polygon points="36,40 300,38 296,50 34,52" fill="#fff"/>
+  <polygon points="1000,600 1244,598 1240,610 996,612" fill="#fff"/>
+  <polygon points="10,250 30,250 14,330 -6,330" fill="#fff"/>
+  <polygon points="1252,300 1272,300 1256,380 1236,380" fill="#fff"/>
+ </svg>
+ <!-- slanted logo plate -->
+ <div class="sh" style="--p:90px 112px,700px 98px,684px 300px,70px 314px;inset:0;background:#0a0a0a"></div>
+ <div class="sh" style="--p:62px 92px,716px 78px,700px 286px,46px 300px;inset:0;background:#fff;clip-path:polygon(62px 92px,716px 78px,700px 286px,46px 300px,62px 92px,70px 100px,54px 292px,692px 278px,707px 86px,70px 100px)"></div>
+ <div class="sh" style="inset:0;background:#0a0a0a;clip-path:polygon(70px 100px,707px 86px,692px 278px,54px 292px)"></div>
+ <div class="sh" style="inset:0;background:radial-gradient(circle,#ffffff16 2px,transparent 2.6px) 0 0/14px 14px;clip-path:polygon(70px 100px,707px 86px,692px 278px,54px 292px)"></div>
+ <div class="sh" style="inset:0;background:#0a0a0a;clip-path:polygon(716px 78px,730px 90px,714px 300px,700px 286px)"></div>
+ <div class="logo">SOCIE<i>TAS</i></div>
+ <div class="kick">BUSINESS SIMULATOR · SOFTWARE HOUSE EDITION</div>
+ <div class="tag"><span>คุณคือ CEO ของ Software House ไทย</span></div>
+ <div class="chips"><span>ปิดดีล</span><span>e-Bidding</span><span>กระแสเงินสด</span><span>บริหารทีม</span></div>
+ <div class="foot">ทุกการตัดสินใจมีความเสี่ยง · ทุกเหตุการณ์มีบทเรียนจากโลกจริง</div>
  <div class="card">
-  <div class="h">เดือน 7 / 24 · ปิดงบ</div>
+  <div class="ghost"></div>
+  <div class="h"><span>เดือน 7 / 24 · ปิดงบ</span></div>
   <div class="p">
    <div class="row">เงินสด<b>฿2.41M</b></div>
    <div class="row">ดีลรอปิด<b class="y">3</b></div>
@@ -44,12 +71,5 @@ body{width:1280px;height:640px;overflow:hidden;font-family:Kanit,sans-serif;colo
    <span class="risk lo">เสี่ยงต่ำ</span> <span class="risk md">กลาง</span> <span class="risk hi">สูง</span>
   </div>
  </div>
- <div class="in">
-  <div class="kick">Business Simulator · Software House Edition</div>
-  <div class="logo">SOCIETAS</div>
-  <div class="tag">คุณคือ CEO ของ Software House ไทย</div>
-  <div class="chips"><span>ปิดดีล</span><span>e-Bidding</span><span>กระแสเงินสด</span><span>บริหารทีม</span></div>
- </div>
- <div class="foot">ทุกการตัดสินใจมีความเสี่ยง · ทุกเหตุการณ์มีบทเรียนจากโลกจริง</div>
 </div>
 </body></html>

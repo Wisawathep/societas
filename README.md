@@ -1,9 +1,11 @@
-<p align="center"><img src="docs/banner.png" alt="Societas: Business Simulator, Software House Edition. คุณคือ CEO ของ Software House ไทย" width="100%"></p>
+<p align="center"><img src="docs/wordmark.png" alt="Societas" width="100%"></p>
 
 # Societas
 
 Business Simulator · Software House Edition. Single-player, ships as **one HTML file** to a
 private Claude Artifact that keeps its built-in DB (saves).
+
+<p align="center"><img src="docs/banner.png" alt="Societas: คุณคือ CEO ของ Software House ไทย ปิดดีล e-Bidding กระแสเงินสด บริหารทีม" width="100%"></p>
 
 ## Stack
 
@@ -27,7 +29,7 @@ npm test             # engine unit tests + parity tests against the legacy build
 npm run build        # typecheck, then dist/index.html (single file)
 PW_CHROME=/usr/bin/google-chrome npm run e2e   # or: npx playwright install chromium && npm run e2e
 npm run content:extract -- path/to/legacy.html # refresh src/content/legacy/*.json
-node scripts/render-banner.mjs   # re-render docs/banner.png from docs/banner/banner.html
+node scripts/render-banner.mjs   # re-render docs/banner.png and docs/wordmark.png from docs/banner/*.html
 ```
 
 ## Saves stay compatible
