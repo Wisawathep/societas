@@ -49,7 +49,7 @@ export function Docs() {
   );
 }
 
-const MTAG: Record<string, string> = { client: 'ลูกค้า', gov: 'ภาครัฐ', team: 'ทีม', acc: 'บัญชี', bank: 'ธนาคาร', mkt: 'ข่าวตลาด', inv: 'นักลงทุน', exec: 'ผู้บริหาร' };
+export const MTAG: Record<string, string> = { client: 'ลูกค้า', gov: 'ภาครัฐ', team: 'ทีม', acc: 'บัญชี', bank: 'ธนาคาร', mkt: 'ข่าวตลาด', inv: 'นักลงทุน', exec: 'ผู้บริหาร' };
 
 interface Mail { id: string; tag: string; subj: string; from: string; m: number; body: string; read?: boolean; need?: boolean; done?: boolean; res?: string; act?: { l: string; go?: string; a?: string; id?: string } }
 
