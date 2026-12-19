@@ -59,7 +59,7 @@ and publish `dist/index.html`.
 5. ✅ Team velocity and the monthly project step in `src/engine/projects.ts` (hiring/market still legacy)
 6. ✅ Sales math in `src/engine/sales.ts`: proposal win chance, discount ask, gov technical score, e-Bidding evaluation (pipeline UI flow still legacy)
 7. ✅ Reputation memory in `src/engine/reputation.ts` (segments, half-lives, spill-over, blacklist); events/mail/achievements still legacy
-8. ✱ Screens move to React one at a time: bridge in `src/store/bridge.ts` (legacy `render()` publishes S), screens mounted by `src/ui/mount.tsx`. Done: event log
+8. ✱ Screens move to React one at a time: bridge in `src/store/bridge.ts` (legacy `render()` publishes S), screens mounted by `src/ui/mount.tsx`. Done: event log, HQ stats, latest log, receivables, labour market, team
 9. AI meetings and advisor via typed `sample`; Side Story
 10. Fix remaining review findings on the new stack
 
