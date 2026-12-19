@@ -52,6 +52,10 @@ export interface LegacyHelpers {
   /** Business-outcome bars and learning-progress chart (legacy HTML). */
   outcHTML(): string;
   lgSVG(): string;
+  /** Current strategic plan (legacy `plan()`), strategy names and the learning-mode label. */
+  plan(): object;
+  strat(id: string): string;
+  modeLabel(): string;
   /** Client record incl. AI-made clients added at runtime (legacy `CLIENTS[id]`). */
   client(id: string): any; // eslint-disable-line @typescript-eslint/no-explicit-any
   /** Project as the CEO sees it: team-reported progress unless a PM or audit (legacy `viewP`). */
