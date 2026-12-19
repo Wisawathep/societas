@@ -10,7 +10,7 @@ function go(v){
  render();window.scrollTo(0,0);if(v==='finance')learn('pnl');if(v==='log')loadMeets();if(v!=='title')showQueue();
 }
 addEventListener('hashchange',()=>go(location.hash.slice(1)));
-function renderView(){if(VIEW==='hq')renderOffice();if(VIEW==='meeting'&&$('execx')&&!$('execx').innerHTML)$('execx').innerHTML=execScene();if(VIEW==='achieve')checkAch();if(VIEW==='sales'&&S.profile)syncV6();if(VIEW==='docs'&&S.profile)syncV6();if(VIEW==='finance'&&S.profile)syncV6();if(VIEW==='strategy'&&S.profile)syncV6();if(VIEW==='finance'&&S.profile)learn('forecast');}
+function renderView(){if(VIEW==='meeting'&&$('execx')&&!$('execx').innerHTML)$('execx').innerHTML=execScene();if(VIEW==='achieve')checkAch();if(VIEW==='sales'&&S.profile)syncV6();if(VIEW==='docs'&&S.profile)syncV6();if(VIEW==='finance'&&S.profile)syncV6();if(VIEW==='strategy'&&S.profile)syncV6();if(VIEW==='finance'&&S.profile)learn('forecast');}
 function renderTitle(){
  const P=S.profile;
  const nS=Object.values(SLOTS).filter(x=>x&&!x.err).length;
@@ -132,16 +132,11 @@ function clientAv(id,w=84,h=101){const L=cLook(id);return `<span class="av cl" t
 const EXL={CFO:{hair:'bun',hacc:['glasses'],bacc:['blazer'],g:'calc',tilt:3},COO:{hair:'short',hacc:['earpiece'],bacc:['collar'],g:'watch',tilt:-3},CTO:{hair:'curly',beard:1,hacc:['glasses'],bacc:['hoodie'],g:'laptop',tilt:2},Sales:{hair:'slick',hacc:['headset'],bacc:['suit'],g:'thumb',tilt:-5,lean:2},HR:{hair:'long',bacc:['cardigan','lanyard'],g:'palm',tilt:4}};
 const ceoLook=()=>({hair:'slick',bacc:['suit'],g:'steeple',tie:COLORS[S.profile&&S.profile.color]||'var(--hot)'});
 // ---- team roster on the dashboard ----
-let OFFSIG='';
 function pState(p){const d=p.as&&S.deals.find(x=>x.id===p.as);if(p.m<45||p.leaving)return'sad';if(p.as==='train')return'train';if(p.as==='sales')return'sales';if(d)return d.proj&&d.proj.ot?'ot':'work';return'idle'}
 const PST={work:['ทำโปรเจค','type'],ot:['ทำ OT','ot'],train:['ฝึกทักษะ','read'],sales:['ไปพบลูกค้า','talk'],idle:['ว่างงาน','phone'],sad:['ขวัญเสีย','sad']};
 function pcard(p,i){const st=pState(p),[lab,an]=PST[st],L=pLook(p);
  return `<figure class="pcard st-${st}" title="${esc(p.n)} · ${esc(p.r)}"><span class="pst">${lab}</span>${p.h===S.month?'<span class="pnew">ใหม่</span>':''}${portrait(Object.assign({anim:an,d:-((hsh(p.n)+i*7)%30)/10+'s',sweat:st==='ot'},L,st==='sad'?{tilt:14,arm:'',lean:-3}:{}))}<figcaption><b>${esc(String(p.n).split(' ')[0])}</b><span>${esc(p.r.replace(/ \(.+\)/,''))} · ทักษะ ${p.k}/5</span><i class="pm" style="--m:${p.m}%" aria-label="ขวัญกำลังใจ ${p.m}"></i></figcaption></figure>`}
-function renderOffice(){const el=$('office');if(!el||!S.profile)return;const T=S.team;
- const sig=S.month+'|'+T.map(p=>p.id+pState(p)+p.m+(p.h===S.month?1:0)).join(',');if(sig===OFFSIG&&el.innerHTML)return;OFFSIG=sig;
- const c={};T.forEach(p=>{const s=pState(p);c[s]=(c[s]||0)+1});const MAX=8,sh=T.slice(0,MAX);
- const lab=Object.keys(PST).filter(k=>c[k]).map(k=>`<span class="oc ${k}">${PST[k][0]} ${c[k]}</span>`).join('');
- el.innerHTML=`<div class="ohead"><b>ทีมของคุณ</b><span class="ocs">${lab||'<span class="oc">ยังไม่มีพนักงาน</span>'}</span><button class="sm" data-go="team">จัดทีม</button></div><div class="roster">${sh.map(pcard).join('')}${T.length>MAX?`<button class="pcard more" data-go="team"><b>+${T.length-MAX}</b><span>ดูทั้งทีม</span></button>`:''}${T.length?'':'<p class="note">จ้างพนักงานที่หน้าบุคลากร</p>'}</div>`}
+// renderOffice() is React now (src/ui/Office.tsx); each card is still legacy pcard() HTML.
 function execAv(r){return `<span class="av xp">${portrait(Object.assign({w:96,h:115,anim:r==='CTO'?'talk':'idle',d:-(r.length*.4)+'s'},EXL[r]||{}))}</span>`}
 function execScene(){return ''}
 // ---- client meeting: visual-novel layout ----
