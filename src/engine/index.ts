@@ -8,3 +8,4 @@ export * from './finance';
 export * from './projects';
 export * from './sales';
 export * from './reputation';
+export * from './people';

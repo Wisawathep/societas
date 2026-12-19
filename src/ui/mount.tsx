@@ -10,6 +10,7 @@ import { Company, RoleSummary } from './Company';
 import { Finance } from './Finance';
 import { Docs, Inbox } from './Docs';
 import { Achievements } from './Achievements';
+import { HrTable } from './Hr';
 import { LogMini, Market, Receivables, Stats, Team } from './Hq';
 
 const SCREENS: [id: string, node: ReactNode][] = [
@@ -30,6 +31,7 @@ const SCREENS: [id: string, node: ReactNode][] = [
   ['docsx', <Docs />],
   ['inboxx', <Inbox />],
   ['achx', <Achievements />],
+  ['hrx', <HrTable />],
 ];
 
 export function mountScreens() {

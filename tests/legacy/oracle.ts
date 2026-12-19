@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { mulberry32 } from '../../src/engine/rng';
 
 const FILE = new URL('../../legacy/index.v9.1.html', import.meta.url);
-const EXPOSE = ['cit', 'bidBond', 'sevM', 'ssoCap', 'whtR', 'ewhtOn', 'cal', 'yr', 'mLab', 'fresh', 'migrate', 'slotSum', 'endMonth', 'forecast', 'burn', 'outflow', 'projV', 'teamV', 'qaCap', 'wipF', 'nc', 'actDeals', 'govResult', 'resolveProp', 'smeGov', 'CLIENTS', 'repAdj', 'repSeg', 'repAll', 'costPt', 'avgM', 'portN', 'CARDS', 'CGN'] as const;
+const EXPOSE = ['cit', 'bidBond', 'sevM', 'ssoCap', 'whtR', 'ewhtOn', 'cal', 'yr', 'mLab', 'fresh', 'migrate', 'slotSum', 'endMonth', 'forecast', 'burn', 'outflow', 'projV', 'teamV', 'qaCap', 'wipF', 'nc', 'actDeals', 'govResult', 'resolveProp', 'smeGov', 'CLIENTS', 'repAdj', 'repSeg', 'repAll', 'costPt', 'avgM', 'portN', 'CARDS', 'CGN', 'mktSal', 'flight', 'perf'] as const;
 
 type Fn = (...a: any[]) => any;
 export type Legacy = Record<Exclude<(typeof EXPOSE)[number], 'CLIENTS' | 'CARDS' | 'CGN'>, Fn> & { CLIENTS: Record<string, any>; CARDS: Record<string, any>; CGN: Record<string, string> } & { setS(s: unknown): void; getS(): any; seed(n: number): void };
