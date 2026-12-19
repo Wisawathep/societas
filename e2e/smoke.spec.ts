@@ -178,3 +178,20 @@ test('React CEO dashboard panels render and a decision button goes through legac
   }
   expect(errors).toEqual([]);
 });
+
+test('React meeting room shows reports and a directive toggles through legacy', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await page.getByRole('button', { name: /^เริ่มเกม/ }).click();
+  await page.locator('#sName').fill('MeetCo');
+  for (let i = 0; i < 3; i++) await page.locator('#mbox button.pri').last().click();
+  await page.locator('#nav [data-go="meeting"]').evaluate((b: HTMLElement) => b.click());
+  await expect(page.locator('#meeting .xrep')).toHaveCount(5);
+  await expect(page.locator('#exr option')).toHaveCount(5);
+  await expect(page.locator('#exq')).toBeDisabled(); // no claude.ai sample here
+  await page.locator('#meeting [data-act="dir"][data-id="debt"]').evaluate((b: HTMLElement) => b.click());
+  await expect(page.locator('#meeting [data-act="dir"][data-id="debt"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#meeting')).toContainText('เลือกแล้ว 1/2');
+  expect(errors).toEqual([]);
+});

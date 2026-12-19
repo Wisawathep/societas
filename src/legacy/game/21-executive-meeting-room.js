@@ -1,6 +1,7 @@
 // ===== executive meeting room =====
 const PROB={lead:.1,qual:.2,met:.35,proposed:.5,tor:.1,prep:.2,bid:.3};
-function renderMeeting(){const el=$('meeting');if(!el||!S.profile)return;const F=forecast(),neg=F.find(r=>r.end<0),o=outflow(),rw=o?S.cash/o:0,H=S.hist;
+// The meeting room screen is React now (src/ui/Meeting.tsx). execReports() builds each executive's report lines.
+function execReports(){const F=forecast(),neg=F.find(r=>r.end<0),o=outflow(),rw=o?S.cash/o:0,H=S.hist;
  const rev=H.reduce((a,h)=>a+h.rev,0),dc=H.reduce((a,h)=>a+(h.dc||0),0),gm=rev?Math.round((rev-dc)/rev*100):null,ar=S.recv.reduce((a,r)=>a+r.a,0);
  const act=actDeals(),busy=S.team.filter(p=>act.some(d=>d.id===p.as)).length,open=S.deals.filter(d=>PROB[d.stage]),won=S.deals.filter(d=>d.stage==='won').length,lost=S.deals.filter(d=>d.stage==='lost'&&!d.nogo).length;
  const wv=open.reduce((a,d)=>a+(d.price||CLIENTS[d.id].budget)*PROB[d.stage],0),low=S.team.filter(p=>p.m<50);
@@ -8,13 +9,7 @@ function renderMeeting(){const el=$('meeting');if(!el||!S.profile)return;const F
  ['COO','การดำเนินงาน',[...act.map(d=>{const st=pstat(d);return `${projName(d.id)}: ${st.s}${st.known?` (SPI ${st.spi!=null?st.spi.toFixed(2):'-'})`:' (ตามที่ทีมรายงาน)'}${d.ko?'':' · ยังไม่ได้ Kick-off'}`}),act.length?'':'ไม่มีโปรเจคที่กำลังทำ',`Utilization ${S.team.length?Math.round(busy/S.team.length*100):0}% (${busy}/${S.team.length} คนอยู่ในงานที่เก็บเงินได้)`].filter(Boolean)],
  ['Sales','การขาย',[`ดีลที่เปิดอยู่ ${open.length} ดีล · มูลค่าถ่วงน้ำหนักตามโอกาสปิด ${B(wv)}`,`ชนะ ${won} แพ้ ${lost}${won+lost?` · อัตราชนะ ${Math.round(won/(won+lost)*100)}%`:''}`,`สัญญาณตลาด: ลูกค้าติดต่อเข้ามาเอง ${sigSum('inb',3)} ราย ใน 3 เดือน · ลูกค้าเดิมแนะนำต่อ ${sigSum('ref',12)} ครั้งในปีนี้`]],
  ['HR','บุคลากร',[`ทีม ${S.team.length} คน · ขวัญกำลังใจเฉลี่ย ${Math.round(avgM())}`,low.length?`เสี่ยงลาออก: ${low.map(p=>p.n).join(', ')}`:'ยังไม่มีใครเสี่ยงลาออกชัดเจน',`ผู้สมัครในตลาด ${S.market.length} คน`]],ctoRep()];
- el.innerHTML=`<div class="cmain" style="display:grid"><div><section class="pan"><h2><span class="ptitle">ประชุมผู้บริหารประจำเดือน ${S.month}</span></h2><p class="note">แต่ละฝ่ายรายงานจากตัวเลขในระบบ แต่ทีมอาจรายงานโปรเจคดีกว่าความจริง ถ้าไม่มี PM หรือคุณยังไม่ได้ตรวจเชิงลึก</p>
- ${R.map(([r,n,ls])=>`<div class="xrep">${execAv(r)}<div class="tip l1"><b>${r} · ${n}</b>${ls.map(l=>`<span>${esc(l)}</span>`).join('')}</div></div>`).join('')}
- <form id="exf" class="row" style="margin-top:10px"><select id="exr" style="flex:none;width:auto">${R.map(([r])=>`<option>${r}</option>`).join('')}</select><input id="exq" placeholder="${sample?'ถามผู้บริหาร เช่น ถ้าจ้าง Senior เพิ่ม 1 คน เงินพอไหม':'ถาม AI ได้เมื่อเปิดใน claude.ai'}" ${sample?'':'disabled'}><button class="pri" style="flex:none" ${sample?'':'disabled'}>ถาม</button></form><div id="exa"></div></section>${dirHTML()}
- <section class="pan"><h2><span class="ptitle">Cash Flow Forecast</span> <span class="note">6 เดือนข้างหน้า</span></h2>${fcHTML()}<button class="sm" data-act="card" data-id="forecast">หลักคิด</button></section></div>
- <div><section class="pan"><h2><span class="ptitle">ความสามารถ CEO</span> <span class="note">8 ด้าน</span></h2>${compHTML()}</section>
- <section class="pan"><h2><span class="ptitle">บันทึกการตัดสินใจ</span></h2>${(S.dlog||[]).length?S.dlog.slice(0,12).map(e=>`<div class="tip ${e.score>=70?'l1':e.score>=40?'l2':'l3'}"><b>เดือน ${e.m} · ${esc(e.title)} · ${e.score}/100</b><span>${e.dims.filter(x=>x[1]<2).map(x=>x[0]+': '+x[2]).join(' · ')||'กระบวนการครบทุกด้าน'}</span>${e.why?`<span>เหตุผล: ${esc(e.why)}</span>`:''}</div>`).join(''):'<p class="note">ยังไม่มี การส่งข้อเสนอและยื่นซองจะถูกประเมินที่นี่</p>'}</section></div></div>`;
- $('exf').addEventListener('submit',e=>{e.preventDefault();askExec($('exr').value,$('exq').value.trim())})}
+ return R}
 async function askExec(role,q){if(!q||!sample)return;const out=$('exa');out.innerHTML='<p class="note">กำลังเตรียมคำตอบ...</p>';
  const ctx={CFO:{เงินสด:Math.round(S.cash),เงินออกต่อเดือน:Math.round(outflow()),forecast:forecast().map(r=>({เดือน:r.m,เงินเข้าแน่นอน:Math.round(r.rin),เงินเข้าคาดการณ์:Math.round(r.ein),เงินออก:Math.round(r.out),ปลายเดือน:Math.round(r.end)})),ลูกหนี้:S.recv.map(r=>({รายการ:r.l,ยอด:Math.round(r.a),เดือน:r.m})),มีOD:S.od,แผน:plan(),ทีม:S.team.map(p=>({ตำแหน่ง:p.r,เงินเดือน:p.s}))},
   COO:{โปรเจค:actDeals().map(d=>{const st=pstat(d);return{ชื่อ:projName(d.id),สถานะที่รายงาน:st.s,รู้ตัวเลขจริงไหม:st.known,SPI:st.spi,งานเสร็จ:Math.round(d.proj.done),งานทั้งหมด:d.proj.effort,คุณภาพ:Math.round(d.proj.q),ทีม:S.team.filter(p=>p.as===d.id).map(p=>p.r+' ทักษะ'+p.k)}}),ทีมว่าง:S.team.filter(p=>!p.as).map(p=>p.r)},
