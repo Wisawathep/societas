@@ -196,6 +196,23 @@ test('React meeting room shows reports and a directive toggles through legacy', 
   expect(errors).toEqual([]);
 });
 
+test('React office roster shows a card per employee and keeps cards across renders', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await page.getByRole('button', { name: /^เริ่มเกม/ }).click();
+  await page.locator('#sName').fill('OfficeCo');
+  for (let i = 0; i < 3; i++) await page.locator('#mbox button.pri').last().click();
+  await expect(page.locator('#office figure.pcard').first()).toBeVisible();
+  await page.locator('#office figure.pcard').first().evaluate((f) => { (f as HTMLElement).dataset.keep = '1'; });
+  await page.locator('#nav [data-go="log"]').evaluate((b: HTMLElement) => b.click());
+  await page.locator('#nav [data-go="hq"]').evaluate((b: HTMLElement) => b.click());
+  await expect(page.locator('#office figure.pcard[data-keep="1"]')).toHaveCount(1);
+  await page.locator('#office .ohead [data-go="team"]').evaluate((b: HTMLElement) => b.click());
+  await expect(page.locator('#v-team')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test('React title menu offers the save slots once the DB has a save', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
