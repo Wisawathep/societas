@@ -1,9 +1,8 @@
-import { useLegacy } from '../store/bridge';
+import { useGame } from '../store/bridge';
 
 /** The full event log on the "บันทึก" screen (was innerHTML in legacy render()). */
 export function EventLog() {
-  const s = useLegacy((x) => x.s);
-  useLegacy((x) => x.v);
+  const s = useGame();
   return (
     <>
       {(s?.log ?? []).map((l, i) => (

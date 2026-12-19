@@ -2,8 +2,9 @@
 // The full project month step is covered by the active bot games in e2e/parity.spec.ts.
 import { describe, expect, it } from 'vitest';
 import { legacy } from './oracle';
-import { activeDeals, newcomer, projectV, qaCapacity, teamV, wipFactor } from '../../src/engine/projects';
+import { activeDeals, avgMorale, costPerPoint, newcomer, projectV, qaCapacity, teamV, wipFactor } from '../../src/engine/projects';
 import { fresh } from '../../src/engine/state';
+import { portfolioCount } from '../../src/engine/reputation';
 import { mulberry32, pick } from '../../src/engine/rng';
 
 const L = legacy();
@@ -26,6 +27,10 @@ describe('project velocity matches legacy', () => {
       L.setS(JSON.parse(JSON.stringify(s)));
       expect(teamV(s)).toBe(L.teamV());
       expect(wipFactor(s)).toBe(L.wipF());
+      expect(avgMorale(s)).toBe(L.avgM());
+      expect(costPerPoint(s)).toBe(L.costPt());
+      s.port = Array.from({ length: Math.floor(r() * 5) }, () => ({ ok: r() < 0.6 })); L.getS().port = JSON.parse(JSON.stringify(s.port));
+      expect(portfolioCount(s)).toBe(L.portN());
       expect(activeDeals(s).map((d) => d.id)).toEqual(L.actDeals().map((d: any) => d.id));
       const LS = L.getS();
       for (const [i, d] of s.deals.entries()) {

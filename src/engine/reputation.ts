@@ -74,3 +74,6 @@ export function remember(s: GameState, x: number, seg: Segment | 'all', why: str
 }
 
 export const asSegment = (x: string): Segment | 'all' => (isSeg(x) ? x : 'all');
+
+/** Delivered projects with a usable reference letter (legacy `portN`). */
+export const portfolioCount = (s: GameState) => ((s.port as { ok?: boolean }[] | undefined) ?? []).filter((p) => p.ok).length;
