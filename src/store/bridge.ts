@@ -26,6 +26,14 @@ export interface LegacyHelpers {
   avatar(p: object): string;
   /** Short client name for a deal id (legacy `projName`). */
   projName(id: string): string;
+  /** Client portrait HTML (legacy `clientAv`). */
+  clientAv(id: string): string;
+  /** Client record incl. AI-made clients added at runtime (legacy `CLIENTS[id]`). */
+  client(id: string): any; // eslint-disable-line @typescript-eslint/no-explicit-any
+  /** Project as the CEO sees it: team-reported progress unless a PM or audit (legacy `viewP`). */
+  viewP(d: object): any; // eslint-disable-line @typescript-eslint/no-explicit-any
+  /** Schedule status label (legacy `pstat`). */
+  pstat(d: object): { s: string; c: string; spi?: number | null; known?: boolean };
 }
 
 let helpers: LegacyHelpers | null = null;
