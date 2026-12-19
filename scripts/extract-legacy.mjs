@@ -9,7 +9,7 @@ const src = process.argv[2] ?? '/mnt/project-files/ceo-sim/index.html';
 const outDir = new URL('../src/content/legacy/', import.meta.url);
 mkdirSync(outDir, { recursive: true });
 
-const NAMES = ['CFG', 'CARDS', 'CGN', 'ROLES', 'ROLE_MAP', 'CLIENTS', 'TRAITS', 'LENS', 'THM', 'ACG', 'ARANK'];
+const NAMES = ['CFG', 'CARDS', 'CGN', 'ROLES', 'ROLE_MAP', 'CLIENTS', 'TRAITS', 'LENS', 'THM', 'ACG', 'ARANK', 'OFFICE', 'FUND', 'TERMS', 'CEO_BG'];
 
 let html = readFileSync(src, 'utf8');
 const end = html.lastIndexOf('}\n</script>');

@@ -1,0 +1,353 @@
+// Month-end finance close: receivables, VAT, statutory payments, payroll, office, loans, OD,
+// the monthly record and the tax year. Ported from the finance parts of legacy `endMonth`,
+// in the same order, so cash ends the month at the same number as the legacy build.
+//
+// Every function mutates the draft state it is given (callers pass a clone) and writes what
+// happened into a MonthClose context: ledger lines for the month summary, P&L totals, and
+// learning-card keys to unlock. Project work, reputation, directives and events are later
+// port steps; they plug into `closeFinance` through hooks.
+import { CFG } from './config';
+import { cal, yr } from './calendar';
+import { cit, ssoCap } from './tax';
+import type { Employee, GameState } from './state';
+import officeJson from '../content/legacy/OFFICE.json';
+import fundJson from '../content/legacy/FUND.json';
+
+export interface Office { t: string; c: number; m: number; rep: number; d: string }
+export const OFFICE = officeJson as Record<string, Office>;
+export const FUND = fundJson as Record<string, { t: string; cash: number; loan?: number; pay?: number; eq?: number; d: string }>;
+const LOAN_PAY = FUND.loan?.pay ?? 30000;
+
+/** Ledger line: label and cash effect (negative = paid out, 0 = note only). Same as legacy. */
+export type Line = [label: string, amount: number];
+
+export interface MonthClose {
+  lines: Line[];
+  /** Revenue recognised this month (accrual). Legacy `mRev`. */
+  rev: number;
+  /** Expenses this month. Legacy `mCost`. */
+  cost: number;
+  /** Cash received from customers this month. Legacy `mIn`. */
+  cin: number;
+  /** Direct cost (people on billable work, freelance). Legacy `mDC`. */
+  dc: number;
+  /** Learning-card keys this month unlocked, in order. The learning system applies them. */
+  learn: string[];
+  /** Cash at the start of the close. */
+  cash0: number;
+}
+
+export const newClose = (s: GameState): MonthClose => ({ lines: [], rev: 0, cost: 0, cin: 0, dc: 0, learn: [], cash0: s.cash });
+
+/** Book an expense: cash out, counted in the month's P&L. Legacy inner `cost()`. */
+export const expense = (s: GameState, c: MonthClose, label: string, amount: number) => {
+  s.cash -= amount;
+  c.cost += amount;
+  c.lines.push([label, -amount]);
+};
+
+// ---------- recurring costs (legacy off, tools, burn, outflow, odRate) ----------
+
+const has = (s: GameState, role: string) => s.team.some((p) => p.r === role);
+const num = (x: unknown): number => (typeof x === 'number' ? x : 0);
+const profileStr = (s: GameState, k: string): string | undefined => {
+  const v = s.profile?.[k];
+  return typeof v === 'string' ? v : undefined;
+};
+
+export const officeOf = (s: GameState): Office | undefined => OFFICE[profileStr(s, 'office') ?? ''];
+export const officeCost = (s: GameState): number => (s.profile ? officeOf(s)?.c ?? CFG.OFFICE : CFG.OFFICE);
+export const toolsCost = (s: GameState): number => CFG.TOOLS - (has(s, 'DevOps Engineer') ? 5000 : 0);
+export const employerSso = (p: Pick<Employee, 's'>, month: number): number => Math.min(p.s * CFG.SSO_RATE, ssoCap(month));
+/** Monthly fixed outgoings: pay + employer SSO + office + tools. */
+export const burn = (s: GameState): number =>
+  s.team.reduce((a, p) => a + p.s + employerSso(p, s.month), 0) + officeCost(s) + toolsCost(s);
+/** Burn plus the family-loan instalment. */
+export const outflow = (s: GameState): number => burn(s) + (s.loan > 0 ? LOAN_PAY : 0);
+/** OD interest per month; a finance-background CEO pays half. */
+export const odRate = (s: GameState): number => CFG.OD_RATE * (profileStr(s, 'ceo') === 'fin' ? 0.5 : 1);
+
+// ---------- receivables (state.recv) ----------
+
+export interface Receivable { id: string; l: string; a: number; v?: number; wht?: number; m: number; no?: number }
+interface Invoice { no: number; st: string; pm?: number; [k: string]: unknown }
+
+const findDeal = (s: GameState, id: string) => s.deals.find((d) => d.id === id) as Record<string, unknown> | undefined;
+
+/** Collect receivables due this month (legacy "receivables" block). */
+export function collectReceivables(s: GameState, c: MonthClose) {
+  const recv = s.recv as Receivable[];
+  for (const r of recv.filter((r) => r.m <= s.month)) {
+    const bust = r.id === 'startup' && !!findDeal(s, 'startup')?.bust;
+    const inv = ((s.inv as Invoice[] | undefined) ?? []).find((x) => x.no === r.no);
+    if (inv) { inv.st = bust ? 'bad' : 'paid'; inv.pm = s.month; }
+    if (bust) {
+      c.cost += r.a;
+      c.lines.push([`${r.l}: สตาร์ทอัพปิดตัว เก็บเงินไม่ได้ บันทึกเป็นค่าใช้จ่ายหนี้สูญ ${baht(r.a)}`, 0]);
+      c.learn.push('baddebt');
+    } else {
+      s.cash += r.a + (r.v || 0);
+      c.cin += r.a;
+      s.whtCredit = num(s.whtCredit) + (r.wht || 0);
+      c.lines.push([`รับเงิน ${r.l}`, r.a]);
+      if (r.v) {
+        s.vatDue = num(s.vatDue) + r.v;
+        c.lines.push(['  + VAT 7% ที่เก็บแทนรัฐ (ต้องนำส่งเดือนหน้า)', r.v]);
+        c.learn.push('vat');
+      }
+    }
+  }
+  s.recv = recv.filter((r) => r.m > s.month);
+}
+
+/** Pay last month's net output VAT (PP.30). Not an expense. */
+export function remitVat(s: GameState, c: MonthClose) {
+  const v = num(s.vatPrev);
+  if (!v) return;
+  s.cash -= v;
+  c.lines.push(['นำส่ง VAT ของเดือนก่อน (ภ.พ.30) ไม่ใช่ค่าใช้จ่าย', -v]);
+  s.vatPrev = 0;
+}
+
+interface Due { a: number; m: number }
+interface Subcontract { fee: number; until: number; ids?: string[] }
+
+/** Calendar items: SSO ceiling notice, Songkran, audit fee, PND.50/51 payments, subcontract income, CIT refund. */
+export function calendarItems(s: GameState, c: MonthClose, activeProjects: number) {
+  const cm = cal(s.month);
+  if (cm === 1 && (yr(s.month) === 4 || yr(s.month) === 7))
+    c.lines.push([`ประกันสังคม: เพดานค่าจ้างขึ้นเป็น ${baht(ssoCap(s.month) * 20)} เงินสมทบสูงสุด ${baht(ssoCap(s.month))}/คน/เดือน ตามกฎกระทรวง`, 0]);
+  if (cm === 4 && activeProjects) c.lines.push(['เมษายน: วันหยุดสงกรานต์ งานโปรเจคเดินช้าลงราว 15%', 0]);
+  if (cm === 4 && s.month > 12) {
+    expense(s, c, 'ค่าสอบบัญชีและจัดทำงบการเงินประจำปี (ก่อนประชุมผู้ถือหุ้น)', s.team.length > 8 ? 60000 : 35000);
+    c.learn.push('audit');
+  }
+  for (const [k, label] of [['citDue', 'ภ.ง.ด.50 ภาษีเงินได้นิติบุคคลของปีก่อน'], ['pnd51', 'ภ.ง.ด.51 ประมาณการภาษีครึ่งปี']] as const) {
+    const x = s[k] as Due | null | undefined;
+    if (x && x.m === s.month) {
+      if (x.a > 0) {
+        s.cash -= x.a;
+        c.lines.push([label, -x.a]);
+        if (k === 'pnd51') s.p51Paid = num(s.p51Paid) + x.a;
+      }
+      c.learn.push('pnd50');
+      s[k] = null;
+    }
+  }
+  const sub = s.sub as Subcontract | null | undefined;
+  if (sub) {
+    if (sub.until >= s.month) {
+      s.cash += sub.fee; c.rev += sub.fee; c.cin += sub.fee;
+      c.lines.push(['รายได้งานช่วง (Subcontract)', sub.fee]);
+      c.dc += s.team.filter((p) => (sub.ids ?? []).includes(p.id)).reduce((a, p) => a + p.s + employerSso(p, s.month), 0);
+    } else {
+      s.sub = null;
+      c.lines.push(['งานช่วงครบกำหนด คนที่ไปช่วยกลับมาว่าง จัดงานใหม่ในหน้าทีม', 0]);
+    }
+  }
+  const ref = s.citRef as Due | null | undefined;
+  if (ref && ref.m === s.month) {
+    s.cash += ref.a;
+    c.lines.push(['ได้รับคืนภาษีที่ถูกหักไว้เกิน (หลังสรรพากรตรวจ)', ref.a]);
+    s.citRef = null;
+  }
+}
+
+/** Payroll, employer SSO, office, tools, input VAT and freelance. */
+export function payOperating(s: GameState, c: MonthClose) {
+  const pay = s.team.reduce((a, p) => a + p.s, 0);
+  const sso = s.team.reduce((a, p) => a + employerSso(p, s.month), 0);
+  expense(s, c, 'เงินเดือนทีม', pay);
+  const bench = s.team.filter((p) => !p.as).reduce((a, p) => a + p.s, 0);
+  if (bench) c.lines.push([`  ในนี้เป็นเงินเดือนคนว่าง ${baht(bench)} ไม่ได้อยู่ในงานที่เก็บเงินได้ (ต้นทุนของ Utilization ต่ำ)`, 0]);
+  expense(s, c, 'ประกันสังคมส่วนนายจ้าง', sso);
+  expense(s, c, `ค่าออฟฟิศ (${officeOf(s)?.t ?? ''})`, officeCost(s));
+  expense(s, c, 'ค่าเครื่องมือและ Cloud', toolsCost(s));
+  const vin = Math.round((officeCost(s) + toolsCost(s)) * CFG.VAT);
+  s.cash -= vin;
+  s.vatIn = num(s.vatIn) + vin;
+  c.lines.push(['VAT ซื้อ 7% ของค่าออฟฟิศและเครื่องมือ (ใบกำกับภาษีเต็มรูป นำไปหัก VAT ขายได้)', -vin]);
+  c.learn.push('vatin');
+  if (s.freeUsed) {
+    expense(s, c, 'ค่าฟรีแลนซ์', CFG.FREELANCE);
+    c.dc += CFG.FREELANCE;
+    const proj = findDeal(s, String(s.freeTo))?.proj as { cost?: number } | undefined;
+    if (proj) proj.cost = (proj.cost || 0) + CFG.FREELANCE;
+  }
+}
+
+/** OT pay (computed by the project step) and training courses (2 months = +1 skill). */
+export function payOtAndTraining(s: GameState, c: MonthClose, otCost: number) {
+  if (otCost) { expense(s, c, 'ค่าล่วงเวลา (OT 1.5 เท่า)', otCost); s.otM = num(s.otM) + 1; }
+  const tr = s.team.filter((x) => x.as === 'train');
+  if (!tr.length) return;
+  expense(s, c, 'ค่าคอร์สฝึกอบรม', tr.length * 8000);
+  for (const x of tr) {
+    x.tp = num(x.tp) + 1;
+    if (num(x.tp) >= 2) {
+      x.tp = 0;
+      if (x.k < 5) {
+        x.k++;
+        if (x.k >= 5) s.grown = 1;
+        c.lines.push([`${x.n} เรียนจบคอร์ส ทักษะเพิ่มเป็น ${x.k}/5`, 0]);
+      }
+      x.as = '';
+    }
+  }
+  c.learn.push('train');
+}
+
+/** Family-loan instalment, OD interest, then draw OD to cover a deficit or repay it. */
+export function debtService(s: GameState, c: MonthClose) {
+  if (s.loan > 0) {
+    const lp = Math.min(s.loan, LOAN_PAY);
+    s.loan -= lp; s.cash -= lp;
+    c.lines.push(['ผ่อนคืนเงินยืมครอบครัว (ไม่ใช่ค่าใช้จ่ายในงบกำไรขาดทุน)', -lp]);
+  }
+  if (s.odUsed) expense(s, c, 'ดอกเบี้ย OD', s.odUsed * odRate(s));
+  if (s.cash < 0 && s.od) {
+    const need = Math.min(-s.cash, CFG.OD_LIMIT - s.odUsed);
+    s.odUsed += need; s.cash += need;
+    if (need) c.lines.push(['เบิก OD มาจ่ายเงินเดือน', need]);
+  } else if (s.odUsed > 0) {
+    const r = Math.min(s.odUsed, Math.max(0, Math.round(s.cash - outflow(s))));
+    if (r > 0) {
+      s.odUsed -= r; s.cash -= r;
+      c.lines.push([s.odUsed > 0 ? 'คืนเงิน OD บางส่วน (เก็บเงินสดไว้เท่ารายจ่าย 1 เดือน)' : 'คืนเงิน OD ครบแล้ว ไม่เสียดอกเบี้ยอีก', -r]);
+    }
+  }
+}
+
+export interface HistRow { m: number; cash: number; rev: number; cost: number; cin: number; dc: number; lg?: unknown }
+export interface YearRow { y: number; rev: number; cost: number; pf: number; tax: number; cash: number; cards: number; team: number; rep: number }
+
+/** Add the month to running totals and history. */
+export function recordMonth(s: GameState, c: MonthClose) {
+  s.fin.rev += c.rev; s.fin.cost += c.cost; s.fin.cin += c.cin;
+  (s.hist as HistRow[]).push({ m: s.month, cash: Math.round(s.cash), rev: Math.round(c.rev), cost: Math.round(c.cost), cin: Math.round(c.cin), dc: Math.round(c.dc) });
+}
+
+/** Payroll could not be met: the company stops. */
+export function bankruptcyCheck(s: GameState): boolean {
+  if (s.cash >= 0) return false;
+  s.over = true; s.broke = true;
+  return true;
+}
+
+/**
+ * Tax year: in June file PND.51 (half-year estimate, paid in August); in December close the
+ * year, work out CIT less WHT credit and PND.51 already paid, and schedule PND.50 (May) or a
+ * refund (8 months later). `gameDone` suppresses the annual review flag.
+ */
+export function taxYear(s: GameState, c: MonthClose, gameDone: boolean) {
+  const cm = cal(s.month), y = yr(s.month);
+  const H = (s.hist as HistRow[]).filter((h) => yr(h.m) === y);
+  const pf = H.reduce((a, h) => a + h.rev - h.cost, 0);
+  const credit = num(s.whtCredit) - num(s.whtUsed);
+  if (cm === 6) {
+    const a = Math.max(0, Math.round(cit(pf * 2) / 2 - credit));
+    s.pnd51 = { a, m: s.month + 2 };
+    c.lines.push([`ครึ่งปีแรกกำไร ${baht(pf)} ยื่น ภ.ง.ด.51 ประมาณการภาษี ${baht(a)} ในเดือนสิงหาคม`, 0]);
+    c.learn.push('pnd50');
+  }
+  if (cm === 12) {
+    s.whtUsed = num(s.whtCredit);
+    const tax = Math.round(cit(pf)), due = tax - credit - num(s.p51Paid);
+    s.p51Paid = 0;
+    if (due > 0) s.citDue = { a: due, m: s.month + 5 };
+    else if (due < 0) s.citRef = { a: -due, m: s.month + 8 };
+    const years = ((s.years as YearRow[] | undefined) ??= []);
+    years.push({
+      y, rev: Math.round(H.reduce((a, h) => a + h.rev, 0)), cost: Math.round(H.reduce((a, h) => a + h.cost, 0)), pf: Math.round(pf), tax,
+      cash: Math.round(s.cash), cards: s.cards.length, team: s.team.length, rep: s.rep,
+    });
+    c.lines.push([`ปิดปีที่ ${y}: กำไรทั้งปี ${baht(pf)} ภาษีเงินได้นิติบุคคลประมาณ ${baht(tax)} ${due > 0 ? 'จ่ายเพิ่ม ' + baht(due) + ' ตอนยื่น ภ.ง.ด.50 เดือนพฤษภาคม' : due < 0 ? 'ขอคืนภาษีได้ ' + baht(-due) + ' (ได้รับหลังสรรพากรตรวจ)' : ''}`, 0]);
+    if (!gameDone && !s.over) s.annual = true;
+  }
+}
+
+/** PP.30: output VAT minus input VAT is paid next month, or input VAT carries forward. */
+export function closeVat(s: GameState, c: MonthClose) {
+  const net = num(s.vatDue) - num(s.vatIn);
+  s.vatPrev = Math.max(0, net);
+  s.vatIn = Math.max(0, -net);
+  s.vatDue = 0;
+  if (net !== 0)
+    c.lines.push([net > 0 ? `ภ.พ.30: VAT ขาย − VAT ซื้อ = ต้องนำส่ง ${baht(net)} เดือนหน้า` : `ภ.พ.30: VAT ซื้อมากกว่า VAT ขาย ยกไปเครดิตเดือนหน้า ${baht(-net)}`, 0]);
+}
+
+// ---------- the close, in legacy order ----------
+
+export interface CloseHooks {
+  /** Project work for the month (legacy: MA, projects, milestones). Returns OT cost. */
+  projects?: (s: GameState, c: MonthClose) => { activeProjects: number; otCost: number };
+  /** Between operating costs and OT (legacy: directives, reputation tick, growth). */
+  afterOperating?: (s: GameState, c: MonthClose) => void;
+  /** After debt service, before the month is recorded (legacy: morale, utilization, gov results). */
+  beforeRecord?: (s: GameState, c: MonthClose) => void;
+  /** After the month is recorded, before bankruptcy and tax (legacy: outcome scores, CFO forecast mail, OKR). */
+  afterRecord?: (s: GameState, c: MonthClose) => void;
+}
+
+/**
+ * Finance part of the month close. Does not advance the month; the turn step does that.
+ * `gameLength` 0 = endless.
+ */
+export function closeFinance(s: GameState, gameLength: number, hooks: CloseHooks = {}): MonthClose {
+  const c = newClose(s);
+  const { activeProjects, otCost } = hooks.projects?.(s, c) ?? { activeProjects: 0, otCost: 0 };
+  collectReceivables(s, c);
+  remitVat(s, c);
+  calendarItems(s, c, activeProjects);
+  payOperating(s, c);
+  hooks.afterOperating?.(s, c);
+  payOtAndTraining(s, c, otCost);
+  debtService(s, c);
+  hooks.beforeRecord?.(s, c);
+  recordMonth(s, c);
+  hooks.afterRecord?.(s, c);
+  bankruptcyCheck(s);
+  const done = gameLength > 0 && s.month >= gameLength;
+  taxYear(s, c, done);
+  closeVat(s, c);
+  if (done) { s.over = true; c.learn.push('cit'); }
+  return c;
+}
+
+// ---------- cash forecast ----------
+
+/** Expected cash from project milestones (filled in by the project step). */
+export interface Inflow { m: number; a: number }
+export interface ForecastRow { m: number; rin: number; ein: number; out: number; end: number }
+
+interface MaContract { fee: number; until: number }
+
+/**
+ * Cash forecast for the next n months (legacy `forecast`). Project milestone estimates are
+ * passed in until the project engine is ported.
+ */
+export function forecast(s: GameState, n = 6, est: Inflow[] = []): ForecastRow[] {
+  const rows: ForecastRow[] = [];
+  const recv = s.recv as Receivable[];
+  let cash = s.cash, vatNext = num(s.vatPrev);
+  for (let i = 0; i < n; i++) {
+    const m = s.month + i;
+    const due = recv.filter((r) => (i === 0 ? r.m <= m : r.m === m));
+    const rin = due.reduce((a, r) => a + r.a + (r.v || 0), 0);
+    const ein = est.filter((e) => e.m === m).reduce((a, e) => a + e.a, 0);
+    const mai = ((s.ma as MaContract[] | undefined) ?? [])
+      .filter((x) => x.fee > 0 && x.until >= m - 1 && m > s.month)
+      .reduce((a, x) => a + x.fee * (1 - CFG.WHT_PRIVATE + CFG.VAT), 0);
+    const vatIn = due.reduce((a, r) => a + (r.v || 0), 0) + (ein * CFG.VAT) / (1 + CFG.VAT);
+    const out = outflow(s) + vatNext;
+    vatNext = vatIn;
+    cash += rin + ein + mai - out;
+    rows.push({ m, rin: rin + mai, ein, out, end: cash });
+  }
+  return rows;
+}
+
+/** Runway in months at current outflow. */
+export const runway = (s: GameState): number => { const o = outflow(s); return o ? s.cash / o : Infinity; };
+
+function baht(n: number) { return `${(Math.round(n) || 0).toLocaleString('th-TH')} ฿`; }
