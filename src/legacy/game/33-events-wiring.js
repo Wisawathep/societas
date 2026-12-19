@@ -70,10 +70,8 @@ document.addEventListener('click',e=>{
  if(a==='fire')return fire(id);
 });
 function menuOpen(on){$('game').classList.toggle('menuopen',on);$('scrim').hidden=!on;$('bMenu').setAttribute('aria-expanded',on?'true':'false')}
-function renderMailPop(){const M=S.mail||[],rk=x=>x.need&&!x.done?0:x.read?2:1;const L=M.map((x,i)=>[x,i]).sort((a,b)=>rk(a[0])-rk(b[0])||a[1]-b[1]).slice(0,6).map(a=>a[0]);
- const un=M.filter(x=>!x.read).length,nd=M.filter(x=>x.need&&!x.done).length;
- $('mailPop').innerHTML=`<div class="mph"><b>อีเมล</b><span class="note">${un} ยังไม่อ่าน · ${nd} รอตัดสินใจ</span></div><div class="mlist">${L.map(x=>`<button class="mrow${x.read?'':' unread'}" data-act="mopen" data-id="${x.id}"><span class="mtag">${MTAG[x.tag]||esc(x.tag)}</span><b>${esc(x.subj)}</b><span class="note">${esc(x.from)} · เดือน ${x.m}${x.need&&!x.done?'<span class="need">รอตัดสินใจ</span>':''}</span></button>`).join('')||'<p class="note">ยังไม่มีอีเมล</p>'}</div><div class="acts"><button class="sm pri" data-go="inbox">เปิดกล่องอีเมลทั้งหมด</button>${un?'<button class="sm" data-act="mallread">อ่านทั้งหมดแล้ว</button>':''}</div>`}
-function mailPop(on){const p=$('mailPop');if(!p)return;if(on){syncV6();renderMailPop()}p.hidden=!on;$('bMail').setAttribute('aria-expanded',on?'true':'false')}
+// The mail popover content is React (src/ui/Chrome.tsx MailPop); opening it syncs mail and redraws.
+function mailPop(on){const p=$('mailPop');if(!p)return;if(on){syncV6();BRIDGE.publish(S)}p.hidden=!on;$('bMail').setAttribute('aria-expanded',on?'true':'false')}
 $('bMail').onclick=()=>{const on=$('mailPop').hidden;mailPop(on);if(on)$('mailPop').querySelector('button')?.focus()};
 $('bMenu').onclick=()=>menuOpen(!$('game').classList.contains('menuopen'));$('scrim').onclick=()=>menuOpen(false);
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('mailPop').hidden){mailPop(false);$('bMail').focus()}else if($('game').classList.contains('menuopen'))menuOpen(false)});

@@ -238,3 +238,29 @@ test('React title menu offers the save slots once the DB has a save', async ({ p
   await expect(page.locator('#tmenu [data-act="newgame"]')).toContainText('ก่อตั้งบริษัทใหม่');
   expect(errors).toEqual([]);
 });
+
+test('React sidebar CEO bar and mail popover', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await page.getByRole('button', { name: /^เริ่มเกม/ }).click();
+  await page.locator('#sName').fill('BarCo');
+  for (let i = 0; i < 3; i++) await page.locator('#mbox button.pri').last().click();
+  await expect(page.locator('#cbCo')).toHaveText('BarCo');
+  await expect(page.locator('#sbYM')).toHaveText('ปีที่ 1 เดือนที่ 1');
+  await expect(page.locator('#sbMon')).toHaveText('มกราคม');
+  await expect(page.locator('#sbPips i')).toHaveCount(10);
+  await expect(page.locator('#sbApN')).toHaveText('10/10');
+  // a learning-card modal may be open over the page; use the legacy handlers directly
+  await page.locator('#bMail').evaluate((b: HTMLElement) => b.click());
+  await expect(page.locator('#mailPop')).toBeVisible();
+  await expect(page.locator('#mailPop .mph')).toContainText('ยังไม่อ่าน');
+  await expect(page.locator('#mailPop .mrow').first()).toBeFocused();
+  if (await page.locator('#mailPop [data-act="mallread"]').count()) {
+    await page.locator('#mailPop [data-act="mallread"]').evaluate((b: HTMLElement) => b.click());
+    await expect(page.locator('#mailPop .mrow.unread')).toHaveCount(0);
+  }
+  await page.locator('#bMail').evaluate((b: HTMLElement) => b.click());
+  await expect(page.locator('#mailPop')).toBeHidden();
+  expect(errors).toEqual([]);
+});
