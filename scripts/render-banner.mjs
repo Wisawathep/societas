@@ -9,6 +9,7 @@ const targets = [
   { src: 'docs/banner/wordmark.html', out: 'docs/wordmark.png', width: 1600, height: 320, transparent: true, clip: { x: 190, y: 30, width: 1236, height: 276 } },
   // after the wordmark: the banner embeds docs/wordmark.png
   { src: 'docs/banner/banner.html', out: 'docs/banner.png', width: 1280, height: 640 },
+  { src: 'docs/banner/faceoff.html', out: 'docs/banner-faceoff.png', width: 1280, height: 640 },
 ];
 const browser = await chromium.launch(process.env.PW_CHROME ? { executablePath: process.env.PW_CHROME } : {});
 for (const t of targets) {
