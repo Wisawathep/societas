@@ -1,8 +1,8 @@
 // ===== v7: business knowledge compendium applied to mechanics =====
-const ssoCap=()=>{const y=S&&S.month?yr(S.month):1;return y<=3?875:y<=6?1000:1150}; // เพดาน 17,500 (2569-71) 20,000 (2572-74) 23,000 (2575-)
-const ewhtOn=()=>yr(S.month)<=2; // e-WHT 1% ถึง 31 ธ.ค. 2570 (ปีที่ 1-2 ของเกม)
-const whtR=(d,c)=>String(c.type).startsWith('gov')?CFG.WHT_GOV:(d&&d.ewht&&ewhtOn()?CFG.WHT_E:CFG.WHT_PRIVATE);
-const sevM=t=>t>=240?400/30:t>=120?10:t>=72?8:t>=36?6:t>=12?3:t>=4?1:0;
+const ssoCap=()=>ENGINE.ssoCap(S&&S.month?S.month:0); // เพดาน 17,500 (2569-71) 20,000 (2572-74) 23,000 (2575-)
+const ewhtOn=()=>ENGINE.ewhtOn(S.month); // e-WHT 1% ถึง 31 ธ.ค. 2570 (ปีที่ 1-2 ของเกม)
+const whtR=(d,c)=>ENGINE.whtRate(c.type,!!(d&&d.ewht),S.month);
+const sevM=ENGINE.severanceMonths;
 const dirShare=()=>{const pay=S.team.reduce((a,p)=>a+p.s+Math.min(p.s*CFG.SSO_RATE,ssoCap()),0);return pay/Math.max(1,burn())};
 const libN=c=>((S.lib||{})[mseg(c)]||0);
 const libF=c=>1-Math.min(.24,.08*libN(c));
