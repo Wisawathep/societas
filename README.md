@@ -1,87 +1,90 @@
 <p align="center"><img src="docs/wordmark.png" alt="Societas" width="100%"></p>
 
 <p align="center"><b>Business Simulator · Software House Edition</b><br>
-เกมจำลองธุรกิจที่คุณคือ CEO ของ Software House เล็กๆ ในไทย</p>
+A business simulation game where you are the CEO of a small Thai software house.</p>
 
-<p align="center"><img src="docs/banner.png" alt="CEO เผชิญหน้าลูกค้าในห้องประชุม" width="100%"></p>
+<p align="center"><img src="docs/banner.png" alt="The CEO faces a client in a meeting room" width="100%"></p>
 
-## Societas คืออะไร
+## What is Societas?
 
-*Societas* เป็นภาษาละติน แปลว่า "หุ้นส่วน" หรือ "บริษัท"
+*Societas* is Latin for "partnership" or "company".
 
-คุณเริ่มจากบริษัทซอฟต์แวร์ตัวเล็กๆ เงินทุนจำกัด ทีมไม่กี่คน แล้วต้องพาบริษัทให้รอดและโตขึ้นทีละเดือน
-หาลูกค้า คุยหา Pain Point ปิดดีล ยื่นประมูลงานรัฐผ่าน e-Bidding ส่งมอบงานให้ทัน
-และที่สำคัญที่สุดคือห้ามให้เงินสดหมดก่อนสิ้นเดือน
+You start with a tiny software company, limited money and a handful of people, and you have to keep it alive
+and growing one month at a time. Find clients, dig for their real pain points, close deals, bid for government
+work through Thai e-Bidding, deliver on time, and above all, don't run out of cash before the month ends.
 
-ทุกการตัดสินใจมีความเสี่ยงและผลลัพธ์ และทุกเหตุการณ์มาพร้อมบทเรียนจากทฤษฎีธุรกิจและตัวอย่างจากโลกจริง
-เกมนี้ทำมาเพื่อให้คนที่ไม่มีพื้นฐานธุรกิจ (โดยเฉพาะสาย Developer) ได้ลองคิดแบบ CEO
-ทั้งเรื่องการคุยกับลูกค้า การต่อรองเงิน และการบริหารกระแสเงินสด
+Every decision carries risk and has consequences, and every event comes with a lesson drawn from business theory
+and real-world examples. The game is built for people without a business background (developers especially)
+who want to learn to think like a CEO: how to talk with clients, negotiate money and manage cash flow.
 
-## สิ่งที่คุณจะได้ทำ
+## What you do
 
-**ตั้งบริษัทของคุณเอง**
-ตั้งชื่อและสีบริษัท เลือกพื้นเพของ CEO (อดีต Developer, อดีตฝ่ายขาย หรืออดีตนักการเงิน)
-เลือกแหล่งเงินทุน (เงินเก็บตัวเอง, ยืมครอบครัว หรือนักลงทุน Angel) เลือกที่ทำงาน
-และเลือกความยาวของเกม 1 ปี, 3 ปี หรือเล่นไปเรื่อยๆ
+**Found your company**
+Name it and pick its colour. Choose the CEO's background (former developer, former salesperson or former
+finance person), how you fund it (your own savings, a family loan or an angel investor), where you work,
+and how long to play: 1 year, 3 years or open-ended.
 
-**สร้างทีม**
-จ้างคนจากตลาดแรงงาน 9 ตำแหน่ง: PM, BA, SA, Junior/Senior Developer, DevOps, QA, UX/UI Designer และ Account Manager
-แต่ละตำแหน่งมีผลต่องานต่างกัน เรซูเม่อาจเขียนเก่งเกินจริง คนเก่งอาจลาออกถ้าเงินเดือนต่ำกว่าตลาด
-และทุกเดือนคุณต้องเลือกว่าใครทำโปรเจค ใครไปเรียนเพิ่ม หรือใครช่วยขาย
+**Build a team**
+Hire from the labour market across 9 roles: PM, BA, SA, Junior/Senior Developer, DevOps, QA, UX/UI Designer
+and Account Manager. Each role affects the work differently. Résumés can overstate real skill, good people may
+leave if you pay below market, and every month you decide who works on projects, who trains and who helps sell.
 
-**คุยกับลูกค้า**
-ลูกค้ามีทั้งเอกชนและหน่วยงานรัฐ เช่น คลินิกทันตกรรม โรงงานชิ้นส่วนรถยนต์ สตาร์ทอัพ เทศบาล และสำนักงานเขต
-เข้าห้องประชุมแล้วถามคำถามเพื่อหา Pain Point ที่แท้จริง ลูกค้าแต่ละรายมีข้อมูลที่ซ่อนอยู่
-คำถามดีได้ข้อมูลดี ข้อเสนอที่ตรงใจก็มีโอกาสชนะมากขึ้น
+**Meet clients**
+Clients range from private companies to government agencies: a dental clinic chain, an auto-parts factory,
+a startup, a city municipality, a district office. Step into the meeting room and ask questions to uncover what
+they really need. Each client hides information; better questions get better answers, and a proposal that hits
+the real pain point is more likely to win.
 
-**ประมูลงานรัฐ**
-ยื่นข้อเสนอผ่าน e-Bidding ให้ผ่านเกณฑ์คะแนนเทคนิค วางหลักประกันซอง หลักประกันสัญญา
-และรับมือกับค่าปรับถ้าส่งงานช้า
+**Bid for government work**
+Submit proposals through e-Bidding, clear the technical score threshold, post bid and performance bonds,
+and live with the late-delivery fines if you slip.
 
-**ส่งมอบงานและคุมเงิน**
-ทุกโปรเจคแบ่งเป็น Milestone มี Kick-off, Change Request และการรับประกันหลังส่งมอบ
-ฝั่งการเงินต้องจ่ายเงินเดือน ประกันสังคม VAT ภาษีหัก ณ ที่จ่าย และภาษีนิติบุคคล
-ถ้าเงินขาดมือก็ต้องตัดสินใจว่าจะใช้ OD หรือขายลูกหนี้ ซึ่งมีต้นทุนทั้งคู่
+**Deliver and manage the money**
+Every project runs in milestones, with a kick-off, change requests and warranty after delivery.
+On the finance side you pay salaries, social security, VAT, withholding tax and corporate income tax.
+When cash runs short you choose between an overdraft and selling your receivables, and both cost money.
 
-**สร้างชื่อเสียง**
-ไม่มีคะแนนชื่อเสียงตัวเดียว ลูกค้าแต่ละกลุ่มจำสิ่งที่คุณทำไว้ต่างกัน
-งานที่ทำพังกับลูกค้ารายหนึ่งอาจลามไปถึงลูกค้าในกลุ่มเดียวกัน
+**Build a reputation**
+There is no single reputation score. Each client segment remembers what you did, and a project that goes badly
+with one client can spill over to others in the same group.
 
-## เรียนไปพร้อมกับเล่น
+## Learn while you play
 
-- **การ์ดความรู้ 170 ใบ** ปลดล็อกตามเหตุการณ์ในเกม แต่ละใบมีทฤษฎี ตัวอย่างจริง และข้อคิด
-  เปิดอ่านย้อนหลังได้ในคลังความรู้
-- **คุณอรุณี เมนเทอร์ประจำเกม** อดีต CEO Software House (ตัวละครสมมติ) ถามได้ตลอดเวลาจากปุ่มแชทมุมขวาล่าง
-- **ป้ายความเสี่ยง** ทุกตัวเลือกบอกว่าเสี่ยงต่ำ กลาง หรือสูง ก่อนตัดสินใจ
-- **Side Story** โหมดแยกสำหรับลองเล่นเป็นตำแหน่งอื่นในทีม เช่น BA, SA, Developer, DevOps, QA, UX/UI, AM และ PM
-  สิ่งที่เกิดใน Side Story ไม่กระทบเกม CEO หลัก
+- **170 knowledge cards** unlock through events in the game. Each one has the theory, a real example and a takeaway,
+  and you can reread them in the codex.
+- **Khun Arunee, your mentor**, a former software-house CEO (fictional), is always one tap away in the chat
+  button at the bottom right.
+- **Risk tags** on every choice tell you whether it is low, medium or high risk before you commit.
+- **Side Story** lets you play other roles on the team: BA, SA, Developer, DevOps, QA, UX/UI, AM and PM.
+  Nothing that happens in a Side Story affects your main CEO game.
 
-## หนึ่งเดือนในเกม
+## One month in the game
 
-1. เริ่มเดือนด้วย **แต้มเวลา CEO 10 แต้ม** ใช้หาลูกค้า เข้าประชุม เขียนข้อเสนอ สัมภาษณ์คน หรือจัดการปัญหา
-2. จัดทีมว่าเดือนนี้ใครทำอะไร
-3. ตอบอีเมลและตัดสินใจเรื่องที่เข้ามา
-4. กด **จบเดือนนี้** เกมจะคิดความคืบหน้างาน เก็บเงินลูกค้า จ่ายเงินเดือนและภาษี แล้วสรุปผลให้ดู
+1. Start the month with **10 CEO time points**. Spend them finding leads, meeting clients, writing proposals,
+   interviewing candidates or handling problems.
+2. Assign your team for the month.
+3. Answer email and make the decisions that land on your desk.
+4. Press **End month**. The game advances projects, collects from clients, pays salaries and taxes,
+   and shows you a summary.
 
-เกมจบเมื่อครบระยะเวลาที่เลือก หรือเมื่อบริษัทเงินหมด
+The game ends when the time you chose runs out, or when the company runs out of money.
 
-## ตัวเลขในเกม
+## The numbers
 
-ตัวเลขภาษี อัตราประกันสังคม หลักประกัน และเงินเดือนในตลาด อิงจากข้อมูลจริงของไทยปี 2026
-และรวมไว้ที่ [`src/content/legacy/CFG.json`](src/content/legacy/CFG.json)
-ใช้เพื่อการเรียนรู้เท่านั้น ถ้าจะใช้กับธุรกิจจริงควรตรวจสอบกับแหล่งทางการหรือผู้เชี่ยวชาญอีกครั้ง
-ลูกค้า หน่วยงาน และตัวละครทั้งหมดในเกมเป็นเรื่องสมมติ
+Tax rates, social security, bonds and market salaries are based on real Thai figures for 2026 and live in
+[`src/content/legacy/CFG.json`](src/content/legacy/CFG.json). They are there for learning; check official sources
+or an expert before using them for a real business. All clients, agencies and characters in the game are fictional.
 
-## สำหรับนักพัฒนา
+## For developers
 
-เกมเขียนด้วย TypeScript, React และ Vite แล้ว build ออกมาเป็นไฟล์ HTML ไฟล์เดียว
-รันเป็น Claude Artifact ที่เก็บเซฟไว้ในฐานข้อมูลของ Artifact
+The game is written in TypeScript, React and Vite, and builds to a single HTML file that runs as a Claude Artifact,
+with saves kept in the artifact's database.
 
 ```bash
 npm install
-npm run dev     # เปิดเกมบนเครื่อง (ไม่มีระบบเซฟนอก claude.ai)
-npm test        # unit test และ parity test
-npm run build   # ได้ dist/index.html
+npm run dev     # run the game locally (no saves outside claude.ai)
+npm test        # unit and parity tests
+npm run build   # produces dist/index.html
 ```
 
-โครงสร้างโค้ด, การทดสอบ, รูปแบบไฟล์เซฟ และแผนย้ายระบบ อยู่ที่ [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)
+Code structure, tests, the save format and the migration plan are in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
