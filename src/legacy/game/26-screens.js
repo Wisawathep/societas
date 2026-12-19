@@ -10,7 +10,7 @@ function go(v){
  render();window.scrollTo(0,0);if(v==='finance')learn('pnl');if(v==='log')loadMeets();if(v!=='title')showQueue();
 }
 addEventListener('hashchange',()=>go(location.hash.slice(1)));
-function renderView(){if(VIEW==='hq')renderOffice();if(VIEW==='meeting'&&$('execx')&&!$('execx').innerHTML)$('execx').innerHTML=execScene();if(VIEW==='achieve')renderAch();if(VIEW==='hq')renderDash();if(VIEW==='sales')renderSales();if(VIEW==='projects')renderProjects();if(VIEW==='docs'&&S.profile)syncV6();if(VIEW==='learn')renderLearn();if(VIEW==='finance')renderFin2();if(VIEW==='strategy')renderStrat2();if(VIEW==='team')renderHR();if(VIEW==='meeting'&&!document.activeElement?.closest?.('#exf'))renderMeeting();if(VIEW==='strategy')renderStrategy();if(VIEW==='finance'&&S.profile)learn('forecast');}
+function renderView(){if(VIEW==='hq')renderOffice();if(VIEW==='meeting'&&$('execx')&&!$('execx').innerHTML)$('execx').innerHTML=execScene();if(VIEW==='achieve')checkAch();if(VIEW==='hq')renderDash();if(VIEW==='sales')renderSales();if(VIEW==='projects')renderProjects();if(VIEW==='docs'&&S.profile)syncV6();if(VIEW==='learn')renderLearn();if(VIEW==='finance')renderFin2();if(VIEW==='strategy')renderStrat2();if(VIEW==='team')renderHR();if(VIEW==='meeting'&&!document.activeElement?.closest?.('#exf'))renderMeeting();if(VIEW==='strategy')renderStrategy();if(VIEW==='finance'&&S.profile)learn('forecast');}
 function renderTitle(){
  const P=S.profile;
  const nS=Object.values(SLOTS).filter(x=>x&&!x.err).length;

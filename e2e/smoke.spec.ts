@@ -120,3 +120,19 @@ test('React docs and inbox open documents and mails through legacy handlers', as
   await expect(page.locator('#inboxx .mrow.cur')).not.toHaveClass(/unread/);
   expect(errors).toEqual([]);
 });
+
+test('React achievements screen filters through the legacy handler', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await page.getByRole('button', { name: /^เริ่มเกม/ }).click();
+  await page.locator('#sName').fill('AchCo');
+  for (let i = 0; i < 3; i++) await page.locator('#mbox button.pri').last().click();
+  await page.evaluate(() => { location.hash = 'achieve'; });
+  const all = await page.locator('#achx .achg .achc').count();
+  expect(all).toBeGreaterThan(40);
+  await page.locator('#achx [data-act="afilt"][data-id="got"]').evaluate((b: HTMLElement) => b.click());
+  await expect(page.locator('#achx [data-act="afilt"][data-id="got"]')).toHaveAttribute('aria-pressed', 'true');
+  expect(await page.locator('#achx .achg .achc').count()).toBeLessThan(all);
+  expect(errors).toEqual([]);
+});
