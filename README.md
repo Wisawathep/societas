@@ -5,7 +5,7 @@
 Business Simulator · Software House Edition. Single-player, ships as **one HTML file** to a
 private Claude Artifact that keeps its built-in DB (saves).
 
-<p align="center"><img src="docs/banner-faceoff.png" alt="Societas: CEO เผชิญหน้าลูกค้าภาครัฐ เลือกทางเดินพร้อมระดับความเสี่ยง" width="100%"></p>
+<p align="center"><img src="docs/banner-faceoff.png" alt="Societas: CEO เผชิญหน้าลูกค้า" width="100%"></p>
 
 ## Stack
 

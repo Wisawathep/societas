@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="th"><head><meta charset="utf-8">
-<!-- Source for docs/banner.png ("client face-off"). Portraits are the in-game portrait() SVGs (src/legacy/game/26-screens.js). Render: node scripts/render-banner.mjs -->
+<!-- Source for docs/banner-faceoff.png ("client face-off"). Portraits are the in-game portrait() SVGs (src/legacy/game/26-screens.js). Render: node scripts/render-banner.mjs -->
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Kanit:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0}
@@ -12,10 +12,10 @@ body{width:1280px;height:640px;overflow:hidden;font-family:Kanit,sans-serif;colo
 .raysR{position:absolute;right:-320px;top:-160px;width:900px;height:900px;border-radius:50%;background:repeating-conic-gradient(#ffffff0c 0 5deg,transparent 5deg 13deg)}
 .slash{position:absolute;inset:0;background:#fff;clip-path:polygon(692px 0,724px 0,584px 640px,552px 640px)}
 .slash2{position:absolute;inset:0;background:#0a0a0a;clip-path:polygon(676px 0,686px 0,546px 640px,536px 640px)}
-.ceo{position:absolute;left:150px;bottom:-6px;height:560px}
+.ceo{position:absolute;left:110px;bottom:-6px;height:500px}
 .ceo .por,.cl .por{height:100%;width:auto}
-.cl{position:absolute;right:-60px;bottom:-6px;height:500px}
-.sun{position:absolute;right:40px;top:120px;width:380px;height:380px;border-radius:50%;border:12px solid #fff;background:radial-gradient(circle,#ffffff30 2px,transparent 2.6px) 0 0/12px 12px,#e0001b}
+.cl{position:absolute;right:-40px;bottom:-6px;height:560px}
+.sun{position:absolute;right:30px;top:60px;width:440px;height:440px;border-radius:50%;border:14px solid #fff;background:radial-gradient(circle,#ffffff30 2px,transparent 2.6px) 0 0/12px 12px,#e0001b}
 .vs{position:absolute;left:530px;top:250px;font-family:Anton,sans-serif;font-size:150px;line-height:1;color:#ffd400;transform:skewX(-12deg) rotate(-8deg);text-shadow:7px 7px 0 #0a0a0a,-3px -3px 0 #0a0a0a,3px -3px 0 #0a0a0a,-3px 3px 0 #0a0a0a;letter-spacing:-4px}
 .wm{position:absolute;left:26px;top:22px;width:360px;transform:rotate(-2deg)}
 .nm{position:absolute;padding:4px 20px 6px;transform:skewX(-12deg) rotate(-3deg);box-shadow:6px 6px 0 #0a0a0a}
@@ -41,6 +41,9 @@ body{width:1280px;height:640px;overflow:hidden;font-family:Kanit,sans-serif;colo
 .lo{background:#2bd46b;color:#000}.md{background:#ffd400;color:#000}.hi{background:#ff2a44;color:#fff}
 .foot{position:absolute;right:40px;bottom:22px;font-size:15px;font-weight:500;color:#ccc;text-align:right}
 .foot b{color:#fff;font-weight:600}
+.logo{position:absolute;left:44px;top:34px;font-family:Anton,sans-serif;font-size:150px;line-height:.9;letter-spacing:1px;color:#fff;transform:rotate(-4deg);text-shadow:8px 8px 0 #0a0a0a}
+.lab{position:absolute;bottom:26px;font-family:Anton,sans-serif;font-size:34px;letter-spacing:4px;padding:2px 18px 4px;transform:skewX(-12deg)}
+.lab.la{left:40px;background:#0a0a0a;color:#fff}.lab.lb{right:40px;background:#fff;color:#0a0a0a}
 </style></head><body>
 <div class="b">
  <div class="L"><div class="raysL"></div></div>
@@ -49,22 +52,7 @@ body{width:1280px;height:640px;overflow:hidden;font-family:Kanit,sans-serif;colo
  <div class="sun"></div>
  <div class="cl"><svg class="por p-idle" viewBox="0 0 200 240"  aria-hidden="true" focusable="false" style="--d:0s"><g transform="translate(200 0) scale(-1 1)"><g class="br"><g transform="rotate(0 100 240)"><g class="pb"><g transform="translate(3 -2)" fill="#fff"><path d="M84 148 L123 148 C120 160 121 168 125 175 C152 182 186 194 198 240 L2 240 C10 204 46 186 84 178 Z"/></g><path d="M84 148 L123 148 C120 160 121 168 125 175 C152 182 186 194 198 240 L2 240 C10 204 46 186 84 178 Z" fill="#0a0a0a"/><path d="M58 188 L102 180 L104 192 L60 199 Z" fill="#fff"/><path d="M66 190 L96 185" stroke="var(--yel)" stroke-width="3"/><path d="M119 166 L128 190 L140 177 Z" fill="#fff"/><rect x="150" y="206" width="22" height="6" fill="var(--yel)"/><path d="M96 177 C104 198 116 208 126 214" fill="none" stroke="var(--yel)" stroke-width="3"/><rect x="118" y="210" width="20" height="26" rx="2" fill="#fff" transform="rotate(-12 128 223)"/></g><g transform="rotate(2 104 160)"><g class="ph"><g class="rim" transform="translate(3 -2)" fill="#fff"><path d="M80 162 C70 138 52 116 54 84 C56 46 86 28 113 30 C139 32 151 52 150 74 C150 80 151 84 153 88 C157 96 163 103 161 108 C159 111 153 112 153 114 C155 118 155 121 152 123 C154 126 153 129 150 131 C150 136 151 140 146 144 C141 148 129 150 123 150 C121 158 122 166 125 176 L82 178 Z"/><path d="M55 88 C47 46 82 22 116 25 C144 28 157 48 151 70 C143 58 128 50 110 50 C88 51 70 62 64 94 Z"/></g><path d="M80 162 C70 138 52 116 54 84 C56 46 86 28 113 30 C139 32 151 52 150 74 C150 80 151 84 153 88 C157 96 163 103 161 108 C159 111 153 112 153 114 C155 118 155 121 152 123 C154 126 153 129 150 131 C150 136 151 140 146 144 C141 148 129 150 123 150 C121 158 122 166 125 176 L82 178 Z" fill="#0a0a0a"/><path d="M55 88 C47 46 82 22 116 25 C144 28 157 48 151 70 C143 58 128 50 110 50 C88 51 70 62 64 94 Z" fill="#0a0a0a"/><path d="M133 83 L153 83 L152 95 L135 95 Z" fill="#0a0a0a" stroke="#fff" stroke-width="2.8"/><path d="M133 86 L95 84" stroke="#fff" stroke-width="2.4"/></g></g><g class="pa"><rect x="108" y="196" width="78" height="40" rx="3" fill="#fff" stroke="#fff" stroke-width="3" transform="rotate(-4 147 216)"/><rect x="112" y="188" width="74" height="40" rx="3" fill="#fff" stroke="#fff" stroke-width="3" transform="rotate(-2 149 208)"/><path d="M120 200 L176 198 M120 210 L170 208" stroke="#0a0a0a" stroke-width="2.5"/><path d="M204 252 L190 222" stroke="#fff" stroke-width="30" stroke-linecap="round"/><path d="M204 252 L190 222" stroke="#0a0a0a" stroke-width="24" stroke-linecap="round"/><rect x="169" y="199" width="34" height="30" rx="10" fill="#0a0a0a" stroke="#fff" stroke-width="3"/><path d="M176 199 L176 210 M185 199 L185 210 M194 199 L194 210" stroke="#fff" stroke-width="1.6" opacity=".7"/></g></g></g></g></svg></div>
  <div class="slash2"></div><div class="slash"></div>
- <img class="wm" src="../wordmark.png" alt="">
- <div class="nm n1"><b>CEO</b><small>คุณ · Software House 11 คน</small></div>
- <div class="nm n2"><b>CLIENT ENCOUNTER</b><small>เทศบาลนคร (สมมติ) · ระบบ e-Service</small></div>
- <div class="stat">
-  <div class="sr">งบประมาณ<i><u style="width:48%;background:#ffd400"></u></i><b>฿4.8M</b></div>
-  <div class="sr">ความเชื่อใจ<i><u style="width:35%;background:#5be38a"></u></i><b>35%</b></div>
-  <div class="sr">ความเร่งด่วน<i><u style="width:88%;background:#ff2a44"></u></i><b>สูง</b></div>
- </div>
- <div class="tail"></div>
- <div class="bub">"งบมีแค่ 4.8 ล้าน แต่ต้องได้ครบทุกโมดูล ภายใน 6 เดือนนะครับ"</div>
- <div class="vs">VS</div>
- <div class="menu">
-  <div class="mh">YOUR MOVE</div>
-  <div class="op on"><span class="k">▶</span><span class="t">ถามหา Pain Point ที่แท้จริงก่อน</span><span class="risk lo">เสี่ยงต่ำ</span></div>
-  <div class="op"><span class="k">2</span><span class="t">เสนอแบ่งเป็น 2 เฟสตามงบ</span><span class="risk md">กลาง</span></div>
-  <div class="op"><span class="k">3</span><span class="t">รับครบทุกอย่างในราคาเดิม</span><span class="risk hi">สูง</span></div>
- </div>
+ <div class="logo">SOCIETAS</div>
+ <div class="lab la">CEO</div><div class="lab lb">CLIENT</div>
 </div>
 </body></html>
