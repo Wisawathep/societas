@@ -56,7 +56,7 @@ and publish `dist/index.html`.
 4. ✅ Legacy code calls the TS engine (config, tax, calendar, finance close, burn/outflow) via `ENGINE`
 5. ✅ Team velocity and the monthly project step in `src/engine/projects.ts` (hiring/market still legacy)
 6. ✅ Sales math in `src/engine/sales.ts`: proposal win chance, discount ask, gov technical score, e-Bidding evaluation (pipeline UI flow still legacy)
-7. Reputation, events/mail, achievements
+7. ✅ Reputation memory in `src/engine/reputation.ts` (segments, half-lives, spill-over, blacklist); events/mail/achievements still legacy
 8. Screens move to React one at a time (HQ, team, projects, finance, ...)
 9. AI meetings and advisor via typed `sample`; Side Story
 10. Fix remaining review findings on the new stack

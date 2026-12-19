@@ -8,24 +8,20 @@ const RVOICE={
  talent:['รีวิวไม่ค่อยดี ขอคิดดูก่อน','ไม่รู้จักบริษัท ขอเงินเดือนสูงไว้ก่อน','สนใจ อยากรู้ว่าจะได้ทำโปรเจคแบบไหน','รุ่นพี่ที่ทำอยู่บอกว่าทีมดี','อยากร่วมงานด้วยมานานแล้ว'],
  bank:['ขอหลักประกันเต็มจำนวนก่อนคุยเรื่องวงเงิน','ขอดูงบการเงินย้อนหลังอย่างน้อย 1 ปี','ยินดีพิจารณา ถ้ามี บสย. ค้ำประกัน','ผู้จัดการสาขาแวะมาถามว่าต้องการวงเงินเพิ่มไหม','ธนาคารเสนอวงเงินพร้อมดอกเบี้ยพิเศษเอง']};
 let REPCTX=null,REPWHY='';
-function repInit(){if(S.rb)return;const b=typeof S.rep==='number'?S.rep:50;S.rb={};Object.keys(RSEG).forEach(k=>S.rb[k]=clamp(b+RBASE[k],0,100));S.rm=S.rm||[];S.port=S.port||[];S.news=S.news||[];S.sig=S.sig||{}}
+// rules live in src/engine/reputation.ts
+function repInit(){ENGINE.repInit(S)}
 const segOf=x=>!x?'all':RSEG[x]?x:x==='all'?'all':CLIENTS[x]?mseg(CLIENTS[x]):'all';
-const rHL=e=>e.sev>=2?60:e.x<0?(e.sev?30:18):8;
-const rDec=e=>Math.pow(.5,Math.max(0,S.month-e.m)/rHL(e));
-function rW(e,s){if(e.s===s)return 1;if(e.s==='all')return RCLI.includes(s)?1:.5;if(RCLI.includes(s)&&RCLI.includes(e.s))return .3;return 0}
-function repSeg(s){repInit();let v=S.rb[s]??50;(S.rm||[]).forEach(e=>{const w=rW(e,s);if(w)v+=e.x*w*rDec(e)});
- if(s==='talent'&&S.team.length)v+=(avgM()-65)/3;
- if(s==='bank'){const o=outflow(),r=o?S.cash/o:6;v+=clamp((r-3)*2.5,-12,10);if(blk())v-=5}
- if(s==='govs'&&blk())v=Math.min(v,20);
- return clamp(Math.round(v),0,100)}
-const repAll=()=>Math.round(RCLI.reduce((a,s)=>a+repSeg(s),0)/RCLI.length);
+const rHL=ENGINE.halfLife;
+const rDec=e=>ENGINE.decay(S.month,e);
+const rW=ENGINE.spill;
+function repSeg(s){return ENGINE.repSegment(S,s)}
+const repAll=()=>ENGINE.repOverall(S);
 function repSync(){S.rep=repAll()}
-function repAdj(x,s,why,sev){if(!x)return;repInit();s=segOf(s);sev=sev||(Math.abs(x)>=10?1:0);S.rm.push({m:S.month,s,x,w:String(why||REPWHY||'เหตุการณ์ที่ผ่านมา').slice(0,120),sev});
- if(S.rm.length>160)S.rm=S.rm.filter(e=>Math.abs(e.x*rDec(e))>=.4).slice(-160);
- if(x<=-5)learn('negbias');if(x<=-10)newsAdd('news','ข่าวในวงการ: '+String(why||REPWHY||'บริษัทถูกพูดถึงในทางลบ'));repSync()}
+function repAdj(x,s,why,sev){if(!x)return;repInit();s=segOf(s);const r=ENGINE.remember(S,x,s,String(why||REPWHY||'เหตุการณ์ที่ผ่านมา'),sev);
+ if(r.negbias)learn('negbias');if(r.news)newsAdd('news','ข่าวในวงการ: '+String(why||REPWHY||'บริษัทถูกพูดถึงในทางลบ'))}
 const rp=(x,s)=>repAdj(x,s||REPCTX,REPWHY);
 function repCtxOf(k,e){const f=(EVX[k]||[])[1];if(f==='team')return 'talent';if(f==='inv')return 'bank';if(f==='gov')return 'govs';return e&&e.t&&CLIENTS[e.t]?e.t:'all'}
-const rLv=v=>v<30?0:v<45?1:v<60?2:v<75?3:4;
+const rLv=ENGINE.repLevel;
 // ----- portfolio and reference letters -----
 function portAdd(d,c,p){repInit();const sg=mseg(c),late=c.type.startsWith('gov')?!!(d.due&&S.month>d.due):!!(p.planM&&S.month-p.start+1>p.planM+1);
  const term=!!d.termd,ok=!term&&p.q>=55,sat=term||p.q<55||(late&&p.q<70)?'bad':p.q>=72&&!late?'fan':'ok';
@@ -35,7 +31,7 @@ const portN=()=>(S.port||[]).filter(p=>p.ok).length;
 function refMax(){let v=S.govRef||0;(S.port||[]).forEach(p=>{if(p.ok&&p.trust)v=Math.max(v,p.v)});return v}
 function repWinAdj(c){const sg=mseg(c),n=(S.port||[]).filter(p=>p.ok&&p.seg===sg).length;return (repSeg(sg)-50)/250+Math.min(.09,n*.03)}
 // ----- blacklist (ผู้ทิ้งงาน) -----
-const blk=()=>!!(S.blk&&S.month<S.blk.until);
+const blk=()=>ENGINE.blacklisted(S);
 function blkSet(why){S.blk={until:S.month+24,why,m:S.month};learn('blacklist');repAdj(-30,'govs','ถูกแจ้งเวียนชื่อเป็นผู้ทิ้งงาน: '+why,2);repAdj(-6,'all','ข่าวบริษัทถูกขึ้นบัญชีผู้ทิ้งงาน',2);
  mail('หนังสือเวียนผู้ทิ้งงาน (จำลอง)','gov','แจ้งเวียนรายชื่อผู้ทิ้งงาน',`บริษัท ${S.profile.name} ถูกแจ้งเวียนชื่อเป็นผู้ทิ้งงาน เหตุ: ${why}\nหน่วยงานของรัฐทุกแห่งจะไม่รับข้อเสนอจากบริษัทจนถึง ${mLab(S.month+24)}\n\nกฎหมายจริง: พ.ร.บ.จัดซื้อจัดจ้างฯ 2560 มาตรา 109 ให้ปลัดกระทรวงการคลังสั่งให้เป็นผู้ทิ้งงานได้ เมื่อไม่เข้าทำสัญญา ไม่ปฏิบัติตามสัญญา หรือขัดขวางการแข่งขันราคาอย่างเป็นธรรม ระยะเวลาห้ามจริงขึ้นกับกฎกระทรวง ในเกมนี้ใช้ 24 เดือน`)}
 function abandon(d,why){const c=CLIENTS[d.id];d.stage='lost';d.aband=true;S.recv=S.recv.filter(r=>r.id!==d.id);S.team.forEach(p=>{if(p.as===d.id)p.as=''});
