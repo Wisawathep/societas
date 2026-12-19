@@ -40,7 +40,7 @@ The live game is `legacy/index.v9.1.html` (generated from `ceo-sim/side-src` in 
 checked against the game as it plays today. Port order:
 
 1. ✅ Config, calendar, tax/labour rules, save format, DB adapter, title + save slots
-2. Finance month close (payroll, SSO, VAT, WHT, CIT, OD, bonds, AR) + cash forecast
+2. ✅ Finance month close (`src/engine/finance.ts`: AR, VAT, PND.50/51, payroll, SSO, OD, loan, tax year) + cash forecast; project parts plug in via hooks in step 3
 3. Team, hiring market, assignment, velocity, projects (EVM, Brooks, QA)
 4. Sales pipeline, gates, proposals, negotiation (BATNA/ZOPA), e-Bidding
 5. Reputation v9 (segments, memory, portfolio, signals), events/mail, achievements
