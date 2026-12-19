@@ -90,3 +90,18 @@ describe('personal income tax estimate matches legacy', () => {
     }
   });
 });
+
+describe('weighted pipeline matches legacy wPipe', () => {
+  it('on random deal lists', async () => {
+    const { weightedPipeline } = await import('../../src/engine/sales');
+    const { mulberry32, pick } = await import('../../src/engine/rng');
+    const r = mulberry32(11), ids = [...Object.keys(L.CLIENTS), 'gone'];
+    const stages = ['lead', 'qual', 'met', 'proposed', 'tor', 'prep', 'bid', 'won', 'lost', 'ko'];
+    for (let k = 0; k < 500; k++) {
+      const s: any = fresh();
+      s.deals = Array.from({ length: Math.floor(r() * 8) }, () => ({ id: pick(r, ids), stage: pick(r, stages), ...(r() < 0.5 ? { price: Math.floor(r() * 5e6) } : {}) }));
+      L.setS(JSON.parse(JSON.stringify(s)));
+      expect(weightedPipeline(s.deals, L.CLIENTS)).toBeCloseTo(L.wPipe(), 6);
+    }
+  });
+});
