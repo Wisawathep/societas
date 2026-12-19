@@ -80,3 +80,13 @@ describe('learning card content matches legacy', () => {
     expect(Object.entries(CARD_GROUPS)).toEqual(Object.entries(L.CGN));
   });
 });
+
+describe('personal income tax estimate matches legacy', () => {
+  it('for salaries 0-400k a month across the SSO cap years', async () => {
+    const { personalIncomeTax } = await import('../../src/engine/tax');
+    for (const month of [1, 12, 37, 40, 72, 76, 120]) {
+      const s: any = fresh(); s.month = month; L.setS(s);
+      for (let sal = 0; sal <= 400000; sal += 1750) expect(personalIncomeTax(sal * 12, month)).toBe(L.pit(sal * 12));
+    }
+  });
+});
