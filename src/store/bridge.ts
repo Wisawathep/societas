@@ -52,6 +52,22 @@ export interface LegacyHelpers {
   /** Business-outcome bars and learning-progress chart (legacy HTML). */
   outcHTML(): string;
   lgSVG(): string;
+  /** Current strategic plan (legacy `plan()`), strategy names and the learning-mode label. */
+  plan(): object;
+  strat(id: string): string;
+  modeLabel(): string;
+  /** Learning mode id (legacy `mode()`), BI content tables and the VRIO panel. */
+  mode(): string;
+  bi(): { SEGN: Record<string, string>; RIVALS: object[]; FF: [string, string][]; GROWTH: Record<string, [string, string, string]> };
+  vrioHTML(): string;
+  /** Balance-sheet panel on the finance screen (legacy HTML). */
+  bsHTML(): string;
+  /** SPIN facts + MEDDPICC card for a deal in discovery (legacy `reqHTML`). */
+  reqHTML(d: object): string;
+  /** Weighted pipeline value (legacy `wPipe`, ENGINE.weightedPipeline). */
+  wPipe(): number;
+  /** Sum of a reputation signal over the last n months (legacy `sigSum`). */
+  sigSum(k: string, n: number): number;
   /** Client record incl. AI-made clients added at runtime (legacy `CLIENTS[id]`). */
   client(id: string): any; // eslint-disable-line @typescript-eslint/no-explicit-any
   /** Project as the CEO sees it: team-reported progress unless a PM or audit (legacy `viewP`). */

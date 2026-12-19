@@ -8,10 +8,14 @@ import { OverBar, TimePoints } from './Status';
 import { Codex } from './Codex';
 import { Company, RoleSummary } from './Company';
 import { Finance } from './Finance';
+import { Finance2 } from './Finance2';
 import { Docs, Inbox } from './Docs';
 import { Achievements } from './Achievements';
 import { HrTable } from './Hr';
 import { Learn } from './Learn';
+import { Strategy } from './Strategy';
+import { StrategyBi } from './StrategyBi';
+import { Sales } from './Sales';
 import { LogMini, Market, Receivables, Stats, Team } from './Hq';
 
 const SCREENS: [id: string, node: ReactNode][] = [
@@ -29,11 +33,15 @@ const SCREENS: [id: string, node: ReactNode][] = [
   ['company', <Company />],
   ['roleSum', <RoleSummary />],
   ['finance', <Finance />],
+  ['finance2', <Finance2 />],
   ['docsx', <Docs />],
   ['inboxx', <Inbox />],
   ['achx', <Achievements />],
   ['hrx', <HrTable />],
   ['learnx', <Learn />],
+  ['strategy', <Strategy />],
+  ['strategy2', <StrategyBi />],
+  ['salesx', <Sales />],
 ];
 
 export function mountScreens() {

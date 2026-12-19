@@ -80,3 +80,28 @@ describe('learning card content matches legacy', () => {
     expect(Object.entries(CARD_GROUPS)).toEqual(Object.entries(L.CGN));
   });
 });
+
+describe('personal income tax estimate matches legacy', () => {
+  it('for salaries 0-400k a month across the SSO cap years', async () => {
+    const { personalIncomeTax } = await import('../../src/engine/tax');
+    for (const month of [1, 12, 37, 40, 72, 76, 120]) {
+      const s: any = fresh(); s.month = month; L.setS(s);
+      for (let sal = 0; sal <= 400000; sal += 1750) expect(personalIncomeTax(sal * 12, month)).toBe(L.pit(sal * 12));
+    }
+  });
+});
+
+describe('weighted pipeline matches legacy wPipe', () => {
+  it('on random deal lists', async () => {
+    const { weightedPipeline } = await import('../../src/engine/sales');
+    const { mulberry32, pick } = await import('../../src/engine/rng');
+    const r = mulberry32(11), ids = [...Object.keys(L.CLIENTS), 'gone'];
+    const stages = ['lead', 'qual', 'met', 'proposed', 'tor', 'prep', 'bid', 'won', 'lost', 'ko'];
+    for (let k = 0; k < 500; k++) {
+      const s: any = fresh();
+      s.deals = Array.from({ length: Math.floor(r() * 8) }, () => ({ id: pick(r, ids), stage: pick(r, stages), ...(r() < 0.5 ? { price: Math.floor(r() * 5e6) } : {}) }));
+      L.setS(JSON.parse(JSON.stringify(s)));
+      expect(weightedPipeline(s.deals, L.CLIENTS)).toBeCloseTo(L.wPipe(), 6);
+    }
+  });
+});

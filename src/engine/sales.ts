@@ -74,3 +74,11 @@ export function evaluateBids(x: BidInput, rng: Rng): BidResult {
   const smeMissed = !won && close && !x.sme;
   return { all, big, qual, pass, score, bi, W, won, smeWin, smeMissed };
 }
+
+/** Chance to close by pipeline stage (legacy PROB). Stages not listed count as 0. */
+export const STAGE_PROB: Readonly<Record<string, number>> = { lead: 0.1, qual: 0.2, met: 0.35, proposed: 0.5, tor: 0.1, prep: 0.2, bid: 0.3 };
+
+interface PipeDeal { id: string; stage: string; price?: number }
+/** Weighted pipeline: each open deal's value (price, else the client's budget) × its stage's close chance. */
+export const weightedPipeline = (deals: readonly PipeDeal[], clients: Readonly<Record<string, { budget: number } | undefined>>): number =>
+  deals.filter((d) => STAGE_PROB[d.stage] && clients[d.id]).reduce((a, d) => a + (d.price || clients[d.id]!.budget) * STAGE_PROB[d.stage]!, 0);

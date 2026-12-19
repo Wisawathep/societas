@@ -35,3 +35,16 @@ export const whtRate = (clientType: string, eWht: boolean, month: number): numbe
 /** Severance in months of pay by tenure in months (LPA s.118, legacy `sevM`). */
 export const severanceMonths = (tenure: number): number =>
   tenure >= 240 ? 400 / 30 : tenure >= 120 ? 10 : tenure >= 72 ? 8 : tenure >= 36 ? 6 : tenure >= 12 ? 3 : tenure >= 4 ? 1 : 0;
+
+const PIT_BRACKETS: [number, number][] = [[150000, 0], [300000, 0.05], [500000, 0.1], [750000, 0.15], [1000000, 0.2], [2000000, 0.25], [5000000, 0.3], [Infinity, 0.35]];
+
+/**
+ * Estimated yearly personal income tax on a salary (legacy `pit`): 50% expense deduction capped
+ * at 100,000, personal allowance 60,000 and the employee's social security; no other allowances.
+ */
+export function personalIncomeTax(annual: number, month: number): number {
+  const net = Math.max(0, annual - Math.min(annual * 0.5, 100000) - 60000 - Math.min(annual * CFG.SSO_RATE, ssoCap(month) * 12));
+  let t = 0, lo = 0;
+  for (const [hi, r] of PIT_BRACKETS) { if (net > lo) t += (Math.min(net, hi) - lo) * r; lo = hi; }
+  return t;
+}

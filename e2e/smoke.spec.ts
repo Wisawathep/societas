@@ -136,3 +136,25 @@ test('React achievements screen filters through the legacy handler', async ({ pa
   expect(await page.locator('#achx .achg .achc').count()).toBeLessThan(all);
   expect(errors).toEqual([]);
 });
+
+test('React Five Forces form keeps choices across renders and submits to legacy', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await page.getByRole('button', { name: /^เริ่มเกม/ }).click();
+  await page.locator('#sName').fill('BiCo');
+  for (let i = 0; i < 3; i++) await page.locator('#mbox button.pri').last().click();
+  await page.evaluate(() => { location.hash = 'strategy'; });
+  await page.evaluate(() => document.getElementById('modal')?.classList.remove('open'));
+  for (const k of ['rivalry', 'entry', 'subst', 'buyer', 'supplier']) {
+    const sel = page.locator(`#ff-${k}`);
+    if (await sel.count()) await sel.selectOption('2');
+  }
+  // any legacy re-render must not reset the choices
+  await page.locator('#strategy2 [data-act="card"][data-id="pestel"]').evaluate((b: HTMLElement) => b.click());
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#ff-rivalry')).toHaveValue('2');
+  await page.locator('#strategy2 [data-act="five"]').evaluate((b: HTMLElement) => b.click());
+  await expect(page.locator('#mbox h2')).toContainText('/100');
+  expect(errors).toEqual([]);
+});
