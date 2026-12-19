@@ -56,6 +56,8 @@ test('React HQ panels render and assigning staff goes through legacy', async ({ 
   await expect(page.locator('#stats .stat')).toHaveCount(5);
   await expect(page.locator('#stats')).toContainText('เงินสด');
   await expect(page.locator('#logMini p').first()).toBeAttached();
+  await expect(page.locator('#deals .deal').first()).toBeAttached();
+  await expect(page.locator('#deals .deal .steps i')).not.toHaveCount(0);
   const sel = page.locator('#team select[data-as]').first();
   await expect(sel).toBeAttached();
   await expect(page.locator('#team .person .av svg').first()).toBeAttached();
