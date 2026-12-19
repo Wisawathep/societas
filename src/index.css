@@ -1,0 +1,29 @@
+@import "tailwindcss";
+
+/* Theme tokens from the legacy build: black/white with one accent per story (CEO = red). */
+@theme {
+  --color-ink: #ffffff;
+  --color-bg: #0a0a0a;
+  --color-panel: #141414;
+  --color-panel2: #222222;
+  --color-line: #3a3a3a;
+  --color-mute: #dadada;
+  --color-hot: #e0001b;
+  --color-yel: #ffd400;
+  --color-grn: #5be38a;
+  --font-sans: "Kanit", system-ui, sans-serif;
+  --font-display: "Anton", "Kanit", sans-serif;
+}
+
+@layer base {
+  :root { color-scheme: dark; }
+  body {
+    @apply bg-bg text-ink font-sans;
+    background:
+      radial-gradient(circle, #ffffff14 1.2px, transparent 1.6px) 0 0/9px 9px,
+      linear-gradient(118deg, #0a0a0a 0 38%, #b30018 38% 41%, #0a0a0a 41% 70%, #1a0005 70%) fixed;
+  }
+  button:focus-visible { outline: 3px solid var(--color-yel); outline-offset: 2px; }
+}
+
+@utility slant { clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
