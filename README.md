@@ -54,7 +54,7 @@ and publish `dist/index.html`.
 2. ✅ Finance month close in `src/engine/finance.ts` (parity-tested against legacy `endMonth`)
 3. ✅ Whole game moved into the repo and built by Vite (`src/legacy`), bot parity in `e2e/parity.spec.ts`
 4. ✅ Legacy code calls the TS engine (config, tax, calendar, finance close, burn/outflow) via `ENGINE`
-5. Team, hiring, projects (EVM, Brooks, QA) into `src/engine`
+5. ✅ Team velocity and the monthly project step in `src/engine/projects.ts` (hiring/market still legacy)
 6. Sales pipeline, gates, proposals, negotiation, e-Bidding
 7. Reputation, events/mail, achievements
 8. Screens move to React one at a time (HQ, team, projects, finance, ...)

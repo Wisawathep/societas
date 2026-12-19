@@ -1,6 +1,6 @@
 // ================= v6: hybrid business sim + virtual company =================
 const SEGN={govs:'ภาครัฐ',sme:'ธุรกิจ SME',corp:'บริษัทขนาดกลาง-ใหญ่'};
-const mseg=c=>c.type.startsWith('gov')?'govs':(c.budget>=900000?'corp':'sme');
+const mseg=ENGINE.segment;
 const lst=a=>a[a.length-1];
 const pct=(a,b)=>b?Math.round(a/b*100):0;
 const wPipe=()=>S.deals.filter(d=>PROB[d.stage]&&CLIENTS[d.id]).reduce((a,d)=>a+(d.price||CLIENTS[d.id].budget)*PROB[d.stage],0);
