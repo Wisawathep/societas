@@ -44,3 +44,30 @@ describe('parity with legacy v9.1', () => {
     expect(parsed.team.map((p) => p.r)).toEqual(L.migrate(JSON.parse(JSON.stringify(s))).team.map((p: { r: string }) => p.r));
   });
 });
+
+describe('sales parity with legacy v9.1', () => {
+  it('e-Bidding outcome matches govResult for the same random draws', async () => {
+    const { evaluateBids, govQuality } = await import('../../src/engine/sales');
+    const { mulberry32 } = await import('../../src/engine/rng');
+    let wins = 0;
+    for (let k = 0; k < 300; k++) {
+      const r = mulberry32(1000 + k);
+      const budget = 1_000_000 + Math.floor(r() * 9_000_000), w = [1, 0.7, 0.5][k % 3]!, nComp = 2 + (k % 4);
+      const price = Math.round(budget * (0.75 + r() * 0.3)), qualLvl = k % 3, facts = k % 7, gov = k % 2 === 1;
+      const id = 'tparity' + k;
+      L.CLIENTS[id] = { name: 'หน่วยงานทดสอบ: ระบบ', who: 'ผอ.', type: 'gov', budget, nComp, w, eff: 30, hid: 5, months: 6, reqV: 0, facts: {}, tor: {} };
+      L.setS({ ...L.fresh(), month: 5, cash: 1e7, bonds: 1e6, profile: { name: 'P', focus: gov ? 'gov' : 'sme', ceo: 'dev', office: 'cowork', len: 36 }, team: [], deals: [], hist: [], years: [], plans: [{ strat: 'diff', gm: 40, rev: 400000, swot: {}, v: 1, m: 1 }] });
+      const d: any = { id, stage: 'bid', price, qual: qualLvl, facts: Array.from({ length: facts }, (_, i) => 'f' + i), way: 'jv' };
+      L.getS().deals.push(d);
+      const sme = L.smeGov(price);
+      L.seed(77 + k);
+      L.govResult(d);
+      const q0 = govQuality({ qual: qualLvl, facts, govFocus: gov, sa: false, pm: false, ux: false, hasReference: false });
+      const mine = evaluateBids({ price, budget, nComp, w, q0, cheat: false, sme }, mulberry32(77 + k));
+      expect(mine.won, `tender ${k}`).toBe(d.stage === 'won');
+      if (mine.won) wins++;
+    }
+    expect(wins).toBeGreaterThan(20);
+    expect(wins).toBeLessThan(280);
+  });
+});

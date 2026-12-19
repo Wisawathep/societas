@@ -29,17 +29,13 @@ function bid(id){
 function govResult(d){
  const c=CLIENTS[d.id],bond=bidBond(c.budget);S.bonds-=bond;S.cash+=bond;
  if(blk()){d.stage='lost';return `${esc(projName(d.id))}: บริษัทของคุณ <b>ไม่ผ่านคุณสมบัติ</b> เพราะอยู่ในบัญชีผู้ทิ้งงาน`}if(d.way==='self'&&refMax()<c.reqV){d.stage='lost';learn('appeal');learn('reflet');return `${esc(projName(d.id))}: บริษัทของคุณ <b>ไม่ผ่านคุณสมบัติ</b> เพราะไม่มีหนังสือรับรองผลงานสัญญาเดียวถึง ${B(c.reqV)} ตาม TOR`}
- const nC=c.nComp||3,comp=Array.from({length:nC},()=>c.budget*(.82+rnd()*.15)),big=comp.map(()=>rnd()<.45),W=c.w||.5;
- const all=[d.price,...comp];
- const q0=52+d.qual*12+Math.min(6,d.facts.length)*2.5+(S.profile.focus==='gov'?8:0)+(has('System Analyst (SA)')?6:0)+(has('Project Manager (PM)')?4:0)+(has('UX/UI Designer')?3:0)+(refMax()>0?4:0);
- const qual=[Math.min(98,q0),...comp.map(()=>62+rnd()*28)],pass=qual.map(q=>q>=CFG.TECH_PASS);
+ // e-Bidding evaluation runs in the TS engine (src/engine/sales.ts)
+ const q0=ENGINE.govQuality({qual:d.qual,facts:d.facts.length,govFocus:S.profile.focus==='gov',sa:has('System Analyst (SA)'),pm:has('Project Manager (PM)'),ux:has('UX/UI Designer'),hasReference:refMax()>0});
+ const EB=ENGINE.evaluateBids({price:d.price,budget:c.budget,nComp:c.nComp||3,w:c.w||.5,q0,cheat:!!d.cheat,sme:smeGov(d.price)},rnd);
+ const {all,big,qual,pass,score,bi,W}=EB;
  if(!pass[0]){d.stage='lost';learn('techpass');return `${esc(projName(d.id))}: <b class="bad">ไม่ผ่านเกณฑ์เทคนิค</b> ข้อเสนอได้ ${qual[0].toFixed(0)} คะแนน ต่ำกว่าขั้นต่ำ ${CFG.TECH_PASS} จึงไม่ถูกนำราคามาพิจารณา (อ่าน TOR ให้ครบ ทุ่มเวลาเขียนข้อเสนอ และมี SA/PM ช่วย)`}
- const min=Math.min(...all.filter((p,i)=>pass[i]));
- const score=all.map((p,i)=>pass[i]?W*100*min/p+(1-W)*qual[i]:-1);
- let bi=0;score.forEach((s,i)=>{if(s>score[bi])bi=i});
- let won=bi===0&&!d.cheat,smeWin=false;
- if(!won&&!d.cheat&&W===1&&big[bi-1]&&smeGov(d.price)&&d.price<=all[bi]*(1+CFG.SME_PREF)){won=true;smeWin=true;learn('smepref')}
- if(!won&&W===1&&big[bi-1]&&!smeGov(d.price)&&d.price<=all[bi]*(1+CFG.SME_PREF))learn('smepref');
+ let won=EB.won,smeWin=EB.smeWin;if(smeWin)learn('smepref');
+ if(EB.smeMissed)learn('smepref');
  if(won){
   d.effort=c.eff+c.hid;d.mig=!d.facts.includes('mig');d.due=S.month+(c.months||6)+1;d.price=d.price;d.term='gov';
   const share=d.way==='jv'?.7:1;d.price*=share;

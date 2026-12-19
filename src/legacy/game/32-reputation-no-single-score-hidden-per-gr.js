@@ -61,7 +61,7 @@ function revAdd(k){const r=REVT[k];if(!r||!S.profile)return;learn('empbrand');co
  if(r[0]<=2)mail('ฝ่าย HR','team','มีรีวิวบริษัทใหม่บนเว็บรีวิวที่ทำงาน',`มีคนเขียนรีวิวบริษัทบน OfficeTalk (เว็บรีวิวที่ทำงานสมมติ) ${'★'.repeat(r[0])}${'☆'.repeat(5-r[0])}\n"${r[1]}"\n\nผู้สมัครงานส่วนใหญ่อ่านรีวิวก่อนตัดสินใจ ช่วงนี้อาจมีคนสมัครน้อยลง หรือขอเงินเดือนสูงขึ้น`)}
 const mktN=()=>{const t=repSeg('talent');return clamp(3+(t>=62?1:0)+(t>=75?1:0)-(t<42?1:0)-(t<28?1:0)+(dirOn('hunt')?2:0),1,6)};
 const hireNo=()=>{const t=repSeg('talent');return t<35?.65:t<50?.5:t>=70?.3:.42};
-function negAsk(c){const v=repSeg(mseg(c));return v>=75?.08:v>=60?.1:v>=45?.15:.2}
+function negAsk(c){return ENGINE.discountAsk(repSeg(mseg(c)))}
 function repTick(lines,act){repInit();if(S.month>=2)learn('repseg');
  (act||[]).forEach(d=>{if(d.stage==='won'&&CLIENTS[d.id]&&CLIENTS[d.id].type.startsWith('gov')&&(d.fineT||0)>=d.price*.2&&!d.aband){abandon(d,'ค่าปรับเกิน 20% ของมูลค่าสัญญา หน่วยงานบอกเลิกสัญญา');lines.push([`${projName(d.id)}: หน่วยงานบอกเลิกสัญญาเพราะค่าปรับเกิน 20% และแจ้งชื่อเป็นผู้ทิ้งงาน`,0])}});
  // word of mouth: one story per month at most
