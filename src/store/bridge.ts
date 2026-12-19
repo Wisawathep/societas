@@ -68,6 +68,12 @@ export interface LegacyHelpers {
   wPipe(): number;
   /** Sum of a reputation signal over the last n months (legacy `sigSum`). */
   sigSum(k: string, n: number): number;
+  /** Full project card: burn chart, EVM, milestones, staff, CRs, actions (legacy `projCard`). */
+  projCard(d: object): string;
+  /** Team velocity in work points per month (legacy `teamV`). */
+  teamV(): number;
+  /** Direct cost per work point (legacy `costPt`). */
+  costPt(): number;
   /** Client record incl. AI-made clients added at runtime (legacy `CLIENTS[id]`). */
   client(id: string): any; // eslint-disable-line @typescript-eslint/no-explicit-any
   /** Project as the CEO sees it: team-reported progress unless a PM or audit (legacy `viewP`). */

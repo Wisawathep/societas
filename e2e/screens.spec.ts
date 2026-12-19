@@ -6,7 +6,7 @@ import { playBot } from './bot';
 // same seeded game on both builds, then the test opens each ported screen and compares its text.
 const LEGACY = 'file://' + fileURLToPath(new URL('../legacy/index.v9.1.html', import.meta.url));
 const BUILT = 'file://' + fileURLToPath(new URL('../dist/index.html', import.meta.url));
-const SCREENS: [view: string, el: string][] = [['hq', '#v-hq'], ['finance', '#v-finance'], ['company', '#company'], ['codex', '#codex'], ['team', '#v-team'], ['log', '#log'], ['docs', '#docsx'], ['inbox', '#inboxx'], ['achieve', '#achx'], ['learn', '#learnx'], ['strategy', '#v-strategy'], ['sales', '#salesx']];
+const SCREENS: [view: string, el: string][] = [['hq', '#v-hq'], ['finance', '#v-finance'], ['company', '#company'], ['codex', '#codex'], ['team', '#v-team'], ['log', '#log'], ['docs', '#docsx'], ['inbox', '#inboxx'], ['achieve', '#achx'], ['learn', '#learnx'], ['strategy', '#v-strategy'], ['sales', '#salesx'], ['projects', '#projx']];
 
 async function texts(page: Page) {
   const out: Record<string, string> = {};
