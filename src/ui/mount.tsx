@@ -15,6 +15,7 @@ import { HrTable } from './Hr';
 import { Learn } from './Learn';
 import { Strategy } from './Strategy';
 import { StrategyBi } from './StrategyBi';
+import { Sales } from './Sales';
 import { LogMini, Market, Receivables, Stats, Team } from './Hq';
 
 const SCREENS: [id: string, node: ReactNode][] = [
@@ -40,6 +41,7 @@ const SCREENS: [id: string, node: ReactNode][] = [
   ['learnx', <Learn />],
   ['strategy', <Strategy />],
   ['strategy2', <StrategyBi />],
+  ['salesx', <Sales />],
 ];
 
 export function mountScreens() {

@@ -62,6 +62,12 @@ export interface LegacyHelpers {
   vrioHTML(): string;
   /** Balance-sheet panel on the finance screen (legacy HTML). */
   bsHTML(): string;
+  /** SPIN facts + MEDDPICC card for a deal in discovery (legacy `reqHTML`). */
+  reqHTML(d: object): string;
+  /** Weighted pipeline value (legacy `wPipe`, ENGINE.weightedPipeline). */
+  wPipe(): number;
+  /** Sum of a reputation signal over the last n months (legacy `sigSum`). */
+  sigSum(k: string, n: number): number;
   /** Client record incl. AI-made clients added at runtime (legacy `CLIENTS[id]`). */
   client(id: string): any; // eslint-disable-line @typescript-eslint/no-explicit-any
   /** Project as the CEO sees it: team-reported progress unless a PM or audit (legacy `viewP`). */

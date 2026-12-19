@@ -3,7 +3,7 @@ const SEGN={govs:'ภาครัฐ',sme:'ธุรกิจ SME',corp:'บร�
 const mseg=ENGINE.segment;
 const lst=a=>a[a.length-1];
 const pct=(a,b)=>b?Math.round(a/b*100):0;
-const wPipe=()=>S.deals.filter(d=>PROB[d.stage]&&CLIENTS[d.id]).reduce((a,d)=>a+(d.price||CLIENTS[d.id].budget)*PROB[d.stage],0);
+const wPipe=()=>ENGINE.weightedPipeline(S.deals,CLIENTS);
 const hasQA=d=>S.team.some(x=>x.as===d.id&&x.r==='QA Engineer');
 
 // ----- virtual company: mail -----
@@ -81,15 +81,7 @@ function renderDash(){if(!S.profile||!$('dDec'))return;syncV6();
 function reqHTML(d){const c=CLIENTS[d.id],F=c.facts,ks=Object.keys(F),G={S:'Situation: สภาพปัจจุบัน',P:'Problem: ปัญหา',I:'Implication: ผลกระทบ',N:'Need-payoff: มูลค่า'};
  return `<div class="deal"><div class="dhd">${clientAv(d.id,70,84)}<h3>${esc(c.name)}</h3></div><div class="grid2">${Object.entries(G).map(([s,l])=>{const all=ks.filter(k=>F[k].s===s),kn=all.filter(k=>d.facts.includes(k));return `<div><b>${l}</b> <span class="note">${kn.length}/${all.length}</span>${kn.map(k=>`<div class="note">• ${esc(F[k].k)}: ${esc(F[k].v)}</div>`).join('')||'<div class="note">ยังไม่รู้</div>'}</div>`}).join('')}</div>${meddHTML(d)}
  <p class="note">${F.dm&&!d.facts.includes('dm')?'ยังไม่รู้ว่าใครอนุมัติเงิน (MEDDIC: Economic buyer) · ':''}${F.pain&&!d.facts.includes('pain')?'ยังไม่รู้ Pain จริง ขอบเขตที่ตรงใจลูกค้าจะยังไม่ปรากฏ · ':''}${d.facts.length>=ks.length?'ข้อมูลครบ พร้อมทำ Proposal':''}</p></div>`}
-function renderSales(){const el=$('salesx');if(!el||!S.profile)return;syncV6();
- const st=[['lead','New Lead'],['qual','Qualified'],['met','Discovery'],['proposed','Proposal'],['tor','TOR ภาครัฐ'],['prep','เตรียมซอง'],['bid','ยื่นซองแล้ว'],['won','Won'],['lost','Lost / No-Go']];
- const cn=st.map(([k,l])=>{const ds=S.deals.filter(d=>d.stage===k&&CLIENTS[d.id]);return [l,ds.length,ds.reduce((a,d)=>a+(d.price||CLIENTS[d.id].budget),0)]}),mx=Math.max(1,...cn.map(x=>x[1]));
- const won=S.deals.filter(d=>d.stage==='won'),lost=S.deals.filter(d=>d.stage==='lost'&&!d.nogo),wr=won.length+lost.length?pct(won.length,won.length+lost.length):null,avg=won.length?won.reduce((a,d)=>a+(d.price||0),0)/won.length:0,cyc=won.filter(d=>d.wonM&&d.cm).map(d=>d.wonM-d.cm+1),wv=wPipe(),cov=plan().rev?wv/plan().rev:0;
- const open=S.deals.filter(d=>['qual','met','proposed'].includes(d.stage)&&CLIENTS[d.id]&&CLIENTS[d.id].facts);
- el.innerHTML=`<section class="pan"><h2><span class="ptitle">Sales Pipeline</span> <span class="note">จำนวนดีลและมูลค่าในแต่ละขั้น</span></h2>${cn.map(([l,n,v])=>`<div class="rbar w"><span>${l}</span><i style="width:${n/mx*100}%"></i><span>${n} · ${B(v)}</span></div>`).join('')}
- <div class="kv" style="margin-top:12px"><div><span>Pipeline ถ่วงน้ำหนัก</span><b>${B(wv)}</b></div><div><span>เทียบเป้ารายได้ต่อเดือน</span><b class="${cov<2?'warn':''}">${cov.toFixed(1)} เท่า</b></div><div><span>อัตราชนะ</span><b>${wr==null?'-':wr+'%'}</b></div><div><span>มูลค่าเฉลี่ยต่อดีล</span><b>${won.length?B(avg):'-'}</b></div><div><span>รอบการขายเฉลี่ย</span><b>${cyc.length?(cyc.reduce((a,b)=>a+b,0)/cyc.length).toFixed(1)+' เดือน':'-'}</b></div><div><span>ลูกค้าติดต่อเข้ามาเอง (3 เดือน)</span><b>${sigSum('inb',3)} ราย</b></div></div>
- <p class="note">Pipeline ถ่วงน้ำหนัก = มูลค่าดีลแต่ละขั้น × โอกาสปิดของขั้นนั้น</p><button class="sm" data-act="card" data-id="pipeline">หลักคิด</button></section>
- <section class="pan"><h2><span class="ptitle">วิเคราะห์ Requirement</span> <span class="note">ข้อมูลจาก Discovery แยกตาม SPIN</span></h2>${open.length?open.map(reqHTML).join(''):'<p class="note">ยังไม่มีดีลที่อยู่ระหว่าง Discovery</p>'}<button class="sm" data-act="card" data-id="spin">หลักคิด SPIN</button></section>`}
+// renderSales() is React now (src/ui/Sales.tsx); syncV6() stays in renderView.
 
 // ----- Project management -----
 function burnSVG(d){const p=d.proj,hd=[0,...(p.hd||[])],pm=p.planM||3,n=Math.max(pm,hd.length-1,1),W=300,H=140,x=i=>34+i*(W-44)/n,y=v=>H-22-v/p.effort*(H-44);
