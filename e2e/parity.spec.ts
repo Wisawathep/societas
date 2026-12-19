@@ -7,10 +7,17 @@ import { playBot } from './bot';
 const LEGACY = 'file://' + fileURLToPath(new URL('../legacy/index.v9.1.html', import.meta.url));
 const BUILT = 'file://' + fileURLToPath(new URL('../dist/index.html', import.meta.url));
 
-for (const seed of [1, 2, 3]) {
-  test(`bot game with seed ${seed} matches the legacy build`, async ({ browser }) => {
-    test.setTimeout(180_000);
-    const run = async (url: string) => { const ctx = await browser.newContext(); const r = await playBot(await ctx.newPage(), url, 24, seed); await ctx.close(); return r; };
+// passive: the bot only ends months (cash runs out); active: it qualifies leads, meets,
+// proposes, bids, kicks off and staffs projects, so projects, MA, e-Bidding and tax years run
+const GAMES = [
+  { seed: 1, active: false }, { seed: 2, active: false }, { seed: 3, active: false },
+  { seed: 1, active: true }, { seed: 4, active: true },
+];
+
+for (const { seed, active } of GAMES) {
+  test(`${active ? 'active' : 'passive'} bot game with seed ${seed} matches the legacy build`, async ({ browser }) => {
+    test.setTimeout(600_000);
+    const run = async (url: string) => { const ctx = await browser.newContext(); const r = await playBot(await ctx.newPage(), url, 24, seed, active); await ctx.close(); return r; };
     const [a, b] = [await run(LEGACY), await run(BUILT)];
     expect(b.errors).toEqual([]);
     expect(a.errors).toEqual([]);

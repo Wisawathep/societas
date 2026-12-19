@@ -5,7 +5,60 @@ import type { Page } from '@playwright/test';
 
 export interface BotResult { months: number; errors: string[]; heads: string[]; stats: string }
 
-export async function playBot(page: Page, url: string, months: number, seed = 1): Promise<BotResult> {
+const ACTS = ['kickoff', 'maoffer', 'qualify', 'propose', 'bidprep', 'tor', 'meet'];
+
+/** Clear pop-ups: in a client meeting ask up to 4 questions, then end it; else primary button, else first option, else Esc. */
+async function answerModals(page: Page, heads: string[], log: boolean) {
+  let chips = 0;
+  for (let i = 0; i < 40 && (await page.locator('#modal.open').count()); i++) {
+    const h = ((await page.locator('#mbox h2').first().textContent({ timeout: 1000 }).catch(() => '')) ?? '').trim();
+    heads.push(h);
+    if (log) console.log('MODAL', h.slice(0, 60));
+    if (/^ปิดเดือน/.test(h) && /เกมจบ/.test((await page.locator('#mbox').textContent()) ?? '')) { heads.push('END'); return true; }
+    const name = page.locator('#mbox #sName');
+    if ((await name.count()) && !(await name.inputValue())) await name.fill('BotCo');
+    const chip = page.locator('#mbox [data-act="chip"]:not([disabled])').first();
+    const end = page.locator('#mbox [data-act="endmeet"]').first();
+    const pri = page.locator('#mbox button.pri:not([disabled])').last();
+    const opt = page.locator('#mbox button.opt:not([disabled])').first();
+    const btn = chips < 4 && (await chip.count()) ? (chips++, chip) : (await end.count()) ? end : (await pri.count()) ? pri : (await opt.count()) ? opt : null;
+    const stuck = heads.length > 4 && heads.slice(-5).every((x) => x === h);
+    if (!btn || stuck) await page.keyboard.press('Escape');
+    else await btn.evaluate((b: HTMLElement) => b.click());
+    await page.waitForTimeout(80);
+  }
+  return false;
+}
+
+/** One month of play when active: push deals forward on the sales page, staff projects. */
+async function workMonth(page: Page, heads: string[], log: boolean) {
+  const go = async (v: string) => { await page.locator(`#nav [data-go="${v}"]`).evaluate((b: HTMLElement) => b.click()); await page.waitForTimeout(60); };
+  await go('sales');
+  const used: Record<string, number> = {};
+  for (let n = 0; n < 6; n++) {
+    let clicked = false;
+    for (const a of ACTS) {
+      if ((used[a] ?? 0) >= (a === 'meet' || a === 'tor' ? 1 : 2)) continue;
+      const b = page.locator(`main [data-act="${a}"]:visible:not([disabled]), #game [data-act="${a}"]:visible:not([disabled])`).first();
+      if (await b.count()) { used[a] = (used[a] ?? 0) + 1; if (log) console.log('ACT', a); await b.evaluate((x: HTMLElement) => x.click()); await page.waitForTimeout(80); clicked = true; break; }
+    }
+    if (!clicked) break;
+    if (await answerModals(page, heads, log)) return true;
+  }
+  await go('team');
+  const sels = page.locator('select[data-as]');
+  for (let i = 0; i < (await sels.count()); i++) {
+    const sel = sels.nth(i);
+    const v = await sel.inputValue();
+    const proj = await sel.locator('option').evaluateAll((os) => (os as HTMLOptionElement[]).find((o) => o.textContent!.startsWith('โปรเจค'))?.value ?? '');
+    if (proj && (v === '' || v === 'sales')) { await sel.selectOption(proj); await page.waitForTimeout(40); }
+  }
+  await go('hq');
+  return answerModals(page, heads, log);
+}
+
+export async function playBot(page: Page, url: string, months: number, seed = 1, active = false): Promise<BotResult> {
+  const log = !!process.env.BOT_LOG;
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript((sd) => {
@@ -17,24 +70,12 @@ export async function playBot(page: Page, url: string, months: number, seed = 1)
   const heads: string[] = [];
   const closed = () => Math.max(0, ...heads.map((h) => Number(/^ปิดเดือน (\d+)/.exec(h)?.[1] ?? 0)));
   await page.getByRole('button', { name: /^เริ่มเกม/ }).click();
-  for (let step = 0; step < months * 30 && closed() < months; step++) {
-    if (await page.locator('#modal.open').count()) {
-      const h = ((await page.locator('#mbox h2').first().textContent({ timeout: 1000 }).catch(() => '')) ?? '').trim();
-      heads.push(h);
-      if (/เกมจบ|ดูผล/.test((await page.locator('#mbox').textContent()) ?? '') && /^ปิดเดือน/.test(h)) { heads.push('END'); break; }
-      const name = page.locator('#mbox #sName');
-      if ((await name.count()) && !(await name.inputValue())) await name.fill('BotCo');
-      const pri = page.locator('#mbox button.pri:not([disabled])').last();
-      const opt = page.locator('#mbox button.opt:not([disabled])').first();
-      const btn = (await pri.count()) ? pri : (await opt.count()) ? opt : null;
-      const stuck = heads.length > 4 && heads.slice(-5).every((x) => x === h);
-      if (!btn || stuck) { await page.keyboard.press('Escape'); await page.waitForTimeout(80); }
-      else await btn.evaluate((b: HTMLElement) => b.click());
-      await page.waitForTimeout(80);
-    } else {
-      await page.locator('#bEnd').evaluate((b: HTMLElement) => b.click());
-      await page.waitForTimeout(80);
-    }
+  for (let step = 0; step < months * 3 && closed() < months; step++) {
+    if (await answerModals(page, heads, log)) break;
+    if (active && (await workMonth(page, heads, log))) break;
+    await page.locator('#bEnd').evaluate((b: HTMLElement) => b.click());
+    await page.waitForTimeout(80);
+    if (await answerModals(page, heads, log)) break;
   }
   const stats = ((await page.getByRole('banner').first().textContent().catch(() => '')) ?? '').replace(/\s+/g, ' ').trim();
   return { months: closed(), errors, heads, stats };
