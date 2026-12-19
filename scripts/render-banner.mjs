@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const targets = [
   { src: 'docs/banner/banner.html', out: 'docs/banner.png', width: 1280, height: 640 },
-  { src: 'docs/banner/wordmark.html', out: 'docs/wordmark.png', width: 1600, height: 320, transparent: true, clip: { x: 190, y: 30, width: 1220, height: 260 } },
+  { src: 'docs/banner/wordmark.html', out: 'docs/wordmark.png', width: 1600, height: 320, transparent: true, clip: { x: 190, y: 30, width: 1236, height: 276 } },
 ];
 const browser = await chromium.launch(process.env.PW_CHROME ? { executablePath: process.env.PW_CHROME } : {});
 for (const t of targets) {
