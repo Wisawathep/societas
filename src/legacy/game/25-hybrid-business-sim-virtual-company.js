@@ -286,24 +286,7 @@ function qAns(i){if(!QZ||!QZ.opts[i])return close();const ok=QZ.opts[i][1];S.qui
  const q=QZ;QZ=null;modal(`<h2><span class="ptitle">${ok?'ถูกต้อง':'ยังไม่ถูก'}</span></h2><p>คำตอบ: <b>${esc(q.a)}</b></p><div class="card"><h4>อธิบาย</h4><p>${esc(q.ex)}</p></div><button class="pri" data-act="close">ปิด</button>`)}
 
 // ----- inbox & documents -----
-let MSEL=null;
-function renderInbox(){const el=$('inboxx');if(!el||!S.profile)return;syncV6();const M=S.mail||[],sel=M.find(x=>x.id===MSEL)||M[0];if(sel)sel.read=true;
- el.innerHTML=`<main class="cmain" style="padding:0;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)"><div><section class="pan"><h2><span class="ptitle">กล่องอีเมล</span> <span class="note">${M.filter(x=>!x.read).length} ยังไม่อ่าน · ${M.filter(x=>x.need&&!x.done).length} รอตัดสินใจ</span></h2><div class="mlist">${M.map(x=>`<button class="mrow${x===sel?' cur':''}${x.read?'':' unread'}" data-act="mopen" data-id="${x.id}"><span class="mtag">${MTAG[x.tag]||esc(x.tag)}</span><b>${esc(x.subj)}</b><span class="note">${esc(x.from)} · เดือน ${x.m}${x.need&&!x.done?' · รอตัดสินใจ':''}</span></button>`).join('')||'<p class="note">ยังไม่มีอีเมล</p>'}</div></section></div>
- <div>${sel?`<section class="pan"><h2><span class="ptitle">${esc(sel.subj)}</span></h2><div class="mailhd"><span><b>จาก</b> ${esc(sel.from)}</span><span><b>ถึง</b> CEO ${esc(S.profile.name)}</span><span><b>ส่งเมื่อ</b> ${esc(mLab(sel.m))}</span></div>${pcHTML(sel)}<div class="mbody">${esc(sel.body).replace(/\n/g,'<br>')}</div>${sel.res?`<div class="advice"><b>สิ่งที่คุณตัดสินใจ:</b> ${esc(sel.res)}</div>`:''}${sel.act&&!(sel.need&&sel.done)?`<div class="acts">${sel.act.go?`<button class="pri" data-go="${sel.act.go}">${esc(sel.act.l)}</button>`:`<button class="pri" data-act="${sel.act.a}" data-id="${esc(sel.act.id||'')}">${esc(sel.act.l)}</button>`}</div>`:''}</section>`:''}</div></main>`}
-function docList(){const L=[['บริษัท','profile','','Company Profile และ Initial Business Plan']];
- (S.plans||[]).forEach(p=>{if(p.v>1)L.push(['บริษัท','plan',String(p.v),`Strategic Plan v${p.v} (เดือน ${p.m})`])});
- S.deals.forEach(d=>{const c=CLIENTS[d.id];if(!c)return;const nm=projName(d.id);
-  if(c.tor)L.push(['ลูกค้าและสัญญา','tor',d.id,`TOR: ${c.name}`]);
-  if(c.facts&&d.facts.length)L.push(['ลูกค้าและสัญญา','req',d.id,`บันทึก Requirement: ${nm}`]);
-  if(d.price&&c.options&&d.opt)L.push(['ลูกค้าและสัญญา','prop',d.id,`ใบเสนอราคา: ${nm}`]);
-  if(d.stage==='won'&&d.proj)L.push(['ลูกค้าและสัญญา','con',d.id,`สัญญาจ้าง: ${nm}`]);
-  if(d.ko)L.push(['โครงการ','ko',d.id,`บันทึกประชุม Kick-off: ${nm}`])});
- (S.inv||[]).slice(0,30).forEach(v=>L.push(['บัญชีและภาษี','inv',String(v.no),`INV-${String(v.no).padStart(4,'0')}: ${v.l}`]));
- S.hist.slice(-12).forEach(h=>L.push(['รายงานผู้บริหาร','mr',String(h.m),`รายงานผลประกอบการ ${mLab(h.m)}`]));
- (S.years||[]).forEach(Y=>L.push(['รายงานผู้บริหาร','yr',String(Y.y),`สรุปผลประกอบการปีที่ ${Y.y}`]));
- return L}
-function renderDocs(){const el=$('docsx');if(!el||!S.profile)return;syncV6();const L=docList(),G=[...new Set(L.map(x=>x[0]))];
- el.innerHTML=`<section class="pan"><h2><span class="ptitle">แฟ้มเอกสารบริษัท</span> <span class="note">${L.length} ฉบับ · สร้างจากสิ่งที่เกิดขึ้นจริงในเกม</span></h2><p class="note">เอกสารจำลองเพื่อการเรียนรู้ รูปแบบอิงเอกสารที่ใช้จริงในไทย แต่ไม่ใช่แบบฟอร์มทางกฎหมาย · บทสนทนากับลูกค้าอยู่ในหน้าบันทึก</p>${G.map(g=>`<h3 style="margin:16px 0 8px">${g}</h3><div class="cgrid">${L.filter(x=>x[0]===g).reverse().map(([,k,id,t])=>`<button class="tile" data-act="doc" data-k="${k}" data-id="${esc(id)}">${esc(t)}<small>เปิดเอกสาร</small></button>`).join('')}</div>`).join('')}</section>`}
+let MSEL=null; // inbox, docs and docList() are React now (src/ui/Docs.tsx)
 function docView(k,id){const P=S.profile,d=deal(id),c=d?CLIENTS[d.id]:null,B0=(S.plans||[])[0]||plan();
  const T=rows=>`<table>${rows.filter(Boolean).map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>`;
  const sw=x=>x&&Object.values(x).some(Boolean)?T([['จุดแข็ง',esc(x.s||'-')],['จุดอ่อน',esc(x.w||'-')],['โอกาส',esc(x.o||'-')],['อุปสรรค',esc(x.t||'-')]]):'';
