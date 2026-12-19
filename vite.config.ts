@@ -9,7 +9,10 @@ import { legacyGame } from './src/legacy/plugin.ts';
 // Builds dist/index.html as ONE self-contained file (JS + CSS inlined), which is what a
 // Claude Artifact needs. Fonts still come from Google Fonts like the legacy build.
 export default defineConfig({
-  plugins: [legacyGame(fileURLToPath(new URL('./src/legacy/game', import.meta.url)), fileURLToPath(new URL('./src/engine/index.ts', import.meta.url))), react(), tailwindcss(), viteSingleFile()],
+  plugins: [legacyGame(fileURLToPath(new URL('./src/legacy/game', import.meta.url)), {
+    ENGINE: fileURLToPath(new URL('./src/engine/index.ts', import.meta.url)),
+    BRIDGE: fileURLToPath(new URL('./src/store/bridge.ts', import.meta.url)),
+  }), react(), tailwindcss(), viteSingleFile()],
   build: { target: 'es2022', assetsInlineLimit: 100_000_000, cssCodeSplit: false },
   test: {
     include: ['tests/**/*.test.ts'],

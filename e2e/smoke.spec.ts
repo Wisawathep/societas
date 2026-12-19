@@ -33,3 +33,15 @@ test('reads a save through the artifact DB and continues it', async ({ page }) =
   expect(saved).toMatchObject({ name: 'SaveCo', v: 2 });
   expect(errors).toEqual([]);
 });
+
+test('React event log shows what happened after a month', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await page.getByRole('button', { name: /^เริ่มเกม/ }).click();
+  await page.locator('#sName').fill('LogCo');
+  for (let i = 0; i < 3; i++) await page.locator('#mbox button.pri').last().click();
+  await page.locator('#nav [data-go="log"]').evaluate((b: HTMLElement) => b.click());
+  await expect(page.locator('#log')).toContainText('ก่อตั้ง LogCo');
+  expect(errors).toEqual([]);
+});

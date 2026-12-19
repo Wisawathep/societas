@@ -1,0 +1,16 @@
+// Mounts React screens into the legacy layout. Each entry replaces one piece of legacy
+// innerHTML rendering; the element ids stay the same so legacy CSS still applies.
+import { createRoot } from 'react-dom/client';
+import type { ReactNode } from 'react';
+import { EventLog } from './EventLog';
+
+const SCREENS: [id: string, node: ReactNode][] = [
+  ['log', <EventLog />],
+];
+
+export function mountScreens() {
+  for (const [id, node] of SCREENS) {
+    const el = document.getElementById(id);
+    if (el) createRoot(el).render(node);
+  }
+}

@@ -64,11 +64,14 @@ export async function playBot(page: Page, url: string, months: number, seed = 1,
   await page.addInitScript((sd) => {
     let a = sd >>> 0;
     Math.random = () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    // libraries (React) draw from Math.random while loading; restart the stream when the game starts
+    (window as unknown as { __reseed: () => void }).__reseed = () => { a = sd >>> 0; };
     Date.now = () => 1_800_000_000_000;
   }, seed);
   await page.goto(url);
   const heads: string[] = [];
   const closed = () => Math.max(0, ...heads.map((h) => Number(/^ปิดเดือน (\d+)/.exec(h)?.[1] ?? 0)));
+  await page.evaluate(() => (window as unknown as { __reseed: () => void }).__reseed());
   await page.getByRole('button', { name: /^เริ่มเกม/ }).click();
   for (let step = 0; step < months * 3 && closed() < months; step++) {
     if (await answerModals(page, heads, log)) break;

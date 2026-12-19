@@ -7,8 +7,8 @@ import type { Plugin } from 'vite';
 const ID = 'virtual:legacy-game';
 const RID = '\0' + ID;
 
-/** `engine` = path of src/engine/index.ts; the legacy code sees it as ENGINE. */
-export function legacyGame(dir: string, engine: string): Plugin {
+/** `imports` maps a name the legacy code uses (ENGINE, BRIDGE) to a module path. */
+export function legacyGame(dir: string, imports: Record<string, string>): Plugin {
   return {
     name: 'legacy-game',
     resolveId: (id) => (id === ID ? RID : undefined),
@@ -16,7 +16,8 @@ export function legacyGame(dir: string, engine: string): Plugin {
       if (id !== RID) return;
       const files = readdirSync(dir).filter((f) => f.endsWith('.js')).sort();
       for (const f of files) this.addWatchFile(join(dir, f));
-      return `import * as ENGINE from ${JSON.stringify(engine)};\n{\n` + files.map((f) => `// ===== ${f} =====\n` + readFileSync(join(dir, f), 'utf8')).join('\n') + '\n}\n';
+      const head = Object.entries(imports).map(([k, p]) => `import * as ${k} from ${JSON.stringify(p)};`).join('\n');
+      return head + '\n{\n' + files.map((f) => `// ===== ${f} =====\n` + readFileSync(join(dir, f), 'utf8')).join('\n') + '\n}\n';
     },
   };
 }
