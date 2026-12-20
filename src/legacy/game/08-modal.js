@@ -1,6 +1,7 @@
 // ---------- modal ----------
 let MFOCUS=null;
-function modal(html){if(!$('modal').classList.contains('open'))MFOCUS=document.activeElement;$('mbox').innerHTML=`<button class="mx" data-act="mx" aria-label="ปิดหน้าต่างนี้" title="ปิด (Esc)">✕</button>`+html;$('modal').classList.add('open');const h=$('mbox').querySelector('h2');if(h){h.id='mboxh';$('modal').setAttribute('aria-labelledby','mboxh')}else $('modal').removeAttribute('aria-labelledby');$('mbox').querySelector('button:not(.mx),input,textarea')?.focus()}
+// view: a React pop-up (src/ui/modals.tsx) drawn instead of html
+function modal(html,view){if(!$('modal').classList.contains('open'))MFOCUS=document.activeElement;UI.modal(null);$('mbox').innerHTML=`<button class="mx" data-act="mx" aria-label="ปิดหน้าต่างนี้" title="ปิด (Esc)">✕</button>`+(view?'<div id="mboxR" style="display:contents"></div>':html);if(view)UI.modal($('mboxR'),view);$('modal').classList.add('open');const h=$('mbox').querySelector('h2');if(h){h.id='mboxh';$('modal').setAttribute('aria-labelledby','mboxh')}else $('modal').removeAttribute('aria-labelledby');$('mbox').querySelector('button:not(.mx),input,textarea')?.focus()}
 let CHAIN=false;
 function close(){$('modal').classList.remove('open');render();save();setTimeout(CHAIN?afterMonth:showQueue,50)}
 // v7.4: close button (top-right). Decisions are postponed, never skipped: they wait on the Dashboard and must be made before the month ends.
@@ -21,10 +22,10 @@ function pendOpen(k,id){if(k==='ev'){const e=S.evPend;if(!e)return;S.evPend=null
  if(k==='annual'){S.annualPend=false;return annualReview()}}
 function pendGuard(){const P=pendList();if(!P.length)return false;toast('มีเรื่องที่เลื่อนไว้ ต้องตัดสินใจก่อนจบเดือน');pendOpen(...P[0]);return true}
 function toast(t){uiToast(t);render()}
-function cardHTML(id){const c=CARDS[id];return `<h3>${esc(c.t)}</h3><div class="card"><h4>ทฤษฎี</h4><p>${esc(c.th)}</p></div><div class="card" style="border-color:var(--teal)"><h4 style="color:var(--teal)">Real-life Example</h4><p>${esc(c.ex)}</p>${c.src?`<p class="note"><a href="${esc(c.src)}" target="_blank" rel="noopener">แหล่งที่มา</a></p>`:''}</div><div class="card" style="border-color:var(--grn)"><h4 style="color:var(--grn)">เอาไปใช้พรุ่งนี้</h4><p>${esc(c.use)}</p></div>`}
+// cardHTML: src/ui/modals.tsx (LearningCard)
 function showQueue(){
  if($('modal').classList.contains('open')||!S.queue.length)return;
  if(cardCap())return;S.cardN.n++;const id=S.queue.shift();if(!S.cards.includes(id))S.cards.push(id);
- modal(`<p class="note">Learning Moment · ปลดล็อกการ์ดใหม่${S.queue.length?` · มีอีก ${S.queue.length} ใบ`:''}</p>${cardHTML(id)}<div class="acts"><button class="pri" data-act="close">เข้าใจแล้ว</button>${S.queue.length?`<button data-act="qlater">เก็บอีก ${S.queue.length} ใบไว้อ่านในคลังความรู้</button>`:''}</div>`);
+ modal('',{k:'unlock',id,more:S.queue.length});
 }
 
