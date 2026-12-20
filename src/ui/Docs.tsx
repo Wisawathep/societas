@@ -3,7 +3,7 @@
 import { legacyHelpers, useGame } from '../store/bridge';
 import { mLab } from '../engine/calendar';
 import type { GameState } from '../engine/state';
-import { Html } from './Html';
+import { PcTags } from './modals';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Doc = [group: string, kind: string, id: string, title: string];
@@ -51,7 +51,7 @@ export function Docs() {
 
 export const MTAG: Record<string, string> = { client: 'ลูกค้า', gov: 'ภาครัฐ', team: 'ทีม', acc: 'บัญชี', bank: 'ธนาคาร', mkt: 'ข่าวตลาด', inv: 'นักลงทุน', exec: 'ผู้บริหาร' };
 
-interface Mail { id: string; tag: string; subj: string; from: string; m: number; body: string; read?: boolean; need?: boolean; done?: boolean; res?: string; act?: { l: string; go?: string; a?: string; id?: string } }
+interface Mail { id: string; tag: string; subj: string; from: string; m: number; body: string; read?: boolean; need?: boolean; done?: boolean; res?: string; pe?: string; cy?: string; act?: { l: string; go?: string; a?: string; id?: string } }
 
 /** Inbox: list on the left, the selected mail on the right (legacy marks it read before drawing). */
 export function Inbox() {
@@ -79,7 +79,7 @@ export function Inbox() {
           <section className="pan">
             <h2><span className="ptitle">{sel.subj}</span></h2>
             <div className="mailhd"><span><b>จาก</b> {sel.from}</span><span><b>ถึง</b> CEO {s.profile.name}</span><span><b>ส่งเมื่อ</b> {mLab(sel.m)}</span></div>
-            <Html html={H.pcHTML(sel)} />
+            <PcTags pe={sel.pe} cy={sel.cy} />
             <div className="mbody">{sel.body.split('\n').map((l, i) => <span key={i}>{i ? <br /> : null}{l}</span>)}</div>
             {sel.res ? <div className="advice"><b>สิ่งที่คุณตัดสินใจ:</b> {sel.res}</div> : null}
             {sel.act && !(sel.need && sel.done) ? (

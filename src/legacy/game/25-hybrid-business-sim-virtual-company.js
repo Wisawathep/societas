@@ -14,7 +14,7 @@ function mail(from,tag,subj,body,o={}){S.mail=S.mail||[];const id='m'+(S.mailN=(
 const EVX={cr:['ลูกค้าที่กำลังทำโครงการ','client'],late:['ฝ่ายบัญชีของลูกค้า','client'],startupcash:['คุณแพร (สตาร์ทอัพ)','client'],poach:['ฝ่าย HR','team'],burnout:['หัวหน้าทีมพัฒนา','team'],investor:['นักลงทุน','inv'],pdpa:['ผู้แจ้งเหตุภายนอก','client'],broker:['สายโทรศัพท์ไม่ระบุชื่อ','gov'],
  outage:['ทีม DevOps','team'],ipask:['ลูกค้า','client'],undercut:['ฝ่ายขาย','team'],conflict:['หัวหน้าทีมพัฒนา','team'],promote:['ฝ่าย HR','team'],leavereq:['ฝ่าย HR','team'],weekend:['ลูกค้า','client'],pocask:['ลูกค้า','client'],leak:['ทีมงาน','team'],subcon:['บริษัทพาร์ทเนอร์','client'],resign:['ฝ่าย HR','team'],estimate:['COO','exec'],uatdelay:['ลูกค้า','client'],sunk:['COO','exec'],referral:['ลูกค้าเดิม','client'],acquire:['นักลงทุน','inv']};
 function evMail(e,h,b){const f=EVX[e.k]||['ทีมงาน','team'];const tg=EVTAG[e.k]||[];if(e.mid&&(S.mail||[]).some(m=>m.id===e.mid&&!m.done))S.evMail=e.mid;else{S.evMail=mail(f[0],f[1],h,b,{need:true,chk:'ev',pe:tg[0],cy:tg[1]});e.mid=S.evMail;S.mail[0].read=true}e.h=h;if(tg.length)learn1(['cynefin','pestel']);
- return `<p class="note">อีเมลเข้า · ต้องตัดสินใจ</p><div class="mailhd"><span><b>จาก</b> ${esc(f[0])}</span><span><b>ถึง</b> CEO</span><span><b>ส่งเมื่อ</b> ${esc(mLab(S.month))}</span></div>${pcHTML({pe:tg[0],cy:tg[1]})}`}
+ return {from:f[0],month:mLab(S.month),pe:tg[0],cy:tg[1]}} // mail header of the event pop-up (src/ui/modals.tsx EventMail)
 function evMailDone(out){const x=(S.mail||[]).find(m=>m.id===S.evMail);if(x){x.done=true;x.res=String(out||'')}S.evMail=null}
 
 // ----- sync: invoices, mail states, market -----

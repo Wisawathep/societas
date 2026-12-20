@@ -46,9 +46,8 @@ export interface LegacyHelpers {
   /** 6-month cash-flow forecast rows (legacy `forecast()`, ENGINE.forecast) and the current plan's GM target %. */
   forecast(): { m: string; rin: number; ein: number; out: number; end: number }[];
   planGm(): number;
-  /** Selected mail id on the inbox screen (legacy `MSEL`) and its PESTEL/Cynefin tags. */
+  /** Selected mail id on the inbox screen (legacy `MSEL`). */
   mailSel(): string | null;
-  pcHTML(mail: object): string;
   /** Achievement filter on the achievements screen (legacy `AFILT`). */
   achFilter(): string;
   /** Learning-screen scores from legacy scoring (3 goals, acumen, financial literacy, blind spots, quiz %). */

@@ -68,3 +68,53 @@ export function clashPrelude(engineExports: readonly string[]): string {
   }
   return out.join('\n');
 }
+
+/** Today's source of one top-level legacy function, by name, from a src/legacy/game file. */
+export function fnSource(file: string, name: string): string {
+  const src = readFileSync(new URL(`../../src/legacy/game/${file}`, import.meta.url), 'utf8');
+  const a = src.indexOf(`function ${name}(`);
+  if (a < 0) throw new Error(`${name} not in ${file}`);
+  let i = src.indexOf('{', a), depth = 0;
+  for (; i < src.length; i++) { if (src[i] === '{') depth++; else if (src[i] === '}' && --depth === 0) break; }
+  return src.slice(a, i + 1);
+}
+
+/**
+ * Lets today's legacy code draw React pop-ups (src/ui/modals.tsx) inside the oracle realm:
+ * react-dom gets the realm's window, the realm gets `window.__UI` (put `UI=window.__UI` in the
+ * eval prelude together with today's `modal` from 08-modal.js), and the bridge helpers the views
+ * read are wired to the realm. Call `sync()` after setS so views read the current state, and
+ * compare pop-ups with `mbox()`.
+ */
+export async function reactInRealm(L: BuildOracle) {
+  const W = L.ev<any>('window');
+  // Errors our React raises while rendering or committing (e.g. a pop-up whose DOM legacy code
+  // edited) go to reportError: collect them (set before react-dom loads; tests expect none)
+  const errors: string[] = [];
+  Object.assign(globalThis, { window: W, document: W.document, reportError: (e: unknown) => errors.push(String(e)) });
+  const UI = await import('../../src/ui/modals');
+  const B = await import('../../src/store/bridge');
+  W.__UI = UI;
+  B.provide({ mode: () => L.ev('mode()'), probeShown: (k: string) => L.ev<(k: string) => boolean>('(k)=>!!probeBtn(k)')(k) } as unknown as import('../../src/store/bridge').LegacyHelpers);
+  return {
+    /** Errors React raised in the realm so far (tests expect none). */
+    errors,
+    sync: () => B.useLegacy.setState({ s: L.getS() }),
+    /**
+     * #mbox markup with React's #mboxR wrapper unwrapped. Legacy templates had line breaks next
+     * to block parts (option buttons are display:block, advice/messages are divs), where
+     * whitespace renders as nothing: whitespace-only text next to a block element is dropped.
+     */
+    mbox: () => {
+      const d = W.document.createElement('div');
+      d.innerHTML = W.document.getElementById('mbox').innerHTML;
+      const r = d.querySelector('#mboxR'); if (r) r.replaceWith(...r.childNodes);
+      for (const e of d.querySelectorAll('[style]')) e.setAttribute('style', e.style.cssText); // React writes "a: b;"
+      const block = (n: any) => n?.nodeType === 1 && n.matches('.opt,div,p,h2,h3,table');
+      for (const t of [...d.childNodes] as any[]) {
+        if (t.nodeType === 3 && !t.textContent.trim() && (block(t.nextSibling) || block(t.previousSibling))) t.remove();
+      }
+      return d.innerHTML as string;
+    },
+  };
+}

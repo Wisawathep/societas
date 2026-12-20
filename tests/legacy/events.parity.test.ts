@@ -2,10 +2,11 @@
 // runEvent/evChoose/XEV; the same realm then runs today's src/legacy/game/13-events.js with
 // ENGINE.xevTable/baseEvent (src/engine/events.ts + src/content/events.json). For every event
 // and every choice on random companies, the whole game state, the event modal and the result
-// modal must match.
+// modal must match. The pop-ups are React views now (src/ui/modals.tsx event/evResult): compared
+// with reactInRealm().mbox().
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { buildOracle, clashPrelude, type BuildOracle } from './oracle-build';
+import { buildOracle, clashPrelude, fnSource, reactInRealm, type BuildOracle } from './oracle-build';
 import { EVENTS, baseEvent, baseText, xevTable } from '../../src/engine/events';
 import { drawEvent } from '../../src/engine/month';
 import * as ENGINE from '../../src/engine';
@@ -55,23 +56,33 @@ function company(r: Rng, base: any) {
   return s;
 }
 
+// event pop-ups are React views since the pop-up port: today's modal() and evMail() draw them
+const POPUP_SRC = [fnSource('08-modal.js', 'modal'), fnSource('25-hybrid-business-sim-virtual-company.js', 'evMail'), fnSource('27-business-knowledge-compendium-applied-to.js', 'probeDo')].join('\n');
+type Side = { runEvent(): void; evChoose(k: string, v: string): void; probeDo(k: string): void; XEV: any };
+let realm: Awaited<ReturnType<typeof reactInRealm>>;
+
 async function setup() {
   const L = await buildOracle('v10');
+  realm ??= await reactInRealm(L);
   // AI client generation is async in the game; record calls instead so both sides stay in step
   L.ev("genClient=(a,k)=>{S.gc=(S.gc||[]).concat([[a,k??null]])}");
   // legacy names that collide with engine exports are renamed in the bundle, so eval sees the
   // engine's version (outflow(s)); give the new code the legacy zero-argument form
   (L.ev('window') as any).__E = ENGINE;
-  const NEW = L.ev<{ runEvent(): void; evChoose(k: string, v: string): void; XEV: any }>(`(()=>{const ENGINE=window.__E;const XENV=${XENV};const XEV=ENGINE.xevTable(()=>S,XENV);${clashPrelude(Object.keys(ENGINE))}\n\n${FILE13}\n;return {runEvent,evChoose,XEV}})()`);
-  const OLD = L.ev<{ runEvent(): void; evChoose(k: string, v: string): void; XEV: any }>('({runEvent,evChoose,XEV})');
+  const NEW = L.ev<Side>(`(()=>{const ENGINE=window.__E,UI=window.__UI;const XENV=${XENV};${POPUP_SRC}\nconst XEV=ENGINE.xevTable(()=>S,XENV);${clashPrelude(Object.keys(ENGINE))}\n\n${FILE13}\n;return {runEvent,evChoose,probeDo,XEV}})()`);
+  const OLD = L.ev<Side>('({runEvent,evChoose,probeDo,XEV})');
   return { L, NEW, OLD };
 }
 
-const snap = (L: BuildOracle) => JSON.parse(JSON.stringify({ S: L.getS(), modal: L.ev("document.getElementById('mbox').innerHTML") }));
+const snap = (L: BuildOracle) => {
+  expect(realm.errors).toEqual([]);
+  return JSON.parse(JSON.stringify({ S: L.getS(), modal: realm.mbox() }));
+};
 
 function play(L: BuildOracle, side: { runEvent(): void; evChoose(k: string, v: string): void }, s: any, ev: any, v: string, seed: number) {
   L.setS(JSON.parse(JSON.stringify(s)));
   L.getS().event = JSON.parse(JSON.stringify(ev));
+  realm.sync();
   L.ev("document.getElementById('mbox').innerHTML='';document.getElementById('modal').classList.remove('open')");
   L.seed(seed);
   side.runEvent();
@@ -132,6 +143,44 @@ describe('events match the build before the port (legacy/index.v10.html)', () =>
         }
       }
     }
+  }, 120_000);
+
+  it('the Cynefin probe on Complex events, then each choice', async () => {
+    const { L, NEW, OLD } = await setup();
+    const base = L.getS();
+    const r = mulberry32(21);
+    const complex = Object.keys(L.ev<Record<string, string[]>>('EVTAG')).filter((k) => L.ev<(k: string) => boolean>('isCx')(k) && (EVENTS.xev[k] || EVENTS.base[k]));
+    expect(complex.length).toBeGreaterThan(4);
+    const probe = (side: Side, s: any, ev: any, v: string, seed: number) => {
+      L.setS(JSON.parse(JSON.stringify(s)));
+      L.getS().event = JSON.parse(JSON.stringify(ev)); L.getS().ap = 5; L.getS().profile.mode = 'guided';
+      realm.sync();
+      L.ev("document.getElementById('mbox').innerHTML='';document.getElementById('modal').classList.remove('open')");
+      L.seed(seed);
+      side.runEvent(); side.probeDo(ev.k);
+      const shown = snap(L);
+      side.evChoose(ev.k, v);
+      return { shown, after: snap(L) };
+    };
+    let n = 0;
+    for (const k of complex) {
+      for (let i = 0; i < 40 && n < 200; i++) {
+        const s = company(r, base);
+        L.setS(JSON.parse(JSON.stringify(s)));
+        if (EVENTS.xev[k] && !OLD.XEV[k].c()) continue;
+        L.setS(JSON.parse(JSON.stringify(s))); L.seed(i);
+        const ev: any = { k }; if (EVENTS.xev[k] && OLD.XEV[k].t) ev.t = OLD.XEV[k].t();
+        const s1 = JSON.parse(JSON.stringify(L.getS()));
+        for (const [v] of (EVENTS.xev[k] ?? EVENTS.base[k])!.o) {
+          const a = probe(OLD, s1, ev, v, 300 + i), b = probe(NEW, s1, ev, v, 300 + i);
+          expect(a.shown.modal, `${k} probe shown`).toContain('ผลการทดลองเล็กๆ');
+          expect(b, `${k}/${v} probe`).toEqual(a);
+          n++;
+        }
+        break;
+      }
+    }
+    expect(n).toBeGreaterThan(10);
   }, 120_000);
 
   it('the monthly draw picks the same event with either table', async () => {
