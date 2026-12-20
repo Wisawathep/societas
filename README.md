@@ -55,8 +55,39 @@ with one client can spill over to others in the same group.
 - **Khun Arunee, your mentor**, a former software-house CEO (fictional), is always one tap away in the chat
   button at the bottom right.
 - **Risk tags** on every choice tell you whether it is low, medium or high risk before you commit.
-- **Side Story** lets you play other roles on the team: BA, SA, Developer, DevOps, QA, UX/UI, AM and PM.
-  Nothing that happens in a Side Story affects your main CEO game.
+- **Side Story** lets you play the other roles on the team (see below).
+
+## Side Story: play the rest of the team
+
+Running a software house means understanding the people who do the work. **Side Story**, opened from the title
+screen, puts you in the shoes of 8 other roles: Business Analyst, System Analyst, Developer, DevOps Engineer,
+QA Engineer, UX/UI Designer, Account Manager and Project Manager. Each role has its own colour and its own
+short stories built on the real standards and techniques of that job.
+
+<p align="center"><img src="docs/side-story/roles.png" alt="Side Story role select: eight role cards, each in its own colour" width="100%"></p>
+
+**Short chapters.** Each chapter starts with a brief and a few hours of investigation time. Spend it on
+interviews, observation or reading documents to uncover facts, then work through the scenes. What you found out
+changes which options you see and how they turn out, and every choice moves the chapter's meters (for the BA:
+requirement clarity, the client's trust, and scope that fits the budget).
+
+<p align="center"><img src="docs/side-story/chapter-scene.png" alt="A BA chapter scene: the clinic owner asks for a big booking app, with options, meters and the notes you have found" width="100%"></p>
+
+**Graded on how you think, not on luck.** At the end you get a grade from S to C, a process score for how well you
+worked (for the BA: gathering information before concluding, handling stakeholders, controlling scope, writing
+testable requirements), an outcome score, a list of the facts you never dug up, and knowledge cards for that role.
+
+<p align="center"><img src="docs/side-story/chapter-result.png" alt="Chapter result: grade C with process and outcome scores" width="100%"></p>
+
+**Projects.** The BA also has a longer project played week by week, like a small version of the CEO game.
+As the BA on a 10-week clinic booking system you spend working days on observation, workshops and prototypes,
+interview each stakeholder, write stories and acceptance criteria in the backlog, answer email, and keep the
+developers from running out of ready work.
+
+<p align="center"><img src="docs/side-story/ba-project.png" alt="BA project, week 1 of 10: project status, BA activities and tabs for stakeholders, backlog and email" width="100%"></p>
+
+Side Story has its own save. Nothing you do there touches your company, your cash or your team in the CEO game,
+and the roles don't affect each other either.
 
 ## One month in the game
 
