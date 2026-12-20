@@ -95,7 +95,7 @@ function bscHTML(Y){const y=Y.y,H=S.hist.filter(h=>yr(h.m)===y),rv=H.reduce((a,h
  return `<h3>Balanced Scorecard ปีที่ ${y}</h3><table><tr><td>มุมมอง</td><td>ผลลัพธ์</td></tr>${r('การเงิน',`กำไร ${B(Y.pf)} · GM ${rv?pct(rv-dc,rv)+'%':'-'} · เงินสด ${B(Y.cash)}`)}${r('ลูกค้า',`หนังสือรับรองผลงาน ${portN()} ฉบับ · ลูกค้าแนะนำต่อ ${sigSum('ref',12)} ครั้ง · ลูกค้า MA ${ma} ราย · งานต่อยอดจากลูกค้าเดิม ${rep} งาน`)}${r('กระบวนการภายใน',`ส่งมอบ ${D.length} โครงการ ตรงเวลา ${ont} · คุณภาพเฉลี่ย ${q}`)}${r('การเรียนรู้และเติบโต',`ทักษะเฉลี่ย ${ak}/5 · ขวัญ ${Math.round(avgM())} · การ์ดความรู้ ${S.cards.length}`)}</table><p class="note">Kaplan & Norton: ตัวเลขการเงินบอกผลของอดีต อีก 3 มุมบอกว่าปีหน้าจะไปได้ดีแค่ไหน</p>`}
 
 // ----- VRIO -----
-function vrioHTML(){const sr=S.team.filter(p=>isDev(p.r)&&p.k>=4),ten=S.team.length?S.team.reduce((a,p)=>a+S.month-(p.h||0),0)/S.team.length:0,maN=(S.ma||[]).filter(m=>m.fee>0).length,lib=Object.values(S.lib||{}).reduce((a,x)=>a+x,0),
+function vrioHTML(){const sr=S.team.filter(p=>isDev(p.r)&&p.k>=4),ten=S.team.length?S.team.reduce((a,p)=>a+S.month-Math.max(1,p.h||0),0)/S.team.length:0,maN=(S.ma||[]).filter(m=>m.fee>0).length,lib=Object.values(S.lib||{}).reduce((a,x)=>a+x,0),
  fs=S.profile.focus,dom=S.deals.filter(d=>d.doneM&&CLIENTS[d.id]&&seg(CLIENTS[d.id])===fs).length,g=refMax();
  const R=[['ผลงานกับภาครัฐ',g>0,g>=3000000,g>=5000000,has('Project Manager (PM)')||has('System Analyst (SA)')],
   ['ทีมซีเนียร์',sr.length>=1,sr.length>=3,ten>=18,avgM()>=60],

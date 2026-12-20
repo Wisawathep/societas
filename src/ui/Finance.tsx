@@ -3,7 +3,7 @@
 import { legacyHelpers, useGame } from '../store/bridge';
 import { cit } from '../engine/tax';
 import { mLab } from '../engine/calendar';
-import type { Receivable } from '../engine/finance';
+import { smeFor, type Receivable } from '../engine/finance';
 import { Html } from './Html';
 import { baht } from './format';
 
@@ -35,6 +35,8 @@ export function Finance() {
   const hist = s.hist as Hist[], F = s.fin, recv = s.recv as Receivable[];
   const color = H.color(s.profile.color as string);
   const profit = F.rev - F.cost;
+  const lastYear = (s.years as { rev: number }[] | undefined)?.slice(-1)[0];
+  const sme = smeFor(s, lastYear ? lastYear.rev : F.rev);
   const projs = (s.deals as any[]).filter((d) => d.proj);
   const gmTarget = H.planGm();
   return (
@@ -48,7 +50,7 @@ export function Finance() {
             <tr><td>รายได้ตามงานที่ทำเสร็จ</td><td>{baht(F.rev)}</td></tr>
             <tr><td>ค่าใช้จ่าย</td><td>{baht(-F.cost)}</td></tr>
             <tr><td><b>กำไร (ขาดทุน) ก่อนภาษี</b></td><td><b className={profit < 0 ? 'bad' : 'ok'}>{baht(profit)}</b></td></tr>
-            <tr><td>ภาษีนิติบุคคลประมาณการ (SME)</td><td>{baht(-cit(profit))}</td></tr>
+            <tr><td>ภาษีนิติบุคคลประมาณการ ({sme ? 'SME' : 'ไม่เข้าเงื่อนไข SME อัตรา 20%'})</td><td>{baht(-cit(profit, sme))}</td></tr>
             <tr><td>ภาษีหัก ณ ที่จ่ายที่ลูกค้าหักไว้ (ใช้เครดิตได้)</td><td>{baht((s.whtCredit as number) || 0)}</td></tr>
           </tbody></table></div>
           <div><h3>ฐานะการเงินตอนนี้</h3><table><tbody>

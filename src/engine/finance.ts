@@ -8,7 +8,7 @@
 // port steps; they plug into `closeFinance` through hooks.
 import { CFG } from './config';
 import { cal, yr } from './calendar';
-import { cit, ssoCap } from './tax';
+import { cit, smeEligible, ssoCap } from './tax';
 import type { Employee, GameState } from './state';
 import officeJson from '../content/legacy/OFFICE.json';
 import fundJson from '../content/legacy/FUND.json';
@@ -65,6 +65,15 @@ export const burn = (s: GameState): number =>
 /** Burn plus the family-loan instalment. */
 export const outflow = (s: GameState): number => burn(s) + (s.loan > 0 ? LOAN_PAY : 0);
 /** OD interest per month; a finance-background CEO pays half. */
+/** Paid-up capital: the founder's money at setup (a family loan is debt, not capital) plus later raises. */
+export const paidUpCapital = (s: GameState): number => {
+  const F = FUND[profileStr(s, 'fund') ?? ''];
+  return (F ? F.cash - (F.loan ?? 0) : 0) + num(s.capIn);
+};
+
+/** Whether SME tax rates apply for a year with this revenue (review logic.md M5). */
+export const smeFor = (s: GameState, revenue: number): boolean => smeEligible(paidUpCapital(s), revenue);
+
 export const odRate = (s: GameState): number => CFG.OD_RATE * (profileStr(s, 'ceo') === 'fin' ? 0.5 : 1);
 
 // ---------- receivables (state.recv) ----------
@@ -228,8 +237,15 @@ export function recordMonth(s: GameState, c: MonthClose) {
 }
 
 /** Payroll could not be met: the company stops. */
-export function bankruptcyCheck(s: GameState): boolean {
+export function bankruptcyCheck(s: GameState, c?: MonthClose): boolean {
   if (s.cash >= 0) return false;
+  // The fixed deposit pledged for the OD is still the company's money (review logic.md M7).
+  const fd = num(s.odCollat);
+  if (fd > 0) {
+    s.odCollat = 0; s.bonds = Math.max(0, s.bonds - fd); s.cash += fd;
+    c?.lines.push([`ถอนเงินฝากประจำที่ค้ำ OD ไว้ ${baht(fd)} มาจ่ายเงินเดือน`, 0]);
+    if (s.cash >= 0) return false;
+  }
   s.over = true; s.broke = true;
   return true;
 }
@@ -245,14 +261,16 @@ export function taxYear(s: GameState, c: MonthClose, gameDone: boolean) {
   const pf = H.reduce((a, h) => a + h.rev - h.cost, 0);
   const credit = num(s.whtCredit) - num(s.whtUsed);
   if (cm === 6) {
-    const a = Math.max(0, Math.round(cit(pf * 2) / 2 - credit));
+    const rev = H.reduce((a, h) => a + h.rev, 0);
+    const a = Math.max(0, Math.round(cit(pf * 2, smeFor(s, rev * 2)) / 2 - credit));
     s.pnd51 = { a, m: s.month + 2 };
     c.lines.push([`ครึ่งปีแรกกำไร ${baht(pf)} ยื่น ภ.ง.ด.51 ประมาณการภาษี ${baht(a)} ในเดือนสิงหาคม`, 0]);
     c.learn.push('pnd50');
   }
   if (cm === 12) {
     s.whtUsed = num(s.whtCredit);
-    const tax = Math.round(cit(pf)), due = tax - credit - num(s.p51Paid);
+    const rev = H.reduce((a, h) => a + h.rev, 0);
+    const tax = Math.round(cit(pf, smeFor(s, rev))), due = tax - credit - num(s.p51Paid);
     s.p51Paid = 0;
     if (due > 0) s.citDue = { a: due, m: s.month + 5 };
     else if (due < 0) s.citRef = { a: -due, m: s.month + 8 };
@@ -306,7 +324,7 @@ export function closeFinance(s: GameState, gameLength: number, hooks: CloseHooks
   hooks.beforeRecord?.(s, c);
   recordMonth(s, c);
   hooks.afterRecord?.(s, c);
-  bankruptcyCheck(s);
+  bankruptcyCheck(s, c);
   const done = gameLength > 0 && s.month >= gameLength;
   taxYear(s, c, done);
   closeVat(s, c);

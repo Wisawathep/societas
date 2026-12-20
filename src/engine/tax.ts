@@ -6,12 +6,17 @@ import { yr } from './calendar';
 /** Bid bond is required only for e-Bidding above 5M THB (legacy `bidBond`). */
 export const bidBond = (budget: number): number => (budget > CFG.BID_BOND_MIN ? budget * CFG.BID_BOND : 0);
 
+/** SME rates apply only with paid-up capital ≤5M and annual revenue ≤30M (Royal Decree 530). */
+export const smeEligible = (paidUp: number, revenue: number): boolean => paidUp <= 5_000_000 && revenue <= 30_000_000;
+
 /**
- * SME corporate income tax estimate (legacy `cit`): 0% up to 300k, 15% to 3M, 20% above.
- * Note: like the legacy build this ignores the SME eligibility test (paid-up ≤5M, revenue ≤30M).
+ * Corporate income tax estimate (legacy `cit`). SME: 0% up to 300k, 15% to 3M, 20% above.
+ * A company that fails the SME test pays 20% from the first baht (review logic.md M5; the
+ * legacy build always used SME rates).
  */
-export const cit = (profit: number): number => {
+export const cit = (profit: number, sme = true): number => {
   if (profit <= 0) return 0;
+  if (!sme) return profit * 0.2;
   const band = Math.min(profit, 3_000_000);
   return band > 300_000 ? (band - 300_000) * 0.15 + Math.max(0, profit - 3_000_000) * 0.2 : 0;
 };

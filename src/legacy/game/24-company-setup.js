@@ -62,7 +62,7 @@ function hire(id,o){
 }
 function interview(id){const c=S.market.find(x=>x.id===id);if(!c||!spend(1))return;c.known=true;log(`สัมภาษณ์ ${c.n}: ทักษะจริง ${c.k}/5 (เรซูเม่บอก ${c.claim}/5) นิสัย: ${c.tr}`);learn('hiring');render();save();showQueue()}
 function fire(id){
- const p=S.team.find(x=>x.id===id);if(!p)return;const ten=S.month-(p.h||0),sev=sevM(ten),tot=p.s*(sev+1);
+ const p=S.team.find(x=>x.id===id);if(!p)return;const ten=S.month-Math.max(1,p.h||0),sev=sevM(ten),tot=p.s*(sev+1);
  modal(`<h2><span class="ptitle">เลิกจ้าง ${esc(p.n)}?</span></h2><p>อายุงาน ${ten} เดือน · ค่าชดเชยตามกฎหมาย ${sev?Math.round(sev*30)+' วัน':'ยังอยู่ในช่วงทดลองงาน ไม่ครบ 120 วัน ไม่ต้องจ่าย'} · ค่าจ้างแทนการบอกกล่าวล่วงหน้า 1 งวด</p><p class="big">${B(tot)}</p><p class="note">ทีมที่เหลือจะเสียขวัญกำลังใจ</p><div class="acts"><button class="pri" id="fGo">ยืนยันเลิกจ้าง</button><button data-act="close">ยกเลิก</button></div>`);
  $('fGo').onclick=()=>{if(ten<4)learn('probation');S.cash-=tot;S.fin.cost+=tot;S.team=S.team.filter(x=>x!==p);S.team.forEach(x=>x.m=clamp(x.m-6,0,100));if(rnd()<.6)revAdd('fire');else repAdj(-2,'talent','ข่าวเลิกจ้าง '+p.n);log(`เลิกจ้าง ${p.n} จ่ายค่าชดเชยและค่าจ้างแทนการบอกกล่าวรวม ${B(tot)}`);learn('severance');close()};
 }
