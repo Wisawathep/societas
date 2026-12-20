@@ -22,9 +22,9 @@ async function ask(q){
  if(sample){
   const facts=Object.entries(c.facts).map(([k,f])=>`${k}: ${f.v}`).join('\n');
   const prompt=`คุณเล่นเป็นลูกค้าในเกมจำลองธุรกิจ Software House ภาษาไทย\nบทบาท: ${c.persona}\nข้อมูลลับที่คุณรู้ (key: ข้อความ):\n${facts}\n\nกติกา:\n- ตอบเป็นภาษาไทยแบบคนจริง 1-3 ประโยค อยู่ในบทบาท\n- เปิดเผยข้อมูลลับข้อไหนก็ต่อเมื่อคำถามล่าสุดถามถึงเรื่องนั้นอย่างสมเหตุสมผล ห้ามเล่าเองโดยไม่มีใครถาม\n- ถ้าผู้เล่นรับปากราคาหรือเวลาเร็วเกินไป ให้ตอบรับอย่างพอใจ แต่ไม่ต้องเปิดข้อมูลลับ\n- จัดประเภทคำถามล่าสุดตาม SPIN: S, P, I, N หรือ X (ไม่ใช่คำถาม/คำถามชี้นำ/เสนอขาย)\n\nบทสนทนา:\n${M.turns.filter(t=>t.r!=='sys').map(t=>(t.r==='me'?'ผู้เล่น: ':'ลูกค้า: ')+t.t).join('\n')}\n\nตอบเป็น JSON เท่านั้น: {"reply":"...","revealed":["key"],"qtype":"S|P|I|N|X"}`;
-  try{res=await sample.json(prompt,{cache:false,modelTier:'quick'})}catch(e){res=null;if(e&&e.code==='not_granted')sample=null}
+  const a=await AI.askJson(sample,prompt);if(!a.ok&&a.revoked)sample=null;res=a.ok?AI.parseClientReply(a.data,Object.keys(c.facts)):null; // checked in src/ai
  }
- if(!res||typeof res.reply!=='string'){
+ if(!res){
   const hit=Object.entries(c.facts).find(([k,f])=>f.q===q);
   res=hit?{reply:hit[1].v,revealed:[hit[0]],qtype:hit[1].s}:{reply:'อืม... ไม่แน่ใจว่าเข้าใจคำถามครับ',revealed:[],qtype:'X'};
  }

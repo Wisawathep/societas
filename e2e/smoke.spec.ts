@@ -264,3 +264,24 @@ test('React sidebar CEO bar and mail popover', async ({ page }) => {
   await expect(page.locator('#mailPop')).toBeHidden();
   expect(errors).toEqual([]);
 });
+
+test('AI executive answer goes through the typed sample check', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript(() => {
+    const sample = { json: async () => ({ answer: 'เงินพอจ้างได้อีก 1 คน', numbers: ['เงินสด 1,500,000', 42], options: [{ name: 'จ้างเลย', risk: 'แปลก', why: 'งานเข้า' }] }) };
+    (window as any).claude = { use: async (c: string) => (c === 'sample' ? sample : null) };
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: /^เริ่มเกม/ }).click();
+  await page.locator('#sName').fill('AiCo');
+  for (let i = 0; i < 3; i++) await page.locator('#mbox button.pri').last().click();
+  await page.locator('#nav [data-go="meeting"]').evaluate((b: HTMLElement) => b.click());
+  await expect(page.locator('#exq')).toBeEnabled();
+  await page.locator('#exq').fill('จ้าง Senior เพิ่มได้ไหม');
+  await page.locator('#exf').evaluate((f: HTMLFormElement) => f.requestSubmit());
+  await expect(page.locator('#exa .advice')).toContainText('เงินพอจ้างได้อีก 1 คน');
+  await expect(page.locator('#exa')).toContainText('ตัวเลขที่ใช้: เงินสด 1,500,000 · 42');
+  await expect(page.locator('#exa .risk.md')).toHaveText('ความเสี่ยงกลาง'); // unknown risk label falls back to กลาง
+  expect(errors).toEqual([]);
+});
