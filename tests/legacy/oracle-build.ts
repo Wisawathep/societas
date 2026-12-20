@@ -72,8 +72,9 @@ export function clashPrelude(engineExports: readonly string[]): string {
 /** Today's source of one top-level legacy function, by name, from a src/legacy/game file. */
 export function fnSource(file: string, name: string): string {
   const src = readFileSync(new URL(`../../src/legacy/game/${file}`, import.meta.url), 'utf8');
-  const a = src.indexOf(`function ${name}(`);
+  let a = src.indexOf(`function ${name}(`);
   if (a < 0) throw new Error(`${name} not in ${file}`);
+  if (src.slice(a - 6, a) === 'async ') a -= 6;
   let i = src.indexOf('{', a), depth = 0;
   for (; i < src.length; i++) { if (src[i] === '{') depth++; else if (src[i] === '}' && --depth === 0) break; }
   return src.slice(a, i + 1);
@@ -110,6 +111,11 @@ export async function reactInRealm(L: BuildOracle) {
       d.innerHTML = W.document.getElementById('mbox').innerHTML;
       const r = d.querySelector('#mboxR'); if (r) r.replaceWith(...r.childNodes);
       for (const e of d.querySelectorAll('[style]')) e.setAttribute('style', e.style.cssText); // React writes "a: b;"
+      for (const e of d.querySelectorAll('*')) { // attribute order differs (React writes type first)
+        const at = [...e.attributes].map((x: any) => [x.name, x.value]).sort();
+        for (const [n] of at) e.removeAttribute(n);
+        for (const [n, v] of at) e.setAttribute(n, v);
+      }
       const block = (n: any) => n?.nodeType === 1 && n.matches('.opt,div,p,h2,h3,table');
       for (const t of [...d.childNodes] as any[]) {
         if (t.nodeType === 3 && !t.textContent.trim() && (block(t.nextSibling) || block(t.previousSibling))) t.remove();

@@ -33,7 +33,7 @@ describe('MA and OD pop-ups match the v10 build', async () => {
     s.deals = [{ id: 'clinic', stage: 'won', price: 300000 + Math.floor(r() * 9) * 100000, maOffer: true, proj: { q: Math.floor(r() * 100), done: 10, effort: 10 } }];
     s.rep = s.rep || {}; s.bonds = 0; s.seed = i;
     return s;
-  });
+  }, 60_000); // hundreds of legacy calls: too slow for the 5 s default under load
 
   it('offer pop-ups', () => {
     for (const s of states) {
@@ -41,7 +41,7 @@ describe('MA and OD pop-ups match the v10 build', async () => {
         expect(run(NEW, s, 1, f)).toEqual(run(OLD, s, 1, f));
       }
     }
-  });
+  }, 60_000); // hundreds of legacy calls: too slow for the 5 s default under load
 
   it('every answer and its result pop-up', () => {
     let n = 0;
@@ -53,5 +53,5 @@ describe('MA and OD pop-ups match the v10 build', async () => {
       }
     }
     expect(n).toBeGreaterThan(50); // result pop-ups were really drawn
-  });
+  }, 60_000); // hundreds of legacy calls: too slow for the 5 s default under load
 });
