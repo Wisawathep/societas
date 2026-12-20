@@ -105,7 +105,7 @@ const flight=p=>ENGINE.flightRisk(S,p);
 const perf=p=>ENGINE.performance(p);
 // renderHR() is React now (src/ui/Hr.tsx)
 function oneone(id){const p=S.team.find(x=>x.id===id);if(!p)return;if(!(p.oo===S.month&&p.ooOpen===S.month)){if(p.oo===S.month||!spend(1))return;p.oo=S.month;p.ooOpen=S.month;p.m=clamp(p.m+3,0,100);learn('oneonone');learn1(['sbi','drive','psysafe']);comp('people',75)}
- const ms=mktSal(p),C=[];if(p.m<50)C.push('ช่วงนี้เหนื่อย และไม่แน่ใจว่าบริษัทจะไปทางไหน');if(p.s<ms*.9)C.push(`เพื่อนในตลาดตำแหน่งเดียวกันได้ราว ${B(ms)} มากกว่าตัวเอง`);if(!p.as)C.push('ไม่ค่อยมีงานที่ท้าทาย รู้สึกไม่ได้ใช้ฝีมือ');if(S.deals.some(d=>d.id===p.as&&d.proj&&d.proj.ot))C.push('ทำ OT ติดกันจนไม่มีเวลาส่วนตัว');if(p.k<4)C.push('อยากได้คอร์สหรือคนสอนเพื่อเก่งขึ้น');if(p.tr==='ย้ายงานบ่อย')C.push('ยอมรับว่ามีบริษัทอื่นทักมาบ่อย');if(!C.length)C.push('พอใจกับทีมและงานตอนนี้ อยากรู้ว่าตัวเองจะโตไปทางไหน');
+ const C=ENGINE.concerns(S,p,B);
  const f=flight(p);log(`คุย 1:1 กับ ${p.n}: ${C[0]}`);
  modal(`<p class="note">One-on-One · ${esc(mLab(S.month))}</p><h2><span class="ptitle">คุยกับ ${esc(p.n)}</span></h2>${C.map(c=>`<div class="msg them" style="max-width:100%">"${esc(c)}"</div>`).join('')}<p>ความเสี่ยงลาออก: <b class="${f>=3?'bad':f>=2?'warn':'ok'}">${LV[f>=3?3:f>=2?2:1]}</b> · ขวัญกำลังใจ +3 จากการได้คุย</p><p class="note">ผู้จัดการตัวจริงรู้เรื่องพวกนี้จากการถามและฟัง ไม่ใช่จากตัวเลขในระบบ</p>${adv('oneonone')}${ooOpts(p,C)}`)}
 

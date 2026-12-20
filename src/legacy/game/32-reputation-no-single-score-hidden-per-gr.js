@@ -38,14 +38,7 @@ function abandon(d,why){const c=CLIENTS[d.id];d.stage='lost';d.aband=true;S.recv
  if(d.pbond&&!d.pbRet){d.pbRet=1;S.bonds-=d.pbond;xcost('หลักประกันสัญญาถูกริบ',d.pbond,1)}
  S.port.push({id:d.id,n:c.name,who:c.who,seg:'govs',v:Math.round(d.price||0),m:S.month,q:0,ok:false,late:true,sat:'bad',trust:false,wom:0,ab:1});blkSet(why);log(`${projName(d.id)}: ${why} ถูกริบหลักประกันสัญญา และถูกแจ้งเป็นผู้ทิ้งงาน`)}
 EVX.govterm=['คณะกรรมการตรวจรับ (หน่วยงานรัฐ)','gov'];
-const gtDue=()=>actP().find(d=>CLIENTS[d.id]&&CLIENTS[d.id].type.startsWith('gov')&&(d.fineT||0)>=d.price*.1&&!d.gtEv);
-XEV.govterm={card:['blacklist','extension'],q:['risk',{plan:2,ext:1,quit:0}],c:()=>!!gtDue(),t:()=>{const d=gtDue();d.gtEv=1;return d.id},
- h:e=>`${projName(e.t)}: ค่าปรับเกิน 10% ของมูลค่าสัญญา`,
- b:e=>{const d=deal(e.t);return `ค่าปรับสะสม ${B(d.fineT||0)} จากมูลค่าสัญญา ${B(d.price)} งานเสร็จราว ${Math.round(d.proj.done/d.proj.effort*100)}% ตามระเบียบ เมื่อค่าปรับเกิน 10% หน่วยงานต้องพิจารณาบอกเลิกสัญญา คณะกรรมการขอให้บริษัทชี้แจงภายใน 15 วัน`},
- o:[['plan','ส่งแผนเร่งงาน ยอมรับค่าปรับ และขอทำต่อจนจบ','กลาง','หน่วยงานมักให้ทำต่อถ้าแผนน่าเชื่อ แต่ทีมต้องทำ OT และค่าปรับยังเดิน'],['ext','ขอขยายเวลา อ้างว่าเหตุล่าช้าไม่ใช่ความผิดของบริษัท','สูง','ได้ผลถ้ามีหลักฐานจริง เช่น Change Request หรือเกณฑ์ตรวจรับที่ตกลงกันไว้'],['quit','หยุดทำ ทิ้งงานนี้','สูง','ถูกริบหลักประกันสัญญา และถูกแจ้งเป็นผู้ทิ้งงาน ห้ามรับงานรัฐหลายปี']],
- fx:{plan:e=>{const d=deal(e.t);d.proj.ot=true;S.team.filter(p=>p.as===e.t).forEach(p=>p.m=clamp(p.m-5,0,100));if(rnd()<.8){repAdj(-2,'govs','ส่งงานรัฐล่าช้าจนค่าปรับเกิน 10%');return 'คณะกรรมการรับแผน ให้ทำต่อ ค่าปรับยังเดินทุกวันจนส่งงาน ทีมเริ่มทำ OT'}abandon(d,'หน่วยงานไม่เชื่อแผนเร่งงานและบอกเลิกสัญญา');return 'หน่วยงานไม่เชื่อแผนเร่งงาน บอกเลิกสัญญา ริบหลักประกัน และแจ้งชื่อเป็นผู้ทิ้งงาน'},
-  ext:e=>{const d=deal(e.t);if(((d.crs||[]).length||(d.ko&&d.ko.acc))&&rnd()<.65){d.due=(d.due||S.month)+2;return 'ได้ขยายเวลา 2 เดือน เพราะมีหลักฐานว่างานเพิ่มหรือการตรวจรับล่าช้ามาจากฝั่งหน่วยงาน (ระเบียบให้งดหรือลดค่าปรับได้เมื่อเหตุเกิดจากหน่วยงานของรัฐ)'}repAdj(-3,'govs','ขอขยายเวลางานรัฐโดยไม่มีหลักฐาน');return 'ไม่มีหลักฐานพอ คำขอถูกปฏิเสธ ค่าปรับยังเดิน และคณะกรรมการเริ่มไม่เชื่อใจ'},
-  quit:e=>{abandon(deal(e.t),'ไม่ปฏิบัติตามสัญญา (ทิ้งงาน)');return 'บริษัทหยุดทำงาน หน่วยงานบอกเลิกสัญญา ริบหลักประกันสัญญา และแจ้งชื่อเป็นผู้ทิ้งงาน งานรัฐทุกงานปิดลงจนกว่าจะพ้นกำหนด'}}};
+// gtDue + XEV.govterm: src/engine/events.ts
 // ----- signals, news, reviews -----
 function sigPush(k,v){S.sig=S.sig||{};(S.sig[k]=S.sig[k]||[]).push([S.month,v]);if(S.sig[k].length>40)S.sig[k]=S.sig[k].slice(-40)}
 const sigSum=(k,n)=>((S.sig||{})[k]||[]).filter(x=>x[0]>S.month-n).reduce((a,x)=>a+x[1],0);
@@ -56,7 +49,7 @@ function revAdd(k){const r=REVT[k];if(!r||!S.profile)return;learn('empbrand');co
  repAdj(r[0]>=4?2:-3,'talent',`รีวิวบน OfficeTalk ${'★'.repeat(r[0])}: ${r[1]}`);
  if(r[0]<=2)mail('ฝ่าย HR','team','มีรีวิวบริษัทใหม่บนเว็บรีวิวที่ทำงาน',`มีคนเขียนรีวิวบริษัทบน OfficeTalk (เว็บรีวิวที่ทำงานสมมติ) ${'★'.repeat(r[0])}${'☆'.repeat(5-r[0])}\n"${r[1]}"\n\nผู้สมัครงานส่วนใหญ่อ่านรีวิวก่อนตัดสินใจ ช่วงนี้อาจมีคนสมัครน้อยลง หรือขอเงินเดือนสูงขึ้น`)}
 const mktN=()=>{const t=repSeg('talent');return clamp(3+(t>=62?1:0)+(t>=75?1:0)-(t<42?1:0)-(t<28?1:0)+(dirOn('hunt')?2:0),1,6)};
-const hireNo=()=>{const t=repSeg('talent');return t<35?.65:t<50?.5:t>=70?.3:.42};
+const hireNo=()=>ENGINE.refuseChance(S);
 function negAsk(c){return ENGINE.discountAsk(repSeg(mseg(c)))}
 function repTick(lines,act){repInit();if(S.month>=2)learn('repseg');
  (act||[]).forEach(d=>{if(d.stage==='won'&&CLIENTS[d.id]&&CLIENTS[d.id].type.startsWith('gov')&&(d.fineT||0)>=d.price*.2&&!d.aband){abandon(d,'ค่าปรับเกิน 20% ของมูลค่าสัญญา หน่วยงานบอกเลิกสัญญา');lines.push([`${projName(d.id)}: หน่วยงานบอกเลิกสัญญาเพราะค่าปรับเกิน 20% และแจ้งชื่อเป็นผู้ทิ้งงาน`,0])}});

@@ -21,15 +21,9 @@ const ROLES=[
 const ROLE_MAP={'Mid Developer':'Junior Developer','PM / BA':'Project Manager (PM)','QA Tester':'QA Engineer'};
 const RW=r=>(ROLES.find(x=>x.r===r)||{w:.5}).w;
 const isDev=r=>/Developer/.test(r);
-const TRAITS=[['ละเอียด','คุณภาพงาน +2/เดือน'],['สายเร็ว','ทำงานเร็วกว่าทักษะ'],['ย้ายงานบ่อย','ขวัญกำลังใจลดเร็ว'],['สอนเก่ง','ขวัญกำลังใจทีม +1/เดือน'],['ไม่มีจุดเด่น','']];
-const NAMES=['ต้น','ฝน','บอส','มายด์','เจ','แพรว','กอล์ฟ','นัท','ปอ','มิ้นท์','ภูมิ','เบียร์','ฟ้า','โอ๊ต','แนน','ตาล','ปั้น','อาร์ม','ขิม','เอิร์ธ','ใบเตย','ก้อง','จูน','บีม'];
 const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
-function genCand(used){
- let t=Math.random()*ROLES.reduce((a,x)=>a+x.p,0),ro=ROLES.find(x=>(t-=x.p)<0)||ROLES[3];const kk=ri(ro.k[0],ro.k[1]),k=kk,claim=Math.min(5,k+(Math.random()<.3?1:0));
- const n=NAMES.filter(x=>!used.includes(x));const name=n[ri(0,n.length-1)]||'นิว';used.push(name);
- const s=Math.round((ro.s[0]+(ro.s[1]-ro.s[0])*(claim-ro.k[0]+Math.random())/(ro.k[1]-ro.k[0]+1))/1000)*1000;
- return {id:'c'+Date.now().toString(36)+ri(100,999)+'_'+(++CANDN),n:name,r:ro.r,k,claim,s,tr:TRAITS[ri(0,TRAITS.length-1)][0],yrs:Math.max(1,k*2+ri(-1,2)),known:false};
-}
+// candidate rules + names/traits: ENGINE.candidate (src/engine/hr.ts, src/content/hr.json)
+function genCand(used){return ENGINE.candidate(rnd,used,n=>'c'+Date.now().toString(36)+n+'_'+(++CANDN))}
 
 const TERMS={'30/40/30':{d:.3,m:.4,f:.3,pen:.05},'50/50':{d:.5,m:0,f:.5,pen:.12},'0/50/50':{d:0,m:.5,f:.5,pen:0}};
 

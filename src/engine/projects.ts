@@ -28,7 +28,7 @@ export interface Project {
 }
 export interface Deal {
   id: string; stage: string; price: number; proj?: Project; term?: string; type?: string; facts?: string[];
-  ko?: { acc?: unknown } | null; uat?: number; wonM?: number; due?: number; paused?: boolean; ewht?: boolean;
+  ko?: { acc?: unknown; scope?: unknown } | null; uat?: number; wonM?: number; due?: number; paused?: boolean; ewht?: boolean;
   pbond?: number; pbRet?: number; ip?: string; estGM?: number; actGM?: number; doneM?: number; maOffer?: boolean; fineT?: number;
   [k: string]: unknown;
 }
