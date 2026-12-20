@@ -1,0 +1,242 @@
+// Month-end steps outside finance and projects: maintenance billing, morale and utilization,
+// bid deadlines, outcome scores, experience growth, the start of the next month (AP, tender
+// schedule, leavers, inbound leads, phase-2 offers, per-month flags) and the monthly event
+// draw. Ported from legacy `endMonth` in the same order, including every RNG draw, so the
+// legacy function now only orchestrates these steps and shows the month summary.
+//
+// Systems not ported yet (mail, log, learning cards, directives, client catalogue, extra
+// events) come in through MonthEnv, so the legacy game passes its own functions and tests
+// can pass fakes.
+import { CFG } from './config';
+import { cal } from './calendar';
+import { clamp, type Rng } from './rng';
+import { whtRate } from './tax';
+import { outflow, type MonthClose, type Receivable } from './finance';
+import { avgMorale, type Client, type Deal, type Ma } from './projects';
+import { repSegment } from './reputation';
+import type { Employee, GameState } from './state';
+import officeJson from '../content/legacy/OFFICE.json';
+
+const OFFICE = officeJson as Record<string, { m: number }>;
+
+export interface MonthEnv {
+  rng: Rng;
+  client(id: string): Client | undefined;
+  /** Directive switched on this month (legacy `dirOn`). */
+  dirOn(k: string): boolean;
+  repAdj(x: number, who: string, why: string): void;
+  outc(k: string, v: number): void;
+  log(msg: string): void;
+}
+
+type Line = [string, number];
+const deals = (s: GameState) => s.deals as unknown as Deal[];
+const has = (s: GameState, r: string) => s.team.some((p) => p.r === r);
+const deal = (s: GameState, id: string) => deals(s).find((d) => d.id === id);
+const num = (x: unknown) => (typeof x === 'number' ? x : 0);
+const isGov = (e: MonthEnv, d: Deal) => e.client(d.id)?.type === 'gov';
+/** Random whole number a..b, same draw as legacy `ri`. */
+export const randInt = (rng: Rng, a: number, b: number) => a + Math.floor(rng() * (b - a + 1));
+
+// ---------- maintenance (MA) ----------
+
+/** Bill every paid MA contract (revenue now, receivable next month) and roll the SLA incident. */
+export function billMaintenance(s: GameState, c: MonthClose, e: MonthEnv) {
+  for (const m of (s.ma as Ma[]).filter((x) => x.fee > 0)) {
+    const cl = e.client(m.id)!;
+    const w = whtRate(cl.type, !!deal(s, m.id)?.ewht, s.month);
+    c.rev += m.fee;
+    (s.recv as Receivable[]).push({ id: m.id, l: `${cl.who}: ค่า MA`, a: m.fee * (1 - w), v: m.fee * CFG.VAT, wht: m.fee * w, m: s.month + 1 });
+    if (m.sla && e.rng() < 0.2) {
+      if (has(s, 'DevOps Engineer')) c.lines.push([`ระบบ ${cl.who} มีปัญหา ทีม DevOps แก้ทันตาม SLA`, 0]);
+      else {
+        const f = m.fee * 0.1;
+        s.cash -= f; c.cost += f;
+        e.repAdj(-1, m.id, 'ระบบลูกค้าล่ม แก้ไม่ทัน SLA');
+        c.lines.push([`ระบบ ${cl.who} ล่ม แก้ไม่ทัน SLA ถูกหักค่าบริการ 10%`, -f]);
+      }
+    }
+  }
+}
+
+// ---------- people ----------
+
+/** Monthly morale change for one person: billable work +1 (OT −8), training +3, sales 0, bench −2. */
+export function moraleDelta(s: GameState, p: Employee, act: readonly Deal[]): number {
+  const pd = act.find((d) => d.id === p.as);
+  const teach = s.team.filter((x) => x.tr === 'สอนเก่ง').length;
+  const office = OFFICE[String(s.profile?.office)]?.m ?? 0;
+  return (pd ? (pd.proj!.ot ? -8 : 1) : p.as === 'train' ? 3 : p.as === 'sales' ? 0 : -2) + office + teach - (p.tr === 'ย้ายงานบ่อย' ? 2 : 0);
+}
+
+/** Tenure, billable months and morale for everyone; returns utilization (people on billable work). */
+export function teamMonth(s: GameState, act: readonly Deal[]): { busy: number; util: number } {
+  const ds = s.team.map((p) => moraleDelta(s, p, act));
+  s.team.forEach((p, i) => {
+    const pd = act.find((d) => d.id === p.as);
+    p.tm = num(p.tm) + 1;
+    if (pd) p.bm = num(p.bm) + 1;
+    p.m = clamp(p.m + ds[i]!, 0, 100);
+  });
+  const busy = s.team.filter((p) => act.some((d) => d.id === p.as)).length;
+  return { busy, util: s.team.length ? Math.round((busy / s.team.length) * 100) : 0 };
+}
+
+/** OT is per month; people on a finished project go back to the bench. */
+export function releaseFinished(s: GameState, act: readonly Deal[]) {
+  for (const d of act) {
+    d.proj!.ot = false;
+    if (d.proj!.done >= d.proj!.effort) for (const p of s.team) if (p.as === d.id) p.as = '';
+  }
+}
+
+/** Work experience: each month on a won deal is 1 XP; 10 XP = +1 skill (max 5). */
+export function gainExperience(s: GameState, e: Pick<MonthEnv, 'log'>) {
+  for (const p of s.team) {
+    if (!deals(s).some((d) => d.id === p.as && d.stage === 'won')) continue;
+    p.xp = num(p.xp) + 1;
+    if (num(p.xp) >= 10 && p.k < 5) {
+      p.xp = 0; p.k++;
+      if (p.k >= 5) (s as Record<string, unknown>).grown = 1;
+      e.log(`${p.n} เก่งขึ้นจากประสบการณ์ทำงานจริง ทักษะเป็น ${p.k}/5`);
+    }
+  }
+}
+
+/** People whose notice period ended leave the company. */
+export function dropLeavers(s: GameState, e: Pick<MonthEnv, 'log'>) {
+  s.team = s.team.filter((p) => {
+    if (p.leaving && num(p.leaving) <= s.month) { e.log(`${p.n} ทำงานวันสุดท้ายแล้ว`); return false; }
+    return true;
+  });
+}
+
+/** Bonus morale fades over 3 months (legacy bonusFade). */
+export function bonusFade(s: GameState) {
+  const b = s.bonusFade as { m: number; a: number } | null | undefined;
+  if (!b) return;
+  if (s.month - b.m > 3) { s.bonusFade = null; return; }
+  for (const p of s.team) p.m = clamp(p.m - b.a / 3, 0, 100);
+}
+
+// ---------- sales ----------
+
+/** Government bids decided this month (results come from the bid evaluation). */
+export const bidsDecided = (s: GameState, e: Pick<MonthEnv, 'client'>) =>
+  deals(s).filter((x) => isGov(e as MonthEnv, x) && x.stage === 'bid' && x.decide === s.month);
+
+/** Tenders whose submission deadline passed before the company bid are lost. */
+export function missedDeadlines(s: GameState, lines: Line[], e: Pick<MonthEnv, 'client'>, projName: (id: string) => string) {
+  for (const x of deals(s).filter((x) => isGov(e as MonthEnv, x) && ['tor', 'prep'].includes(x.stage) && x.close && num(x.close) <= s.month)) {
+    x.stage = 'lost'; x.nogo = true;
+    lines.push([`หมดเวลายื่นซอง: ${projName(x.id)}`, 0]);
+  }
+}
+
+/** The startup client may run out of money 3+ months after winning, unless the deal is 50/50. */
+export function startupBust(s: GameState, rng: Rng) {
+  const st = deal(s, 'startup');
+  if (st && st.stage === 'won' && !st.bust && s.month >= num(st.wonM) + 3 && st.term !== '50/50' && rng() < 0.35) st.bust = true;
+}
+
+/** People on sales count 1 (BA and AM count 2), capped at 3; subcontracted staff don't sell. */
+export const salesPower = (s: GameState) => {
+  const sub = s.sub as { ids?: string[] } | null | undefined;
+  return Math.min(3, s.team.filter((p) => p.as === 'sales' && !(sub && (sub.ids ?? []).includes(p.id))).reduce((a, p) => a + (p.r === 'Business Analyst (BA)' || p.r === 'Account Manager' ? 2 : 1), 0));
+};
+
+const OPEN = ['lead', 'qual', 'met', 'proposed', 'tor', 'prep', 'bid'];
+
+/** Chance of a new inbound lead: reputation, sales people, age, Q3 budgets, marketing. */
+export const inboundChance = (s: GameState, dirOn: (k: string) => boolean) =>
+  clamp(0.12 + (Math.max(repSegment(s, 'corp'), repSegment(s, 'sme')) - 40) / 200 + salesPower(s) * 0.1 + (s.month > 12 ? 0.06 : 0) + ([7, 8, 9].includes(cal(s.month)) ? 0.08 : 0) + (dirOn('mkt') ? 0.15 : 0) + ((s.growth as { k?: string } | null)?.k === 'pen' ? 0.08 : 0), 0.05, 0.6);
+
+/** From month 3, with fewer than 4 open deals, a lead may come in by itself. */
+export function rollInbound(s: GameState, e: Pick<MonthEnv, 'rng' | 'dirOn'>) {
+  const open = deals(s).filter((d) => OPEN.includes(d.stage)).length;
+  const pr = inboundChance(s, e.dirOn);
+  if (s.month > 2 && open < 4 && e.rng() < pr) s.inbound = true;
+}
+
+/** Delivered clients may ask for phase 2 (10% a month × quality, ×2 with the farming directive). */
+export function phase2Offers(s: GameState, e: Pick<MonthEnv, 'rng' | 'dirOn'>, phase2: (d: Deal) => void) {
+  for (const d of deals(s).filter((d) => d.stage === 'won' && d.proj && d.proj.done >= d.proj.effort && d.id !== 'gov' && num(d.rep2) < 2)) {
+    if (!deals(s).some((x) => x.parent === d.id && !['won', 'lost'].includes(x.stage)) && s.month - (d.doneM || s.month) >= 2 && e.rng() < (0.1 * d.proj!.q) / 80 * (e.dirOn('farm') ? 2 : 1)) phase2(d);
+  }
+}
+
+// ---------- outcome scores ----------
+
+/** Outcome scores (finance runway, utilization, morale) and the low-runway month count. */
+export function scoreOutcomes(s: GameState, util: number, outc: (k: string, v: number) => void) {
+  const o = outflow(s), rw = o ? s.cash / o : 9;
+  if (rw < 2) s.lowRw = num(s.lowRw) + 1;
+  outc('fin', rw >= 3 ? 80 : rw >= 1.5 ? 50 : 20);
+  outc('ops', util >= 60 && util <= 90 ? 80 : util >= 40 ? 55 : 30);
+  outc('people', avgMorale(s));
+}
+
+// ---------- next month ----------
+
+/** Turn the page: next month, fresh action points (one less with the diversification growth). */
+export function nextMonth(s: GameState) {
+  s.month++;
+  s.ap = CFG.AP - ((s.growth as { k?: string } | null)?.k === 'div' ? 1 : 0);
+}
+
+/** Every October, schedule two tenders for the next fiscal year; returns true when one opens now. */
+export function tenderDue(s: GameState, rng: Rng): boolean {
+  if (cal(s.month) === 10) s.tsched = ((s.tsched as number[]) ?? []).concat([s.month + randInt(rng, 1, 4), s.month + randInt(rng, 5, 9)]);
+  const t = (s.tsched as number[] | undefined) ?? [];
+  if (!t.includes(s.month)) return false;
+  s.tsched = t.filter((m) => m !== s.month);
+  return true;
+}
+
+/** Per-month CEO flags reset; staffing snapshot for the newcomer (Brooks) rule; bonus fades. */
+export function resetMonth(s: GameState) {
+  s.managed = []; s.free = 0; s.freeUsed = false; s.freeTo = null; s.rest = false;
+  s.asSnap = Object.fromEntries(s.team.map((p) => [p.id, p.as || '']));
+  bonusFade(s);
+}
+
+// ---------- events ----------
+
+export interface ExtraEvent { c(): unknown; t?(): unknown }
+export interface EventPick { k: string; t?: unknown }
+
+/**
+ * The month's event (legacy end of endMonth): a forced government-term event, the investor
+ * meeting (months 7 and 12 with equity), or a 75% draw from every event whose condition holds.
+ * Events seen in the last 10 months are skipped. Sets s.event and the flags the event needs.
+ */
+export function drawEvent(s: GameState, e: Pick<MonthEnv, 'rng'>, xev: Readonly<Record<string, ExtraEvent>>) {
+  if (s.event) return;
+  const pool: string[] = [];
+  const star = s.team.slice().sort((a, b) => b.k - a.k)[0];
+  const st = deal(s, 'startup');
+  if (star && s.month >= 3 && !(s.poached && s.month - num(s.poachM) < 12)) pool.push('poach');
+  if (deals(s).some((d) => d.stage === 'won' && d.id !== 'gov' && d.proj && d.proj.done < d.proj.effort)) pool.push('cr');
+  if ((s.recv as Receivable[]).some((r) => r.m <= s.month + 1 && r.id !== 'startup') && !(has(s, 'Account Manager') && e.rng() < 0.5)) pool.push('late');
+  if (st && st.stage === 'won' && !st.evented && s.month >= num(st.wonM) + 2) { pool.push('startupcash'); pool.push('startupcash'); }
+  const ds = deal(s, 'district');
+  if (ds && ds.stage === 'won' && !ds.evented && s.month >= num(ds.wonM) + 2) pool.push('pdpa');
+  const seen = (s.evSeen as Record<string, number> | undefined) ?? {};
+  for (const [k, X] of Object.entries(xev)) {
+    if (seen[k]! > s.month - 10) continue;
+    try { if (X.c()) pool.push(k); } catch { /* a broken condition never blocks the month */ }
+  }
+  if (xev.govterm?.c()) { const ev: EventPick = { k: 'govterm' }; s.event = ev; ev.t = xev.govterm.t?.(); }
+  else if (s.equity && (s.month === 7 || s.month === 12)) s.event = { k: 'investor' };
+  else if (pool.length && e.rng() < 0.75) {
+    const k = pool[Math.floor(e.rng() * pool.length)]!;
+    const ev: EventPick | null = { k };
+    s.event = ev;
+    s.evSeen = s.evSeen ?? {};
+    (s.evSeen as Record<string, number>)[k] = s.month;
+    if (xev[k]?.t) { try { ev.t = xev[k].t!(); } catch { s.event = null; } }
+    if (k === 'poach') { s.poached = true; s.poachM = s.month; s.poachId = star!.id; }
+    if (k === 'startupcash') st!.evented = true;
+    if (k === 'pdpa') ds!.evented = true;
+  }
+}
