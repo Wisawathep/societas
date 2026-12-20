@@ -418,11 +418,12 @@ test('pop-ups: Esc works wherever focus is and the page behind is inert (flows #
   await page.locator('#bEnd').evaluate((b: HTMLElement) => b.click());
   await expect(page.locator('#modal')).toHaveClass(/open/);
   await expect(page.locator('#bEnd')).not.toBeFocused();
-  expect(await page.evaluate(() => (document.querySelector('#game>.shell') as HTMLElement & { inert: boolean }).inert)).toBe(true);
+  // inert is set by a MutationObserver after the class changes: poll (a single read raced under load)
+  await expect.poll(() => page.evaluate(() => (document.querySelector('#game>.shell') as HTMLElement & { inert: boolean }).inert)).toBe(true);
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await page.keyboard.press('Escape');
   await expect(page.locator('#modal')).not.toHaveClass(/open/);
-  expect(await page.evaluate(() => (document.querySelector('#game>.shell') as HTMLElement & { inert: boolean }).inert)).toBe(false);
+  await expect.poll(() => page.evaluate(() => (document.querySelector('#game>.shell') as HTMLElement & { inert: boolean }).inert)).toBe(false);
   await page.evaluate(() => { location.hash = 'finance'; });
   await expect.poll(() => page.evaluate(() => Object.keys(JSON.parse(sessionStorage.getItem('docs') || '{}')).some((k) => k.startsWith('saves/slot')))).toBe(true);
   await page.reload();
