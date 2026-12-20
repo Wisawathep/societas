@@ -4,6 +4,7 @@ import { CompetencyBars } from './Panels';
 import { legacyHelpers, useGame } from '../store/bridge';
 import { CARDS } from '../content/cards';
 import { Html } from './Html';
+import { Outcomes } from './KnowledgePanels';
 
 const LG = ['Business & Strategic Thinking', 'Finance & Business Management', 'Systems Thinking & Software Business'];
 const DIMS = ['เข้าใจปัญหา', 'หาข้อมูลพอ', 'ผลกระทบการเงิน', 'ประเมินความเสี่ยง', 'อธิบายเหตุผลได้'];
@@ -38,7 +39,7 @@ export function Learn() {
             <button className="sm" data-act="card" data-id="systems">Systems Thinking</button>
           </div>
         </section>
-        <Html html={H.outcHTML()} />
+        <Outcomes />
         <section className="pan"><h2><span className="ptitle">พัฒนาการ</span></h2><Html html={H.lgSVG()} /></section>
         <section className="pan">
           <h2><span className="ptitle">จุดบอดที่ระบบเห็น</span> <span className="note">สิ่งที่คนอื่นเห็นแต่เราไม่เห็น</span></h2>

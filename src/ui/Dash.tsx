@@ -3,6 +3,7 @@
 import { legacyHelpers, useGame } from '../store/bridge';
 import { baht } from './format';
 import { Html } from './Html';
+import { Bottleneck, RiskResponse } from './KnowledgePanels';
 import { MTAG } from './Docs';
 
 const LV = ['', 'ต่ำ', 'กลาง', 'สูง'];
@@ -16,7 +17,7 @@ export function DashDecisions() {
   const D = H.decisions();
   return (
     <>
-      <Html html={H.consHTML()} />
+      <Bottleneck />
       {D.length ? D.slice(0, 8).map(([u, t, d, a, id, l], i) => (
         <div className={`tip l${u >= 3 ? 3 : u === 2 ? 2 : 1}`} key={i}>
           <b>{t}</b><span>{d}</span>
@@ -44,7 +45,7 @@ export function DashRisks() {
               <b className={r.s >= 6 ? 'bad' : r.s >= 4 ? 'warn' : ''}>{r.t}</b><br />
               <span className="note">{r.d}{blind ? '' : ' · รับมือ: ' + r.m}</span>
               {H.hasCard(r.c) ? <> <button className="sm" data-act="card" data-id={r.c}>หลักคิด</button></> : null}
-              <Html html={H.rrHTML(r)} />
+              <RiskResponse c={r.c} />
             </td>
             <td>{LV[r.l]}</td><td>{LV[r.i]}</td>
           </tr>

@@ -46,14 +46,13 @@ function constraint(){const act=actDeals(),o=outflow(),rw=o?S.cash/o:9,C=[];
  {const w=act.filter(d=>(d.proj.wait||0)>2);if(w.length)C.push([5,'การทดสอบ (QA)',`งานรอทดสอบ ${Math.round(w.reduce((a,d)=>a+d.proj.wait,0))} แต้ม Developer ทำเสร็จเร็วกว่าที่ QA ตรวจทัน`,['QA น้อย','งานกองรอทดสอบ','ส่งมอบไม่เร็วขึ้นแม้เพิ่ม Developer','งวดเงินเลื่อน'],'team','จัดทีม'])}
  if(wipF()<1)C.push([4,'งานพร้อมกันมากเกินไป (WIP)',`${act.length} โครงการ เกินที่บริหารได้ ${wipLim()} ทุกโครงการช้าลง`,['รับงานพร้อมกันมาก','ทีมสลับงานและประชุมมาก','ทุกงานช้า','เงินงวดเข้าช้า'],'projects','ดูโครงการ']);
  return C.sort((a,b)=>b[0]-a[0])[0]||null}
-function consHTML(){const k=constraint();if(!k)return `<div class="cons"><b>คอขวดเดือนนี้</b><span class="note">ยังไม่พบจุดที่จำกัดทั้งระบบชัดเจน ใช้เวลาเตรียมงานถัดไป</span></div>`;
- if(!S.consM||S.consM!==S.month){S.consM=S.month;learnL(['toc','systems'])}
- return `<div class="cons"><b>คอขวดเดือนนี้: ${esc(k[1])}</b><span class="note">${esc(k[2])} · ระบบเร็วได้เท่าจุดที่ช้าที่สุด แก้ตรงนี้ก่อนจุดอื่น</span><div class="loop">${k[3].map(x=>`<span>${esc(x)}</span>`).join('<i>→</i>')}<i>↺</i></div><div class="acts"><button class="sm" data-go="${k[4]}">${esc(k[5])}</button><button class="sm" data-act="card" data-id="toc">หลักคิด</button></div></div>`}
+// consHTML: src/ui/KnowledgePanels.tsx (Bottleneck); unlocks the ToC cards once a month when shown
+function bottleneck(){const k=constraint();if(k&&(!S.consM||S.consM!==S.month)){S.consM=S.month;learnL(['toc','systems'])}return k}
 
 // ----- risk responses (ISO 31000) -----
 const RRT={runway:1,forecast:1,aging:1,evm:1,extension:1,testpyr:1};
-function rrHTML(r){const x=(S.rr||{})[r.c];if(x&&S.month-x.m<2)return `<br><span class="tag ok">รับมือแล้ว: ${({reduce:'ลดความเสี่ยง',transfer:'โอนความเสี่ยง',accept:'ยอมรับ'})[x.k]} (${mLab(x.m)})</span>`;
- return `<br><span class="rract"><button class="sm" data-act="rr" data-id="${r.c}" data-v="reduce" title="ใช้ 1 แต้มลงมือลดโอกาสหรือผลกระทบของความเสี่ยงนี้">ลดความเสี่ยง (1 แต้ม)</button>${RRT[r.c]?`<button class="sm" data-act="rr" data-id="${r.c}" data-v="transfer" title="ส่งความเสี่ยงให้คนอื่นรับแทน เช่น ขายลูกหนี้ จ้างพาร์ทเนอร์ มีค่าใช้จ่าย">โอนความเสี่ยง</button>`:''}<button class="sm" data-act="rr" data-id="${r.c}" data-v="accept" title="รับรู้และเฝ้าดู ไม่ทำอะไรเพิ่ม">ยอมรับไว้</button></span>`}
+// rrHTML: src/ui/KnowledgePanels.tsx (RiskResponse)
+function rrDone(c){const x=(S.rr||{})[c];return x&&S.month-x.m<2?{k:x.k,m:mLab(x.m)}:null}
 function rrDo(t,c){const v=t.dataset.v,R=risks().find(r=>r.c===c);if(!R)return;let msg='';
  const late=actDeals().map(d=>[d,pstat(d,true)]).sort((a,b)=>(a[1].spi||1)-(b[1].spi||1))[0];
  if(v==='reduce'){if(!spend(1))return;
@@ -87,7 +86,8 @@ function bscHTML(Y){const y=Y.y,H=S.hist.filter(h=>yr(h.m)===y),rv=H.reduce((a,h
  return `<h3>Balanced Scorecard ปีที่ ${y}</h3><table><tr><td>มุมมอง</td><td>ผลลัพธ์</td></tr>${r('การเงิน',`กำไร ${B(Y.pf)} · GM ${rv?pct(rv-dc,rv)+'%':'-'} · เงินสด ${B(Y.cash)}`)}${r('ลูกค้า',`หนังสือรับรองผลงาน ${portN()} ฉบับ · ลูกค้าแนะนำต่อ ${sigSum('ref',12)} ครั้ง · ลูกค้า MA ${ma} ราย · งานต่อยอดจากลูกค้าเดิม ${rep} งาน`)}${r('กระบวนการภายใน',`ส่งมอบ ${D.length} โครงการ ตรงเวลา ${ont} · คุณภาพเฉลี่ย ${q}`)}${r('การเรียนรู้และเติบโต',`ทักษะเฉลี่ย ${ak}/5 · ขวัญ ${Math.round(avgM())} · การ์ดความรู้ ${S.cards.length}`)}</table><p class="note">Kaplan & Norton: ตัวเลขการเงินบอกผลของอดีต อีก 3 มุมบอกว่าปีหน้าจะไปได้ดีแค่ไหน</p>`}
 
 // ----- VRIO -----
-function vrioHTML(){const sr=S.team.filter(p=>isDev(p.r)&&p.k>=4),ten=S.team.length?S.team.reduce((a,p)=>a+S.month-Math.max(1,p.h||0),0)/S.team.length:0,maN=(S.ma||[]).filter(m=>m.fee>0).length,lib=Object.values(S.lib||{}).reduce((a,x)=>a+x,0),
+// vrioHTML: src/ui/KnowledgePanels.tsx (Vrio); rows [resource, valuable, rare, inimitable, organized]
+function vrioRows(){const sr=S.team.filter(p=>isDev(p.r)&&p.k>=4),ten=S.team.length?S.team.reduce((a,p)=>a+S.month-Math.max(1,p.h||0),0)/S.team.length:0,maN=(S.ma||[]).filter(m=>m.fee>0).length,lib=Object.values(S.lib||{}).reduce((a,x)=>a+x,0),
  fs=S.profile.focus,dom=S.deals.filter(d=>d.doneM&&CLIENTS[d.id]&&seg(CLIENTS[d.id])===fs).length,g=refMax();
  const R=[['ผลงานกับภาครัฐ',g>0,g>=3000000,g>=5000000,has('Project Manager (PM)')||has('System Analyst (SA)')],
   ['ทีมซีเนียร์',sr.length>=1,sr.length>=3,ten>=18,avgM()>=60],
@@ -95,20 +95,18 @@ function vrioHTML(){const sr=S.team.filter(p=>isDev(p.r)&&p.k>=4),ten=S.team.len
   ['คลังโค้ดของบริษัท (IP)',lib>=1,lib>=2,lib>=3,has('System Analyst (SA)')||has('Senior Developer')],
   ['ชื่อเสียงและผลงานอ้างอิง',portN()>=1,portN()>=3&&repAll()>=60,repAll()>=72,has('Account Manager')],
   ['ความรู้เฉพาะกลุ่มลูกค้า',dom>=1,dom>=2,dom>=3,plan().strat==='focus']];
- const res=x=>!x[1]?['เสียเปรียบ','bad']:!x[2]?['เท่าเทียมคู่แข่ง','']:!x[3]?['ได้เปรียบชั่วคราว','warn']:!x[4]?['ได้เปรียบแต่ใช้ไม่เต็มที่','warn']:['ได้เปรียบยั่งยืน','ok'],ck=b=>b?'✓':'✗';
- return `<section class="pan"><h2><span class="ptitle">ทรัพยากรของบริษัท (VRIO)</span></h2><div class="scroll"><table><tr><td>ทรัพยากร</td><td>มีค่า</td><td>หายาก</td><td>เลียนแบบยาก</td><td>องค์กรพร้อมใช้</td><td>ผล</td></tr>${R.map(x=>{const [l,c]=res(x);return `<tr><td>${x[0]}</td><td>${ck(x[1])}</td><td>${ck(x[2])}</td><td>${ck(x[3])}</td><td>${ck(x[4])}</td><td class="${c}"><b>${l}</b></td></tr>`}).join('')}</table></div><p class="note">Barney (1991): ความได้เปรียบที่ยั่งยืนมาจากทรัพยากรที่ครบทั้ง 4 ข้อ ไม่ใช่จากการทำทุกอย่างเหมือนคู่แข่ง</p><button class="sm" data-act="card" data-id="vrio">หลักคิด</button></section>`}
+ return R}
 
 // ----- balance sheet + CCC -----
-function bsHTML(){const F=FUND[S.profile.fund]||{cash:0},cap=F.cash-(F.loan||0)+(S.capIn||0),ar=S.recv.reduce((a,r)=>a+r.a+(r.wht||0)+(r.v||0),0);
+// bsHTML: src/ui/KnowledgePanels.tsx (BalanceSheet); unlocks the balance/CCC cards when shown
+function bsData(){const F=FUND[S.profile.fund]||{cash:0},cap=F.cash-(F.loan||0)+(S.capIn||0),ar=S.recv.reduce((a,r)=>a+r.a+(r.wht||0)+(r.v||0),0);
  let ca=0,cl=0;S.deals.filter(d=>d.stage==='won'&&d.proj&&d.price).forEach(d=>{const c=CLIENTS[d.id];if(!c)return;const t=TERMS[d.term]||{d:0,m:.4,f:.3},mile=String(c.type)==='gov'?[.3,.4,.3]:[t.m,t.f],bil=ENGINE.netPrice(d.price,c)*(((t.d&&!ENGINE.vatIncluded(c))?t.d:0)+(d.proj.ms||[]).reduce((a,i)=>a+(mile[i]||0),0)),rec=d.proj.rec||0;if(rec>bil)ca+=rec-bil;else cl+=bil-rec});
  const wht=Math.max(0,(S.whtCredit||0)-(S.whtUsed||0)),bond=S.bonds||0,A=[['เงินสด',S.cash],['ลูกหนี้การค้า (รวม VAT)',ar],['งานที่ทำแล้วยังไม่วางบิล',ca],['ภาษีถูกหัก ณ ที่จ่าย (เครดิตภาษี)',wht],['เงินวางหลักประกัน',bond],['ภาษีซื้อรอหัก (VAT)',S.vatIn||0]],
  L=[['VAT รอนำส่ง',(S.vatPrev||0)+(S.vatDue||0)],['VAT ขายที่ยังไม่ถึงกำหนด (ในลูกหนี้)',S.recv.reduce((a,r)=>a+(r.v||0),0)],['เงินรับล่วงหน้าจากลูกค้า',cl],['เงินเบิกเกินบัญชี (OD)',S.odUsed||0],['เงินยืมครอบครัว',S.loan||0],['ภาษีเงินได้ค้างจ่าย',((S.citDue||{}).a||0)+((S.pnd51||{}).a||0)]],
  tA=A.reduce((a,x)=>a+x[1],0),tL=L.reduce((a,x)=>a+x[1],0),eq=tA-tL;
  const r3=S.hist.slice(-3),rd=r3.reduce((a,h)=>a+h.rev,0)/Math.max(1,r3.length*30),dso=rd?Math.round((ar-S.recv.reduce((a,r)=>a+(r.v||0),0))/rd):null,duo=rd?Math.round(ca/rd):null,ccc=dso!=null?dso+duo-15:null,cd=burn()/30;
- const row=x=>`<tr><td>${x[0]}</td><td>${B(x[1])}</td></tr>`;learnL(['balance','ccc']);
- return `<section class="pan"><h2><span class="ptitle">งบแสดงฐานะการเงิน (Balance Sheet)</span> <span class="note">ณ ต้น ${mLab(S.month)} · ประมาณการ</span></h2><div class="grid2"><div><h3>สินทรัพย์</h3><table>${A.filter(x=>x[1]).map(row).join('')}<tr><td><b>รวมสินทรัพย์</b></td><td><b>${B(tA)}</b></td></tr></table></div><div><h3>หนี้สินและส่วนของเจ้าของ</h3><table>${L.filter(x=>x[1]).map(row).join('')}<tr><td><b>รวมหนี้สิน</b></td><td><b>${B(tL)}</b></td></tr><tr><td>ทุนที่ลงไว้</td><td>${B(cap)}</td></tr><tr><td>กำไร (ขาดทุน) สะสม</td><td class="${eq-cap<0?'bad':'ok'}">${B(eq-cap)}</td></tr><tr><td><b>รวมส่วนของเจ้าของ</b></td><td><b class="${eq<0?'bad':''}">${B(eq)}</b></td></tr></table></div></div>
- <p class="note">สินทรัพย์ = หนี้สิน + ส่วนของเจ้าของ เสมอ · ส่วนของเจ้าของติดลบแปลว่าขาดทุนจนทุนหมด แม้ยังมีเงินสดอยู่</p>
- <h3 style="margin-top:12px">วงจรเงินสด (Cash Conversion Cycle)</h3>${ccc!=null?`<div class="kv"><div><span>เก็บเงินลูกค้า (DSO)</span><b>${dso} วัน</b></div><div><span>งานทำแล้วรอวางบิล</span><b>${duo} วัน</b></div><div><span>จ่ายเงินเดือนช้ากว่าการทำงาน</span><b>≈ 15 วัน</b></div><div><span>CCC</span><b class="${ccc>60?'bad':ccc>30?'warn':'ok'}">${ccc} วัน</b></div><div><span>เงินทุนหมุนเวียนที่ต้องมี</span><b>${B(Math.max(0,ccc)*cd)}</b></div></div><p class="note">CCC = DSO + วันที่งานรอวางบิล − วันที่จ่ายเงินเดือนช้ากว่าที่ใช้แรงงาน · ยิ่งยาว ยิ่งต้องมีเงินสดสำรองมาก ลดได้ด้วยมัดจำ วางบิลตามงวดถี่ขึ้น และเร่งตรวจรับ</p>`:'<p class="note">จบเดือนที่มีรายได้ก่อนจึงคำนวณได้</p>'}<div class="acts"><button class="sm" data-act="card" data-id="balance">หลักคิดงบดุล</button><button class="sm" data-act="card" data-id="ccc">หลักคิด CCC</button></div></section>`}
+ learnL(['balance','ccc']);
+ return {m:mLab(S.month),A,L,cap,tA,tL,eq,ccc:ccc!=null?{dso,duo,ccc,need:Math.max(0,ccc)*cd}:null}}
 
 // ----- PESTEL + Cynefin tags on events -----
 const EVTAG={outage:['T','Chaotic'],ipask:['L','Complicated'],undercut:['E','Complex'],conflict:['S','Complex'],promote:['S','Complicated'],leavereq:['L','Clear'],weekend:['S','Complex'],pocask:['E','Complicated'],leak:['L','Chaotic'],subcon:['E','Complicated'],resign:['S','Complex'],estimate:['T','Complicated'],uatdelay:['E','Complex'],sunk:['E','Complicated'],referral:['S','Clear'],acquire:['E','Complex'],broker:['P','Clear'],poach:['S','Complex'],cr:['L','Complicated'],late:['E','Complicated'],burnout:['S','Complex'],investor:['E','Complicated'],pdpa:['L','Chaotic'],startupcash:['E','Complex']};
@@ -159,8 +157,7 @@ const probeBtn=k=>isCx(k)&&!(S.probe&&S.probe.k===k&&S.probe.m===S.month)?`<butt
 // 6: business outcomes are tracked apart from decision quality
 const outc=(k,v)=>{S.outc=S.outc||{};const c=S.outc[k]||[0,0];S.outc[k]=[c[0]+clamp(v,0,100),c[1]+1]};
 const outcV=k=>{const c=(S.outc||{})[k];return c&&c[1]?Math.round(c[0]/c[1]):null};
-function outcHTML(){const O=[['fin','เงินสดและ Runway'],['ops','การใช้กำลังคน และกำไรจริงเทียบที่เสนอ'],['people','ขวัญกำลังใจทีม'],['strat','ผล OKR']];
- return `<section class="pan"><h2><span class="ptitle">ผลลัพธ์ธุรกิจ</span> <span class="note">แยกจากคะแนนการตัดสินใจ</span></h2>${O.map(([k,t])=>{const v=outcV(k);return `<div class="rbar"><span>${t}</span><i style="width:${v||0}%;background:${v==null?'#444':v<50?'var(--red)':v<70?'var(--yel)':'var(--grn)'}"></i><span>${v==null?'-':v}</span></div>`}).join('')}<p class="note">ผลลัพธ์ดีอาจมาจากโชค ผลลัพธ์แย่อาจมาจากการตัดสินใจที่ถูกแต่เจอเหตุสุดวิสัย คะแนนความสามารถ CEO จึงนับจากกระบวนการตัดสินใจเท่านั้น (Annie Duke: อย่าตัดสินการตัดสินใจจากผลลัพธ์)</p></section>`}
+// outcHTML: src/ui/KnowledgePanels.tsx (Outcomes)
 // 7: at most 3 learning pop-ups a month; cards unlocked by just opening a screen go to "read later"
 const learnL=a=>{(Array.isArray(a)?a:[a]).forEach(k=>{if(CARDS[k]&&!S.cards.includes(k)&&!S.queue.includes(k)){S.cards.push(k);S.unread=[...new Set([...(S.unread||[]),k])]}})};
 function cardCap(){if(!S.cardN||S.cardN.m!==S.month)S.cardN={m:S.month,n:0};if(S.cardN.n<CFG.CARD_CAP)return false;
