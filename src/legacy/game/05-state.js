@@ -38,7 +38,7 @@ const teamV=()=>ENGINE.teamV(S);
 const velocity=()=>teamV()+S.free;
 const pv=p=>ENGINE.personV(S,p);
 const actDeals=()=>ENGINE.activeDeals(S);
-const nSales=()=>Math.min(3,S.team.filter(p=>p.as==='sales'&&!(S.sub&&(S.sub.ids||[]).includes(p.id))).reduce((a,p)=>a+(p.r==='Business Analyst (BA)'||p.r==='Account Manager'?2:1),0));
+const nSales=()=>ENGINE.salesPower(S);
 const projV=d=>ENGINE.projectV(S,d);
 const projName=id=>({clinic:'คลินิก',gov:'เทศบาล',startup:'สตาร์ทอัพ',factory:'โรงงาน',district:'สำนักงานเขต'}[id]||(CLIENTS[id]?CLIENTS[id].name.split(':')[0].slice(0,30):id));
 const costPt=()=>ENGINE.costPerPoint(S);

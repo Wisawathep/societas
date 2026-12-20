@@ -174,7 +174,7 @@ const learnL=a=>{(Array.isArray(a)?a:[a]).forEach(k=>{if(CARDS[k]&&!S.cards.incl
 function cardCap(){if(!S.cardN||S.cardN.m!==S.month)S.cardN={m:S.month,n:0};if(S.cardN.n<CFG.CARD_CAP)return false;
  S.queue.forEach(k=>{if(!S.cards.includes(k))S.cards.push(k)});S.unread=[...new Set([...(S.unread||[]),...S.queue])];S.queue=[];return true}
 // 12: a bonus lifts morale for a while, then fades
-function bonusFade(){const b=S.bonusFade;if(!b)return;if(S.month-b.m>3){S.bonusFade=null;return}S.team.forEach(p=>p.m=clamp(p.m-b.a/3,0,100))}
+// bonusFade: ENGINE.bonusFade (src/engine/month.ts), called by ENGINE.resetMonth
 // 13: OKR with player-set targets; health KPIs kept apart
 const qid=()=>`Q${Math.ceil(cal(S.month)/3)} ปี ${yr(S.month)}`;
 const qStartM=()=>S.month-((cal(S.month)-1)%3);

@@ -10,3 +10,4 @@ export * from './sales';
 export * from './reputation';
 export * from './people';
 export * as side from './side';
+export * from './month';
