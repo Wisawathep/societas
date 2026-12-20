@@ -14,7 +14,7 @@ function revRef(){const Y=(S.years||[]).slice(-1)[0],t12=S.hist.slice(-12).reduc
 const smeGov=p=>govYear()+p<=revRef();
 
 // ----- negotiation: BATNA / ZOPA -----
-function batna(d){const o=outflow(),rw=o?S.cash/o:9,others=Math.max(0,wPipe()-(PROB[d.stage]||0)*d.price),sc=others/Math.max(1,burn()*3)+rw/6;return {rw,others,sc,lv:sc>=1.3?'แข็ง':sc>=.7?'กลาง':'อ่อน',adj:sc>=1.3?.08:sc>=.7?0:-.08}}
+function batna(d){return ENGINE.batna(S,d,CLIENTS)}
 function batnaHTML(d){const b=batna(d),cost=d.estCost||0,oe=((CLIENTS[d.id]||{}).options||[]).find(o=>o.id===d.opt),res=cost?Math.ceil((cost+(oe?oe.effort*ohPt():0))/10000)*10000:0,g15=d.price*.85,gm=v=>{v=ENGINE.netPrice(v,CLIENTS[d.id]||{type:''});return v?Math.round((v-cost)/v*100)+'%':'-'};
  return `<div class="advice"><b>อำนาจต่อรองของคุณ (BATNA): <span class="${b.lv==='แข็ง'?'ok':b.lv==='อ่อน'?'bad':'warn'}">${b.lv}</span></b><br>ทางเลือกสำรองถ้าดีลนี้ไม่เกิด: งานอื่นในมือ (ถ่วงน้ำหนัก) ${B(b.others)} · Runway ${b.rw.toFixed(1)} เดือน${cost?`<br>ZOPA: ราคาต่ำสุดที่ไม่ขาดทุน (ต้นทุนตรง + ค่าใช้จ่ายส่วนกลาง) ≈ <b>${B(res)}</b> · ราคาเสนอ ${B(d.price)} (GM ${gm(d.price)}) · ถ้าลด 15% เหลือ ${B(g15)} (GM ${gm(g15)})${g15<res?' <b class="bad">ต่ำกว่าราคาต่ำสุด</b>':''}`:''}</div>`}
 

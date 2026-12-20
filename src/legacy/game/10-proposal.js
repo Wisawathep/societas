@@ -50,32 +50,26 @@ function resolveProp(d,ch){
   modal(`<h2><span class="ptitle">ดีลหลุด</span></h2><p>${esc(c.who)} ตัดสินใจไม่จ้าง</p><p class="note">สาเหตุที่เป็นไปได้: ขอบเขตไม่ตรง Pain จริง ราคาเกินงบโดยลูกค้ายังไม่เห็นมูลค่า หรือรู้ข้อมูลลูกค้าน้อยเกินไป (รู้ ${d.facts.length}/${Object.keys(c.facts).length} เรื่อง)</p><p>ข้อมูลภายหลัง: คู่แข่งที่ได้งาน (${esc(rival(mseg(c)).n)}) เสนอราว ${B(d.compWin)}${d.price>d.compWin*1.2?' ต่ำกว่าคุณมาก ลูกค้ายังไม่เห็นว่าทำไมของคุณคุ้มกว่า':d.price<d.compWin?' แพงกว่าคุณ แสดงว่าลูกค้าเลือกจากความมั่นใจหรือความเข้าใจปัญหา ไม่ใช่ราคา':''}</p><button class="pri" data-act="close">รับทราบ</button>`);return}
  negModal(d)}
 function negModal(d){const c=CLIENTS[d.id];S.negCur=d.id;d.negP=false;d.negS=true;if(d.ask==null){d.ask=negAsk(c);sigPush('ask',d.ask)}const aP=Math.round(d.ask*100);
- const disc=d.id==='startup'?'ขอจ่ายเป็นหุ้น 30% ของราคาแทนเงินสดได้ไหมคะ':c.type==='govs'?`ตามระเบียบ คณะกรรมการต้องต่อรองราคาก่อนค่ะ ลดได้ ${aP}% ไหมคะ`:`ขอส่วนลด ${aP}% ได้ไหมครับ`;
+ const disc=ENGINE.negotiationAsk(d,c),O=ENGINE.negotiationOptions(S,d,c,batna(d));
  modal(`<h2><span class="ptitle">${esc(c.who)} สนใจ แต่มีเงื่อนไข</span></h2><div class="msg them">"${esc(disc)}"</div><p class="note">ราคาที่เสนอ ${B(d.price)} · งวดเงิน ${d.term}</p>
- ${d.id==='startup'?negHTML([['equity','รับหุ้น 30% แทนเงินสดบางส่วน','สูง','เงินสดลด 30% แลกหุ้นที่อาจไม่มีมูลค่า'],['trade','ไม่รับหุ้น แต่ลด 5% ถ้าจ่ายมัดจำ 50%','ต่ำ','เสียนิดเดียว ได้เงินสดเร็ว'],['firm','ยืนราคา เงินสดเท่านั้น',d.facts.includes('value')?'กลาง':'สูง',d.facts.includes('value')?'ลูกค้าเห็นมูลค่าแล้ว มีโอกาสยอม':'ยังไม่รู้มูลค่าที่ลูกค้าได้ เสี่ยงดีลหลุด']])
- :batnaHTML(d)+negHTML([['give',`ลดให้ ${aP}% ตามที่ขอ`,'กลาง','ได้งานแน่ แต่กำไรหาย และลูกค้าเรียนรู้ว่าต่อได้'],...(String(c.type).startsWith('gov')?[]:[['trade','ลด 5% แลกกับมัดจำ 50%','ต่ำ','หลัก BATNA: ให้ส่วนลดแลกกับสิ่งที่มีค่ากับเรา']]),['firm','ยืนราคา อธิบายมูลค่าที่ลูกค้าจะได้',d.facts.includes('value')?'กลาง':'สูง',d.facts.includes('value')?'คุณรู้มูลค่าที่ลูกค้าได้ ใช้เป็นเหตุผลได้':'ยังไม่รู้มูลค่าที่ลูกค้าได้ เหตุผลจะฟังดูลอย'],['scope','ลด 10% แลกกับตัดขอบเขตงาน 15%','ต่ำ','ลดราคาโดยไม่ลดกำไร: งานน้อยลงตามราคา'],['walk','ปฏิเสธอย่างสุภาพ ไม่รับงานที่ราคานี้',batna(d).lv==='แข็ง'?'กลาง':'สูง','เหมาะเมื่อมีงานอื่นรออยู่ และราคาที่ขอต่ำกว่าราคาต่ำสุดที่รับได้']])}${adv('batna')}`);
+ ${d.id==='startup'?negHTML(O):batnaHTML(d)+negHTML(O)}${adv('batna')}`);
 }
 function negHTML(o){const g=mode()==='guided';return o.map(([v,l,r,h])=>`<button class="opt" data-act="neg" data-v="${v}"><b>${esc(l)}</b>${g?`<span class="risk ${RISK[r]}">ความเสี่ยง${r}</span><span class="hint">${esc(h)}</span>`:''}</button>`).join('')}
 function negotiate(v){
  const d=S.deals.find(x=>x.id===S.negCur&&x.stage==='proposed')||S.deals.find(x=>x.stage==='proposed'&&x.decide<=S.month),c=CLIENTS[d.id];let msg='';d.negP=false;S.negCur=null;
  learn(d.id==='startup'?'equity':'batna');
- if(v==='give'){d.price*=1-(d.ask||.15);msg='ลูกค้ายิ้ม แต่ราคานี้กินกำไรไปเกือบหมด'}
- if(v==='equity'){d.equity=d.price*.3;d.price*=.7;msg='คุณได้หุ้นสตาร์ทอัพ แต่เงินสดที่จะได้ลดลง 30%'}
- if(v==='trade'&&!String(c.type).startsWith('gov')){d.price*=.95;d.term='50/50';msg='ลูกค้ายอม: ได้มัดจำ 50% ทันที เงินสดดีขึ้นมาก'}
- if(v==='scope'){d.price*=.9;d.scopeCut=.15;msg='ลูกค้ายอม: ราคาลด 10% และขอบเขตงานลด 15% กำไรต่อแต้มงานเท่าเดิม';learn('zopa')}
- if(v==='walk'){const b=batna(d);d.stage='lost';d.walk=true;comp('fin',b.lv==='แข็ง'?85:b.lv==='กลาง'?60:30);log(`ปฏิเสธเงื่อนไขของ ${c.who} อย่างสุภาพ (BATNA ${b.lv})`);modal(`<h2><span class="ptitle">ไม่รับงานที่ราคานี้</span></h2><p>${b.lv==='อ่อน'?'คุณถอยออกมาทั้งที่งานในมือน้อยและเงินสดบาง ต้องรีบหางานใหม่':'คุณรักษาราคาและเวลาของทีมไว้ให้งานที่คุ้มกว่า'}</p><p class="note">BATNA ${b.lv}: งานอื่นในมือ ${B(b.others)} · Runway ${b.rw.toFixed(1)} เดือน</p><button class="pri" data-act="close">รับทราบ</button>`);return}
- if(v==='firm'){const ok=rnd()<clamp((d.facts.includes('value')?.9:.4)+batna(d).adj,.1,.95);if(ok)msg='ลูกค้าเห็นมูลค่าและยอมจ่ายเต็มราคา';else if(rnd()<.5){d.stage='lost';log(`${c.who} ไม่ยอมราคา ดีลหลุด`);modal(`<h2><span class="ptitle">ดีลหลุด</span></h2><p>ลูกค้ายังไม่เห็นว่าทำไมต้องจ่ายเท่านี้ เพราะคุณยังไม่ได้ทำให้เขาพูดถึงมูลค่าที่จะได้ (คำถามแบบ N)</p><button class="pri" data-act="close">รับทราบ</button>`);return}else{d.price*=.9;msg='ลูกค้าต่อรองจนได้ลด 10%'}}
+ const R=ENGINE.negotiate(S,d,c,v,rnd,()=>batna(d));if(v==='scope')learn('zopa');
+ if(R.out==='walk'){const b=R.b;comp('fin',b.lv==='แข็ง'?85:b.lv==='กลาง'?60:30);log(`ปฏิเสธเงื่อนไขของ ${c.who} อย่างสุภาพ (BATNA ${b.lv})`);modal(`<h2><span class="ptitle">ไม่รับงานที่ราคานี้</span></h2><p>${b.lv==='อ่อน'?'คุณถอยออกมาทั้งที่งานในมือน้อยและเงินสดบาง ต้องรีบหางานใหม่':'คุณรักษาราคาและเวลาของทีมไว้ให้งานที่คุ้มกว่า'}</p><p class="note">BATNA ${b.lv}: งานอื่นในมือ ${B(b.others)} · Runway ${b.rw.toFixed(1)} เดือน</p><button class="pri" data-act="close">รับทราบ</button>`);return}
+ if(R.out==='lost'){log(`${c.who} ไม่ยอมราคา ดีลหลุด`);modal(`<h2><span class="ptitle">ดีลหลุด</span></h2><p>ลูกค้ายังไม่เห็นว่าทำไมต้องจ่ายเท่านี้ เพราะคุณยังไม่ได้ทำให้เขาพูดถึงมูลค่าที่จะได้ (คำถามแบบ N)</p><button class="pri" data-act="close">รับทราบ</button>`);return}
+ msg=R.msg;
  win(d);modal(`<h2><span class="ptitle">เซ็นสัญญาแล้ว</span></h2><p>${esc(msg)}</p><p>มูลค่าสัญญา ${B(d.price)} · งวดเงิน ${d.term}</p><p class="note">${c.type==='govs'?'หน่วยงานรัฐหักภาษี ณ ที่จ่าย 1%':d.ewht&&ewhtOn()?'ลูกค้าจ่ายผ่านระบบ e-Withholding Tax หักภาษี ณ ที่จ่ายเพียง 1% (มาตรการถึงสิ้นปี 2570)':'ลูกค้าเอกชนหักภาษี ณ ที่จ่าย 3%'} ทุกครั้งที่จ่าย</p><button class="pri" data-act="close">เริ่มงาน</button>`);
 }
 function win(d){
- const c=CLIENTS[d.id],o=c.options?c.options.find(x=>x.id===d.opt):null,t=TERMS[d.term]||TERMS['30/40/30'];
- d.stage='won';d.wonM=S.month;repAdj(3,d.id,'ได้งานใหม่: '+c.name);if(d.price>=2000000){newsAdd('news',`ข่าวในวงการ: ${S.profile.name} ได้งาน ${c.name} มูลค่า ${B(d.price)}`);repAdj(1,'talent','ข่าวบริษัทได้งานใหญ่')}
- d.proj={effort:(o?o.effort:d.effort)*(1-(d.scopeCut||0))*libF(c),done:0,q:plan().strat==='diff'?85:80,paidMid:false,due:d.due,start:S.month};
- {d.proj.bc=d.estCost?d.estCost*(1-(d.scopeCut||0)):d.proj.effort*dcPt();d.proj.ds=1;{const np=ENGINE.netPrice(d.price,c);d.estGM=np?(np-d.proj.bc)/np:0}if(!String(c.type).startsWith('gov')&&rnd()<(c.budget>=900000?.6:.35)){d.ewht=true;if(ewhtOn())learn('ewht')}if(libF(c)<1)log(`ใช้โค้ดจากคลังของบริษัท งาน ${projName(d.id)} ลดลง ${Math.round((1-libF(c))*100)}%`)}
- if(t.d&&!String(c.type).startsWith('gov'))addRecv(d,t.d,'มัดจำ',S.month+1);
+ const c=CLIENTS[d.id],lib=libF(c);
+ const bench=ENGINE.startContract(S,d,c,rnd,{repAdj:(x,s,w)=>repAdj(x,s,w),news:(k,x)=>newsAdd(k,x),learn,addRecv:(a,p,l,m)=>addRecv(a,p,l,m),money:B,lib,dcPt:dcPt(),strategy:plan().strat,ewhtOn:ewhtOn()});
+ if(lib<1)log(`ใช้โค้ดจากคลังของบริษัท งาน ${projName(d.id)} ลดลง ${Math.round((1-lib)*100)}%`);
  log(`เซ็นสัญญากับ ${c.who} มูลค่า ${B(d.price)}`);learn('wht');mail(c.who,c.type.startsWith('gov')?'gov':'client',`ยืนยันการว่าจ้าง: ${c.name}`,`ยินดีเริ่มงานร่วมกันครับ มูลค่าสัญญา ${B(d.price)} (${ENGINE.vatIncluded(c)?'รวม VAT แล้ว':'ไม่รวม VAT'})\nรบกวนนัดประชุม Kick-off เพื่อยืนยันขอบเขตและเกณฑ์ตรวจรับ`,{need:true,chk:'ko:'+d.id,act:{l:'ประชุม Kick-off (1)',a:'kickoff',id:d.id}});
- const bench=S.team.filter(p=>!p.as&&p.r!=='Account Manager'&&p.r!=='Business Analyst (BA)');bench.forEach(p=>p.as=d.id);log(bench.length?`จัด ${bench.map(p=>p.n).join(', ')} ที่ว่างอยู่ลงโปรเจคนี้ ปรับได้ในส่วนทีม`:'ไม่มีใครว่าง ต้องดึงคนจากงานอื่นมาทำโปรเจคนี้');
- {const v=projV(d)||teamV()*.5;d.proj.planM=c.type==='gov'?(c.months||6):Math.max(1,Math.ceil(d.proj.effort/Math.max(1,v)))}
+ log(bench.length?`จัด ${bench.map(p=>p.n).join(', ')} ที่ว่างอยู่ลงโปรเจคนี้ ปรับได้ในส่วนทีม`:'ไม่มีใครว่าง ต้องดึงคนจากงานอื่นมาทำโปรเจคนี้');
 }
 function addRecv(d,pct,label,m){ENGINE.addReceivable(S,d,CLIENTS[d.id],pct,label,m)}
 

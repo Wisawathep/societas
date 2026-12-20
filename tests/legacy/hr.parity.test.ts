@@ -4,7 +4,7 @@
 // dismissal, one-on-ones and the annual pay review.
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { buildOracle, type BuildOracle } from './oracle-build';
+import { buildOracle, clashPrelude, type BuildOracle } from './oracle-build';
 import * as ENGINE from '../../src/engine';
 import { mulberry32, pick, type Rng } from '../../src/engine/rng';
 
@@ -39,7 +39,7 @@ async function setup() {
   L.ev('Date.now=()=>1800000000000');
   (L.ev('window') as any).__E = ENGINE;
   // legacy names that clash with engine exports are renamed in the bundle: shadow them here
-  const NEW = L.ev<Side>(`(()=>{const ENGINE=window.__E;const outflow=()=>ENGINE.outflow(S);\n${NEW_SRC}\n;return {${NAMES.join(',')}}})()`);
+  const NEW = L.ev<Side>(`(()=>{const ENGINE=window.__E;${clashPrelude(Object.keys(ENGINE))}\n\n${NEW_SRC}\n;return {${NAMES.join(',')}}})()`);
   const OLD = L.ev<Side>(`({${NAMES.join(',')}})`);
   return { L, NEW, OLD };
 }

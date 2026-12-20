@@ -3,7 +3,7 @@
 // as it was right before a system moved into src/engine, including the step-10 fixes that the
 // v9.1 oracle (oracle.ts) predates.
 import { JSDOM, VirtualConsole } from 'jsdom';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { mulberry32 } from '../../src/engine/rng';
 
 export interface BuildOracle {
@@ -44,4 +44,27 @@ async function load(name: string): Promise<BuildOracle> {
     getS: () => ev('S'),
     seed(n) { rng = mulberry32(n); },
   };
+}
+
+/**
+ * The bundle renames legacy top-level names that clash with engine exports (outflow, burn,
+ * ewhtOn, ...), so eval inside the legacy scope finds the engine function instead. This returns
+ * today's legacy definitions of those names, to put in front of code evaluated in the realm
+ * (inside a block that also defines `const ENGINE=window.__E`).
+ */
+export function clashPrelude(engineExports: readonly string[]): string {
+  const dir = new URL('../../src/legacy/game/', import.meta.url);
+  const src = readdirSync(dir).filter((f) => f.endsWith('.js')).sort().map((f) => readFileSync(new URL(f, dir), 'utf8')).join('\n');
+  const out: string[] = [];
+  for (const n of engineExports) {
+    const c = src.indexOf(`\nconst ${n}=`);
+    if (c >= 0) { out.push(src.slice(c + 1, src.indexOf('\n', c + 1))); continue; }
+    const f = src.indexOf(`\nfunction ${n}(`);
+    if (f >= 0) {
+      let i = src.indexOf('{', f), depth = 0;
+      for (; i < src.length; i++) { if (src[i] === '{') depth++; else if (src[i] === '}' && --depth === 0) break; }
+      out.push(src.slice(f + 1, i + 1));
+    }
+  }
+  return out.join('\n');
 }

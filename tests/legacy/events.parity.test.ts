@@ -5,10 +5,10 @@
 // modal must match.
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { buildOracle, type BuildOracle } from './oracle-build';
+import { buildOracle, clashPrelude, type BuildOracle } from './oracle-build';
 import { EVENTS, baseEvent, baseText, xevTable } from '../../src/engine/events';
 import { drawEvent } from '../../src/engine/month';
-import { outflow } from '../../src/engine/finance';
+import * as ENGINE from '../../src/engine';
 import { mulberry32, pick, type Rng } from '../../src/engine/rng';
 
 const FILE13 = readFileSync(new URL('../../src/legacy/game/13-events.js', import.meta.url), 'utf8');
@@ -61,8 +61,8 @@ async function setup() {
   L.ev("genClient=(a,k)=>{S.gc=(S.gc||[]).concat([[a,k??null]])}");
   // legacy names that collide with engine exports are renamed in the bundle, so eval sees the
   // engine's version (outflow(s)); give the new code the legacy zero-argument form
-  (L.ev('window') as any).__E = { xevTable, baseEvent, baseText, EVENTS, outflow };
-  const NEW = L.ev<{ runEvent(): void; evChoose(k: string, v: string): void; XEV: any }>(`(()=>{const ENGINE=window.__E;const XENV=${XENV};const XEV=ENGINE.xevTable(()=>S,XENV);const outflow=()=>ENGINE.outflow(S);\n${FILE13}\n;return {runEvent,evChoose,XEV}})()`);
+  (L.ev('window') as any).__E = ENGINE;
+  const NEW = L.ev<{ runEvent(): void; evChoose(k: string, v: string): void; XEV: any }>(`(()=>{const ENGINE=window.__E;const XENV=${XENV};const XEV=ENGINE.xevTable(()=>S,XENV);${clashPrelude(Object.keys(ENGINE))}\n\n${FILE13}\n;return {runEvent,evChoose,XEV}})()`);
   const OLD = L.ev<{ runEvent(): void; evChoose(k: string, v: string): void; XEV: any }>('({runEvent,evChoose,XEV})');
   return { L, NEW, OLD };
 }

@@ -80,11 +80,13 @@ Phase-2 parity oracle: `legacy/index.v10.html` is the build of main right before
 loads it; a parity test runs the old function and today's code in the same jsdom realm and
 compares the whole state (see `tests/legacy/events.parity.test.ts`). Record a newer oracle with
 `scripts/record-oracle.sh <ref> <name>` (the plugin adds the hook when `LEGACY_EVAL=1`).
-Legacy names that clash with engine exports (e.g. `outflow`, `burn`) are renamed in the bundle,
-so eval sees the engine version; shadow them in the eval prelude.
+Legacy names that clash with engine exports (e.g. `outflow`, `burn`, `ewhtOn`) are renamed in the
+bundle, so eval sees the engine version; `clashPrelude()` puts today's legacy definitions in front.
 12. ✱ People rules in `src/engine/hr.ts` + `src/content/hr.json`: candidates, offers (refusal by talent
     reputation), interviews, dismissal + severance, one-on-ones (concerns, styles, results), annual
-    raise/bonus (parity: `tests/legacy/hr.parity.test.ts`). Next: client negotiation (BATNA/ZOPA).
+    raise/bonus (parity: `tests/legacy/hr.parity.test.ts`). Client negotiation in
+    `src/engine/negotiation.ts` + `src/content/negotiation.json`: BATNA, the client's ask, options,
+    every answer, and the start of a won contract (`startContract`, legacy `win`).
 13. ○ Remaining legacy HTML inside React: modals, project card, portraits, cut-ins, city
 14. ○ Side Story BA project sim (after James plays the prototype)
 

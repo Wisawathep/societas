@@ -1,0 +1,64 @@
+// Negotiation parity: the build before the port (legacy/index.v10.html) against today's
+// negModal / negotiate / win / batna, which call ENGINE (src/engine/negotiation.ts +
+// src/content/negotiation.json), in the same jsdom realm. Every answer on random deals.
+import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { buildOracle, clashPrelude, type BuildOracle } from './oracle-build';
+import * as ENGINE from '../../src/engine';
+import { mulberry32, pick, type Rng } from '../../src/engine/rng';
+
+const GAME = new URL('../../src/legacy/game/', import.meta.url);
+const file = (f: string) => readFileSync(new URL(f, GAME), 'utf8');
+function fnSource(src: string, name: string): string {
+  const a = src.indexOf(`function ${name}(`);
+  if (a < 0) throw new Error(name);
+  let i = src.indexOf('{', a), depth = 0;
+  for (; i < src.length; i++) { if (src[i] === '{') depth++; else if (src[i] === '}' && --depth === 0) break; }
+  return src.slice(a, i + 1);
+}
+const NEW_SRC = [...['negModal', 'negotiate', 'win'].map((n) => fnSource(file('10-proposal.js'), n)), fnSource(file('27-business-knowledge-compendium-applied-to.js'), 'batna')].join('\n');
+type Side = Record<string, (...a: any[]) => any>;
+const ROLES = ['Project Manager (PM)', 'Business Analyst (BA)', 'Junior Developer', 'Senior Developer', 'Account Manager'];
+
+async function setup() {
+  const L = await buildOracle('v10');
+  (L.ev('window') as any).__E = ENGINE;
+  // legacy names that clash with engine exports are renamed in the bundle: shadow them here
+  const NEW = L.ev<Side>(`(()=>{const ENGINE=window.__E;${clashPrelude(Object.keys(ENGINE))}\n\n${NEW_SRC}\n;return {negModal,negotiate,win}})()`);
+  const OLD = L.ev<Side>('({negModal,negotiate,win})');
+  return { L, NEW, OLD };
+}
+
+function company(r: Rng, base: any, CLIENTS: Record<string, any>) {
+  const s = JSON.parse(JSON.stringify(base));
+  const ri = (a: number, b: number) => a + Math.floor(r() * (b - a + 1));
+  s.month = ri(2, 40); s.cash = ri(-100000, 4_000_000); s.ap = 5;
+  s.profile = { name: 'ParityCo', color: '#e0001b', office: 'cowork', ceo: 'dev', fund: 'save', len: 0, focus: 'gov', mode: pick(r, ['guided', 'real', 'blind']) };
+  s.plans = [{ strat: pick(r, ['diff', 'cost']), gm: 40, rev: 400000, swot: {}, v: 1, m: 1 }];
+  s.team = Array.from({ length: ri(1, 7) }, (_, i) => ({ id: 'p' + i, n: 'คน' + i, r: pick(r, ROLES), k: ri(1, 5), s: ri(15, 90) * 1000, m: ri(30, 95), tr: '', h: 1, tm: 3, as: pick(r, ['', '', 'sales']) }));
+  const id = pick(r, ['clinic', 'factory', 'startup', 'district']), c = CLIENTS[id];
+  const o = c.options ? pick(r, c.options as { id: string }[]) : null;
+  const d: any = { id, stage: 'proposed', price: Math.round(c.budget * (0.7 + r() * 0.6)), term: pick(r, ['30/40/30', '50/50']), opt: o?.id, facts: r() < 0.5 ? ['value', 'dm'] : ['dm'], qs: [], meet: 1, decide: s.month, estCost: r() < 0.7 ? ri(100, 900) * 1000 : 0, effort: 30 };
+  if (r() < 0.3) d.ask = 0.1;
+  s.deals = [d, ...(r() < 0.5 ? [{ id: 'gov', stage: 'bid', price: 2_000_000, facts: [] }] : [])];
+  s.negCur = id;
+  return s;
+}
+
+const snap = (L: BuildOracle) => JSON.parse(JSON.stringify({ S: L.getS(), modal: L.ev("document.getElementById('mbox').innerHTML") }));
+function both(L: BuildOracle, OLD: Side, NEW: Side, s: any, seed: number, act: (side: Side) => void) {
+  const out = [OLD, NEW].map((side) => { L.setS(JSON.parse(JSON.stringify(s))); L.ev("document.getElementById('mbox').innerHTML='';document.getElementById('modal').classList.remove('open')"); L.seed(seed); act(side); return snap(L); });
+  expect(out[1]).toEqual(out[0]);
+}
+
+describe('negotiation matches the build before the port (legacy/index.v10.html)', () => {
+  it('the ask, the options and every answer', async () => {
+    const { L, NEW, OLD } = await setup();
+    const CLIENTS = L.ev('CLIENTS'), r = mulberry32(8), base = L.getS();
+    for (let n = 0; n < 120; n++) {
+      const s = company(r, base, CLIENTS);
+      both(L, OLD, NEW, s, n, (x) => x.negModal!(L.getS().deals[0]));
+      for (const v of ['give', 'equity', 'trade', 'firm', 'scope', 'walk']) both(L, OLD, NEW, s, n, (x) => { x.negModal!(L.getS().deals[0]); x.negotiate!(v); });
+    }
+  }, 120_000);
+});
