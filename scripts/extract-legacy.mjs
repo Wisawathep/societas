@@ -8,8 +8,11 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 const src = process.argv[2] ?? '/mnt/project-files/ceo-sim/index.html';
 const outDir = new URL('../src/content/legacy/', import.meta.url);
 mkdirSync(outDir, { recursive: true });
+const sideDir = new URL('../src/content/side/', import.meta.url);
+mkdirSync(sideDir, { recursive: true });
 
-const NAMES = ['CFG', 'CARDS', 'CGN', 'ROLES', 'ROLE_MAP', 'CLIENTS', 'TRAITS', 'LENS', 'THM', 'ACG', 'ARANK', 'OFFICE', 'FUND', 'TERMS', 'CEO_BG'];
+const SIDE_NAMES = ['SSR', 'SSORDER', 'SSCH', 'SIMS', 'SACT']; // -> src/content/side/
+const NAMES = [...SIDE_NAMES, 'CFG', 'CARDS', 'CGN', 'ROLES', 'ROLE_MAP', 'CLIENTS', 'TRAITS', 'LENS', 'THM', 'ACG', 'ARANK', 'OFFICE', 'FUND', 'TERMS', 'CEO_BG'];
 
 let html = readFileSync(src, 'utf8');
 const end = html.lastIndexOf('}\n</script>');
@@ -33,7 +36,7 @@ for (const n of NAMES) {
   if (L[n] === undefined) { console.warn(`skip ${n}: not defined`); continue; }
   const data = strip(JSON.parse(JSON.stringify(L[n], (k, v) => (typeof v === 'function' ? `__fn__` : v))), n);
   const clean = JSON.parse(JSON.stringify(data, (k, v) => (v === '__fn__' ? undefined : v)));
-  writeFileSync(new URL(`${n}.json`, outDir), JSON.stringify(clean, null, 1) + '\n');
+  writeFileSync(new URL(`${n}.json`, SIDE_NAMES.includes(n) ? sideDir : outDir), JSON.stringify(clean, null, 1) + '\n');
   const size = Array.isArray(clean) ? clean.length : Object.keys(clean).length;
   console.log(`${n}: ${size} entries`);
 }

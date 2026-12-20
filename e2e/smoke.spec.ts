@@ -285,3 +285,38 @@ test('AI executive answer goes through the typed sample check', async ({ page })
   await expect(page.locator('#exa .risk.md')).toHaveText('ความเสี่ยงกลาง'); // unknown risk label falls back to กลาง
   expect(errors).toEqual([]);
 });
+
+test('Side Story plays from JSON content and saves only to saves/side', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript(() => {
+    const docs: Record<string, unknown> = {};
+    const ref = (p: string) => ({
+      get: async () => ({ exists: p in docs, data: () => docs[p] }),
+      set: async (v: unknown) => { docs[p] = v; },
+      delete: async () => { delete docs[p]; },
+    });
+    const col = () => ({ orderBy: () => col(), limit: () => col(), get: async () => ({ docs: [] }) });
+    (window as any).claude = { use: async (c: string) => (c === 'db' ? { doc: ref, collection: col } : null) };
+    (window as any).__docs = docs;
+  });
+  await page.goto('/');
+  await page.locator('#tmenu [data-ss="open"]').click();
+  await expect(page.locator('#v-side [data-ss="role"]')).toHaveCount(8);
+  await page.locator('#v-side [data-ss="role"][data-r="qa"]').first().click();
+  await page.locator('#v-side [data-ss="start"]').first().click();
+  await page.locator('#v-side [data-ss="probe"]').first().click(); // investigate one fact
+  await page.locator('#v-side [data-ss="go"]').first().click(); // then begin the scenes
+  await page.locator('#v-side [data-ss="pick"]').first().click();
+  await expect.poll(() => page.evaluate(() => 'saves/side' in (window as any).__docs)).toBe(true);
+  const keys = await page.evaluate(() => Object.keys((window as any).__docs));
+  expect(keys.filter((k) => k.startsWith('saves/slot'))).toEqual([]);
+  const side = await page.evaluate(() => JSON.parse((window as any).__docs['saves/side'].state));
+  expect(JSON.stringify(side)).toContain('qa1');
+  // the BA project sim reads SIMS/SACT from JSON too
+  await page.locator('#v-side [data-ss="home"]').first().click();
+  await page.locator('#v-side [data-ss="role"][data-r="ba"]').first().click();
+  await page.locator('#v-side [data-ss="simbrief"]').first().click();
+  await expect(page.locator('#v-side')).toContainText('ระบบจองคิวคลินิก');
+  expect(errors).toEqual([]);
+});
