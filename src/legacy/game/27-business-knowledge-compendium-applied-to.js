@@ -73,18 +73,10 @@ function rrDo(t,c){const v=t.dataset.v,R=risks().find(r=>r.c===c);if(!R)return;l
  S.rr=S.rr||{};S.rr[c]={k:v,m:S.month};comp('risk',v==='accept'?(R.s>=6?25:R.s>=4?55:75):80);learn('riskresp');log(`รับมือความเสี่ยง "${R.t}": ${msg}`);render();save();showQueue()}
 
 // ----- 1:1 with situational leadership + two-factor -----
-function ooOpts(p,C){const ms=mktSal(p),ot=S.deals.some(d=>d.id===p.as&&d.proj&&d.proj.ot),g=mode()==='guided',O=[];
- if(p.s<ms*.95)O.push(['pay','ปรับเงินเดือนให้เท่าตลาด',`+${B(ms-p.s)}/เดือน · ปัจจัยค้ำจุน (Herzberg): ลดความไม่พอใจ แต่ไม่ได้ทำให้อยากทุ่มเท`]);
- O.push(['chal','มอบงานที่ท้าทายและความรับผิดชอบใหม่ (Delegating)',p.k>=4?'เหมาะกับคนเก่งที่พร้อม: เป็นปัจจัยจูงใจโดยตรง':'คนที่ทักษะยังไม่ถึงอาจเครียดถ้าโยนงานยากให้เลย']);
- O.push(['coach','โค้ชและจับคู่สอนงาน (Coaching)',p.k<=3?'เหมาะกับคนที่ยังต้องการทักษะ: ได้ทั้งความสามารถและความมั่นใจ':'คนเก่งแล้วอาจรู้สึกถูกจู้จี้']);
- if(ot||p.m<50)O.push(['support','ลดภาระ ปิด OT ให้ได้พัก (Supporting)','เหมาะเมื่อปัญหาคือความเหนื่อย ไม่ใช่ทักษะ']);
+function ooOpts(p,C){const g=mode()==='guided',O=ENGINE.oneOnOneOptions(S,p,B);
  return `<h3 style="margin-top:12px">คุณจะตอบสนองอย่างไร</h3>${O.map(([v,l,h])=>`<button class="opt" data-act="oo" data-id="${p.id}" data-v="${v}"><b>${esc(l)}</b>${g?`<span class="hint">${esc(h)}</span>`:''}</button>`).join('')}<button data-act="close">แค่รับฟังไว้ก่อน</button>`}
-function ooDo(t,id){const p=S.team.find(x=>x.id===id),v=t.dataset.v;if(!p)return close();p.ooOpen=0;const ms=mktSal(p),ot=S.deals.find(d=>d.id===p.as&&d.proj&&d.proj.ot);let dm=0,fit=50,msg='';
- if(v==='pay'){p.s=ms;dm=4;fit=p.m<50&&p.s<ms*.9?70:55;msg=`ปรับเงินเดือน ${p.n} เป็น ${B(ms)} ความไม่พอใจเรื่องเงินหายไป แต่แรงจูงใจในงานยังเท่าเดิม`;learn('herzberg')}
- if(v==='chal'){const ok=p.k>=4||(!p.as&&p.k>=3);dm=ok?10:-3;fit=ok?90:30;msg=ok?`${p.n} ได้รับผิดชอบงานใหญ่ขึ้น ดูมีไฟขึ้นมาก`:`${p.n} รับงานที่ยากเกินทักษะ เครียดขึ้น`;learn('drive')}
- if(v==='coach'){const ok=p.k<=3;dm=ok?7:1;p.xp=(p.xp||0)+(ok?3:1);fit=ok?90:40;msg=ok?`จับคู่ ${p.n} กับคนที่เก่งกว่า เรียนรู้เร็วขึ้น`:`${p.n} รู้สึกว่าไม่จำเป็นต้องมีคนคอยสอน`}
- if(v==='support'){if(ot)ot.proj.ot=false;const ok=!!ot||p.m<50;dm=ok?8:2;fit=ok?85:45;msg=ok?`ให้ ${p.n} พักและปิด OT ขวัญกลับมา`:`${p.n} ไม่ได้เหนื่อย แค่อยากได้อย่างอื่น`}
- p.m=clamp(p.m+dm,0,100);comp('people',fit);learn('situational');log(`1:1 ${p.n}: ${msg}`);
+function ooDo(t,id){const p=S.team.find(x=>x.id===id),v=t.dataset.v;if(!p)return close();const {dm,fit,msg}=ENGINE.oneOnOne(S,p,v,B,learn);
+ comp('people',fit);learn('situational');log(`1:1 ${p.n}: ${msg}`);
  modal(`<h2><span class="ptitle">ผลการคุย</span></h2><p>${esc(msg)}</p><p class="note">ขวัญกำลังใจ ${dm>=0?'+':''}${dm} · ความเหมาะของสไตล์ผู้นำกับคนนี้ ${fit>=80?'สูง':fit>=50?'กลาง':'ต่ำ'} (Situational Leadership: เลือกสไตล์ตามทักษะและความพร้อมของแต่ละคน)</p><button class="pri" data-act="close">ปิด</button>`)}
 
 // ----- Balanced Scorecard (annual) -----
