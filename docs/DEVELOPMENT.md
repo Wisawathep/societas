@@ -92,7 +92,9 @@ bundle, so eval sees the engine version; `clashPrelude()` puts today's legacy de
     directives (`src/ui/Panels.tsx`); bottleneck, risk responses, VRIO, balance sheet + CCC,
     business outcomes (`src/ui/KnowledgePanels.tsx`).
     Pop-ups: legacy `modal(html, view)` draws a React view from `src/ui/modals.tsx` (legacy module `UI`)
-    inside #mbox when given one; done: learning cards (codex + unlock queue).
+    inside #mbox when given one; done: learning cards (codex + unlock queue), MA and OD (with the
+    shared `Options` and `Advisor` parts). Parity tests that render React views in the oracle realm
+    set `globalThis.window` to the oracle window first (see `tests/legacy/modal-ma-od.parity.test.ts`).
 14. ○ Side Story BA project sim (after James plays the prototype)
 
 Each step is a PR. The live artifact can be republished from `dist/index.html` at any step,
