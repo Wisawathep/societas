@@ -16,7 +16,8 @@ function slotRead(sn){if(sn==='err'||!sn)return {err:1};if(!sn.exists)return nul
 async function slotFlush(){while(saving)await new Promise(r=>setTimeout(r,60));if(S.profile&&db){dirty=true;await flush()}}
 function slotUse(n){SLOT=n;LSTG=null;ATQ.length=0;M=null;CHAIN=false;CONT=null;if(db)db.doc('saves/meta').set({cur:n,at:Date.now()}).catch(()=>{})}
 const slotTime=t=>{if(!t)return '';const d=new Date(t);return d.toLocaleDateString('th-TH',{day:'numeric',month:'short'})+' '+d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})};
-function slotModal(mode){
+let SLM='load';
+function slotModal(mode){SLM=mode;
  const cur=S.profile?SLOT:0;
  const rows=Array.from({length:NSLOT},(_,i)=>{const n=i+1,x=SLOTS[n],me=n===SLOT;
   const info=x&&x.err?'<span class="bad">อ่านสล็อตนี้ไม่ได้ ลองเปิดเกมใหม่อีกครั้ง</span>':x?`<b>${esc(x.name||'ไม่มีชื่อบริษัท')}</b><span class="note">เดือนที่ ${esc(x.month)}${x.len?' จาก '+esc(x.len):''} · เงินสด ${B(x.cash)}${x.over?' · จบเกมแล้ว':''}</span><span class="note">บันทึกล่าสุด ${slotTime(x.at)}</span>`:'<b class="note">ช่องว่าง</b>';
@@ -28,13 +29,14 @@ async function slotLoad(n,stay){if(!db)return;await slotFlush();let L=null;try{c
  if(!(L&&L.v===2&&L.profile)){note('โหลดสล็อต '+n+' ไม่สำเร็จ');return};slotUse(n);S=loadCustom(migrate(L));$('modal').classList.remove('open');note('โหลดสล็อต '+n+' · เดือน '+S.month);go(stay?'title':S.over?'company':'hq')}
 async function slotNew(n){await slotFlush();SLOTBACK=S.profile?SLOT:0;slotUse(n);S=fresh();dirty=false;$('modal').classList.remove('open');go('title');setup()}
 async function slotDel(n){if(!db)return;if(n===SLOT){while(saving)await new Promise(r=>setTimeout(r,60));dirty=false}
- try{await db.doc('saves/slot'+n).delete()}catch(e){{note('ลบไม่สำเร็จ: '+(e.message||e));return}}SLOTS[n]=null;if(n===SLOT){S=fresh();LSTG=null}note('ลบสล็อต '+n+' แล้ว');if(VIEW==='title')renderTitle();slotModal('load')}
+ try{await db.doc('saves/slot'+n).delete()}catch(e){{note('ลบไม่สำเร็จ: '+(e.message||e));return}}SLOTS[n]=null;const cur=n===SLOT;if(cur){S=fresh();LSTG=null}note('ลบสล็อต '+n+' แล้ว');if(cur&&VIEW!=='title')go('title');else if(VIEW==='title')renderTitle();slotModal(SLM)} // review flows #15
+let WANT=''; // page in the address bar at load: reopened once the save is loaded (review flows #13)
 async function boot(){
  // AI first: the no-DB early return below used to skip it, so AI never worked without saves
  try{sample=await window.claude?.use?.('sample')}catch(e){sample=null}
  try{
   db=await window.claude?.use?.('db');
-  if(!db){note('เปิดนอก claude.ai: เล่นได้แต่ไม่บันทึก');return}
+  if(!db){note('เปิดนอก claude.ai: เล่นได้แต่ไม่บันทึก');$('tsave').classList.add('nodb');return}
   const t=setTimeout(()=>{note('ฐานข้อมูลตอบช้า เล่นต่อได้ จะบันทึกเมื่อเชื่อมต่อได้')},10000);
   try{const m=await db.doc('saves/meta').get();const c=m.exists?+m.data().cur:1;if(c>=1&&c<=NSLOT)SLOT=c}catch(e){}
   const snaps=await Promise.all(Array.from({length:NSLOT},(_,i)=>db.doc('saves/slot'+(i+1)).get().catch(()=>'err')));clearTimeout(t);
@@ -43,7 +45,9 @@ async function boot(){
   let L=null;if(snap&&snap!=='err'&&snap.exists){try{L=JSON.parse(snap.data().state)}catch(e){}}
   // a company founded while the DB was still answering is kept, in a free slot if this one is taken (review bugs #6)
   if(S.profile){if(L&&L.profile){const free=Array.from({length:NSLOT},(_,i)=>i+1).find(n=>!SLOTS[n]);if(free)SLOT=free}save()}
-  else if(L&&L.v===2&&L.profile){S=loadCustom(migrate(L));$('modal').classList.remove('open');note('โหลดสล็อต '+SLOT+' · เดือน '+S.month);if(!SSON)go(VIEW==='title'?'title':VIEW)}
+  else if(L&&L.v===2&&L.profile){S=loadCustom(migrate(L));$('modal').classList.remove('open');note('โหลดสล็อต '+SLOT+' · เดือน '+S.month);if(!SSON)go(VIEW==='title'&&WANT?WANT:VIEW);
+   // a month report closed by a reload: carry on with its event or annual review (review flows #10)
+   if(!SSON&&!S.over&&(S.event||S.annual))setTimeout(()=>{if(!$('modal').classList.contains('open')){CHAIN=true;afterMonth()}},0)}
   else note('เกมใหม่ บันทึกอัตโนมัติลงสล็อต '+SLOT+' ทุกครั้งที่ตัดสินใจ');
   if(VIEW==='title')renderTitle();
  }catch(e){note('เชื่อมฐานข้อมูลไม่ได้: '+(e.message||e))}

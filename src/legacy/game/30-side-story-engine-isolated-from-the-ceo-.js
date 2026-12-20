@@ -6,9 +6,10 @@ const ssAll=r=>{const o={};ssSims(r).forEach(c=>Object.assign(o,c.cards));ssCh(r
 const ssCard=id=>{for(const c of Object.values(SSCH).concat(Object.values(typeof SIMS==='undefined'?{}:SIMS)))if(c.cards[id])return c.cards[id];return null};
 const SR=ENGINE.side; // Side Story chapter rules live in src/engine/side.ts
 const ssGrade=SR.grade;
-function ssSave(){try{if(db)db.doc('saves/side').set({state:JSON.stringify(SS),at:Date.now()})}catch(e){}}
-async function ssLoad(){if(SSL||!db)return;SSL=true;try{const s=await db.doc('saves/side').get();if(s.exists){const L=JSON.parse(s.data().state);if(L&&L.v===1){SS=L;SS.cards=SS.cards||[];SS.best=SS.best||{}}}}catch(e){}if(SSON)ssRender()}
-function openSide(){SSON=true;$('v-title').hidden=true;$('game').hidden=true;$('v-side').hidden=false;SSV={v:'home',r:null};ssLoad();ssRender();scrollTo(0,0)}
+let SSRDY=false;
+function ssSave(){if(db&&!SSRDY)return;try{if(db)db.doc('saves/side').set({state:JSON.stringify(SS),at:Date.now()})}catch(e){}}
+async function ssLoad(){if(SSL||!db){SSRDY=true;return}SSL=true;try{const s=await db.doc('saves/side').get();if(s.exists){const L=JSON.parse(s.data().state);if(L&&L.v===1){SS=L;SS.cards=SS.cards||[];SS.best=SS.best||{}}}}catch(e){}SSRDY=true;if(SSON)ssRender()}
+function openSide(){$('modal').classList.remove('open');if(ADVO)closeAdv();SSON=true;$('v-title').hidden=true;$('game').hidden=true;$('v-side').hidden=false;SSV={v:'home',r:null};ssLoad();ssRender();scrollTo(0,0)}
 function exitSide(){SSON=false;SSOV=null;$('v-side').hidden=true;go('title')}
 function ssStart(id){const C=SSCH[id];
  SS.cur=SR.startRun(id,C);SS.runs=(SS.runs||0)+1;SSV={v:'play',r:C.role};ssSave();ssRender();scrollTo(0,0)}
@@ -43,7 +44,7 @@ function ssSide(R,C){return `<section class="pan ssaside" aria-label="สถา�
  ${R.ph!=='res'?`<h3>สืบข้อมูลเพิ่ม</h3><div class="ssprobes">${C.probes.filter(p=>!R.f.includes(p.id)).map(p=>`<button data-ss="probe" data-id="${p.id}" ${R.t<p.c?'disabled':''}><b>${esc(p.l)}</b><small>${esc(p.tech)} · ใช้ ${p.c} ชม.</small></button>`).join('')||'<p class="note">สืบครบทุกเรื่องแล้ว</p>'}</div>`:''}</section>`}
 function ssPlay(){const R=SS.cur;if(!R){SSV={v:'home',r:null};return ssHome()}const C=SSCH[R.ch],RL=SSR[C.role];let main='';
  if(R.ph==='brief'){main=`<section class="pan"><h2><span class="ptitle">${esc(C.t)}</span></h2><p class="note">${esc(RL.n)} · บทที่ ${ssCh(C.role).indexOf(C)+1} · ${esc(C.client)}</p><p class="ssbrief">${esc(C.brief)}</p>
-  <div class="tip"><b>เคล็ดลับ</b><span>คุณมีเวลา ${C.time} ชั่วโมง แต่การสืบทุกเรื่องใช้ ${C.probes.reduce((a,p)=>a+p.c,0)} ชั่วโมง เลือกสิ่งที่คิดว่าจะเปลี่ยนการตัดสินใจได้มากที่สุด สืบเพิ่มระหว่างเรื่องได้ ตราบใดที่เวลายังเหลือ</span></div>
+  <div class="tip"><b>เคล็ดลับ</b><span>${(all=>all>C.time?`คุณมีเวลา ${C.time} ชั่วโมง แต่การสืบทุกเรื่องต้องใช้ ${all} ชั่วโมง เลือกสิ่งที่คิดว่าจะเปลี่ยนการตัดสินใจได้มากที่สุด`:`คุณมีเวลา ${C.time} ชั่วโมง พอสืบได้ทุกเรื่อง (${all} ชั่วโมง) แต่ลองคิดก่อนว่าเรื่องไหนจะเปลี่ยนการตัดสินใจ`)(C.probes.reduce((a,p)=>a+p.c,0))} สืบเพิ่มระหว่างเรื่องได้ ตราบใดที่เวลายังเหลือ</span></div>
   <div class="acts"><button class="pri" data-ss="go">เริ่มเรื่อง</button></div></section>`}
  else{const S0=C.sc[R.i],[nm,lk]=S0.who;
   main=`<section class="pan"><h2><span class="ptitle">${esc(S0.h)}</span> <span class="note">ฉาก ${R.i+1} จาก ${C.sc.length}</span></h2>
@@ -72,7 +73,7 @@ function ssRender(){if(!SSON)return;const el=$('v-side');Object.keys(SSCH).forEa
  el.innerHTML=ssHead()+`<main class="wrap ssmain">${body}</main><div class="ssov" ${SSOV?'':'hidden'} role="dialog" aria-modal="true"><div class="box">${SSOV?ssCardHTML(SSOV):''}</div></div><div class="sstoast" id="ssToast" role="status" hidden></div>`;
  if(SSOV)el.querySelector('.ssov [data-ss="ovclose"].pri')?.focus()}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-ss]');if(!t)return;const a=t.dataset.ss,id=t.dataset.id;
- if(a==='open')return openSide();if(!SSON)return;
+ if(a==='open')return openSide();if(!SSON)return;if(!SSRDY&&!['exit','home','card','ovclose'].includes(a))return; // review flows #19: wait for saves/side
  if(a==='exit')return exitSide();
  if(a==='home'){SSV={v:'home',r:null};SSOV=null;ssRender();return scrollTo(0,0)}
  if(a==='role'){SSV={v:'role',r:t.dataset.r};ssRender();return scrollTo(0,0)}

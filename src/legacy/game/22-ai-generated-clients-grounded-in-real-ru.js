@@ -31,7 +31,7 @@ async function genClient(auto,forceT){
  if(tk==='govs')learn('specific');if(tk==='corp')learn('quote');
  render();save();
  if(auto){if(tk==='govs'&&[7,8,9].includes(cm))learn('fiscal');log(`ลูกค้าติดต่อเข้ามาเอง: ${c.name}`);sigPush('inb',1);render();save();return c}
- if($('modal').classList.contains('open'))return c; // the lead is already in mail and sales; don't cover the month summary or a decision (review bugs #10)
+ if($('modal').classList.contains('open')||SSON||VIEW==='title')return c; // the lead is already in mail and sales; don't cover the month summary or a decision (review bugs #10)
  modal(`<p class="note">ลูกค้าใหม่${ok&&sample?' · สร้างโดย AI ตามกติกาจริง':''}</p><h2><span class="ptitle">${esc(c.name)}</span></h2><div class="msg them" style="max-width:100%">"${esc(c.opening)}"</div><p class="note">ประเภท: ${esc(T.tl)} · งบที่บอก ${B(budget)}</p><ul class="note">${T.rules.map(r=>`<li>${esc(r)}</li>`).join('')}</ul>${adv('spin')}<button class="pri" data-act="closego" data-id="sales">ไปที่ดีล</button>`);
 }
 

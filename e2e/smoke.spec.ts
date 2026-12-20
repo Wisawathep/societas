@@ -251,7 +251,8 @@ test('React sidebar CEO bar and mail popover', async ({ page }) => {
   await expect(page.locator('#sbMon')).toHaveText('มกราคม');
   await expect(page.locator('#sbPips i')).toHaveCount(10);
   await expect(page.locator('#sbApN')).toHaveText('10/10');
-  // a learning-card modal may be open over the page; use the legacy handlers directly
+  // a learning-card pop-up may be open, and the page behind a pop-up is inert: close it first
+  await page.evaluate(() => document.getElementById('modal')?.classList.remove('open'));
   await page.locator('#bMail').evaluate((b: HTMLElement) => b.click());
   await expect(page.locator('#mailPop')).toBeVisible();
   await expect(page.locator('#mailPop .mph')).toContainText('ยังไม่อ่าน');
@@ -277,6 +278,7 @@ test('AI executive answer goes through the typed sample check', async ({ page })
   await page.locator('#sName').fill('AiCo');
   for (let i = 0; i < 3; i++) await page.locator('#mbox button.pri').last().click();
   await page.locator('#nav [data-go="meeting"]').evaluate((b: HTMLElement) => b.click());
+  await page.evaluate(() => document.getElementById('modal')?.classList.remove('open'));
   await expect(page.locator('#exq')).toBeEnabled();
   await page.locator('#exq').fill('จ้าง Senior เพิ่มได้ไหม');
   await page.locator('#exf').evaluate((f: HTMLFormElement) => f.requestSubmit());
@@ -392,5 +394,38 @@ test('severance paid mid-month is booked as this month\'s expense (logic.md H3)'
   await page.locator('#bEnd').evaluate((b: HTMLElement) => b.click());
   await page.locator('#yEnd').evaluate((b: HTMLElement) => b.click());
   await expect(page.locator('#mbox')).toContainText('จ่ายไประหว่างเดือน: ค่าชดเชย');
+  expect(errors).toEqual([]);
+});
+
+test('pop-ups: Esc works wherever focus is and the page behind is inert (flows #7); reload keeps the page (flows #13)', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript(() => {
+    const store = ((window as any).__store ??= JSON.parse(sessionStorage.getItem('docs') || '{}'));
+    const ref = (p: string) => ({
+      get: async () => ({ exists: p in store, data: () => store[p] }),
+      set: async (v: unknown) => { store[p] = v; sessionStorage.setItem('docs', JSON.stringify(store)); },
+      delete: async () => { delete store[p]; sessionStorage.setItem('docs', JSON.stringify(store)); },
+    });
+    const col = () => ({ orderBy: () => col(), limit: () => col(), get: async () => ({ docs: [] }) });
+    (window as any).claude = { use: async (c: string) => (c === 'db' ? { doc: ref, collection: col } : null) };
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: /^เริ่มเกม/ }).click();
+  await page.locator('#sName').fill('KeyCo');
+  for (let i = 0; i < 3; i++) await page.locator('#mbox button.pri').last().click();
+  await page.evaluate(() => document.getElementById('modal')?.classList.remove('open'));
+  await page.locator('#bEnd').evaluate((b: HTMLElement) => b.click());
+  await expect(page.locator('#modal')).toHaveClass(/open/);
+  await expect(page.locator('#bEnd')).not.toBeFocused();
+  expect(await page.evaluate(() => (document.querySelector('#game>.shell') as HTMLElement & { inert: boolean }).inert)).toBe(true);
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#modal')).not.toHaveClass(/open/);
+  expect(await page.evaluate(() => (document.querySelector('#game>.shell') as HTMLElement & { inert: boolean }).inert)).toBe(false);
+  await page.evaluate(() => { location.hash = 'finance'; });
+  await expect.poll(() => page.evaluate(() => Object.keys(JSON.parse(sessionStorage.getItem('docs') || '{}')).some((k) => k.startsWith('saves/slot')))).toBe(true);
+  await page.reload();
+  await expect(page.locator('#v-finance')).toHaveClass(/on/);
   expect(errors).toEqual([]);
 });

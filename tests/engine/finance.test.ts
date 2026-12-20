@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bankruptcyCheck, closeVat, debtService, newClose, outflow, paidUpCapital, payOperating, runway, smeFor, taxToDate, taxYear, collectReceivables } from '../../src/engine/finance';
+import { bankruptcyCheck, calendarItems, closeVat, forecast, inputVat, debtService, newClose, outflow, paidUpCapital, payOperating, runway, smeFor, taxToDate, taxYear, collectReceivables } from '../../src/engine/finance';
 import { cit } from '../../src/engine/tax';
 import { fresh, type GameState } from '../../src/engine/state';
 
@@ -88,5 +88,30 @@ describe('finance rules', () => {
     const s = co({ month: 31, hist, years: [{ y: 1, tax: 135000 }, { y: 2, tax: 135000 }], whtCredit: 50000, whtUsed: 30000 } as never);
     // 6 months of year 3: profit 600k -> (600k-300k)*15% = 45,000, not cit(3M) on the whole game
     expect(taxToDate(s)).toEqual({ closed: 270000, open: 45000, credit: 20000, sme: true });
+  });
+
+  it('a lost startup receivable is written off with its WHT (logic.md L2)', () => {
+    const s = co({ month: 5, deals: [{ id: 'startup', stage: 'won', bust: true }], recv: [{ id: 'startup', l: 'งวด', a: 97000, v: 7000, wht: 3000, m: 5 }] } as never), c = newClose(s);
+    collectReceivables(s, c);
+    expect(c.cost).toBe(100000);
+    expect(s.cash).toBe(0);
+  });
+
+  it('subcontract income is billed with VAT and WHT and paid next month (logic.md L3)', () => {
+    const s = co({ month: 4, sub: { fee: 100000, until: 6, ids: [] } } as never), c = newClose(s);
+    calendarItems(s, c, 0);
+    expect([s.cash, c.rev, c.cin]).toEqual([0, 100000, 0]);
+    const r = (s.recv as { id: string; a: number; v: number; wht: number; m: number }[])[0]!;
+    expect([r.id, r.m]).toEqual(['sub', 5]);
+    expect([r.a, r.v, r.wht].map(Math.round)).toEqual([97000, 7000, 3000]);
+  });
+
+  it('forecast counts input VAT, scheduled tax, the April audit fee and a CIT refund (logic.md L4)', () => {
+    const s = co({ month: 15, cash: 1_000_000, pnd51: null, citDue: { a: 50000, m: 17 }, citRef: { a: 20000, m: 18 } } as never);
+    const f = forecast(s, 4), out = outflow(s), vin = inputVat(s);
+    expect(f[0]!.out).toBeCloseTo(out + vin, 6); // March
+    expect(f[1]!.out).toBeCloseTo(out + vin + 35000, 6); // April audit fee
+    expect(f[2]!.out).toBeCloseTo(out + vin + 50000, 6); // PND.50
+    expect(f[3]!.rin).toBe(20000); // refund
   });
 });

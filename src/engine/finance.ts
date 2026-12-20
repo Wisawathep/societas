@@ -8,7 +8,7 @@
 // port steps; they plug into `closeFinance` through hooks.
 import { CFG } from './config';
 import { cal, yr } from './calendar';
-import { cit, smeEligible, ssoCap } from './tax';
+import { cit, ewhtOn, smeEligible, ssoCap } from './tax';
 import type { Employee, GameState } from './state';
 import officeJson from '../content/legacy/OFFICE.json';
 import fundJson from '../content/legacy/FUND.json';
@@ -59,12 +59,21 @@ export const officeOf = (s: GameState): Office | undefined => OFFICE[profileStr(
 export const officeCost = (s: GameState): number => (s.profile ? officeOf(s)?.c ?? CFG.OFFICE : CFG.OFFICE);
 export const toolsCost = (s: GameState): number => CFG.TOOLS - (has(s, 'DevOps Engineer') ? 5000 : 0);
 export const employerSso = (p: Pick<Employee, 's'>, month: number): number => Math.min(p.s * CFG.SSO_RATE, ssoCap(month));
+/**
+ * Input VAT paid each month (review logic.md M6): tools and a co-working service carry VAT;
+ * building rent (own office) and working from home do not.
+ */
+export const inputVat = (s: GameState): number => {
+  const office = s.profile ? (s.profile.office as string | undefined) : 'cowork';
+  return Math.round((toolsCost(s) + (office === 'cowork' ? officeCost(s) : 0)) * CFG.VAT);
+};
+/** Yearly audit fee, paid every April from year 2. */
+export const auditFee = (s: GameState): number => (s.team.length > 8 ? 60000 : 35000);
 /** Monthly fixed outgoings: pay + employer SSO + office + tools. */
 export const burn = (s: GameState): number =>
   s.team.reduce((a, p) => a + p.s + employerSso(p, s.month), 0) + officeCost(s) + toolsCost(s);
 /** Burn plus the family-loan instalment. */
 export const outflow = (s: GameState): number => burn(s) + (s.loan > 0 ? LOAN_PAY : 0);
-/** OD interest per month; a finance-background CEO pays half. */
 /**
  * Corporate income tax for the whole game so far (review logic.md M1): closed years as filed,
  * plus this open year's estimate on its own profit, each year on its own SME bands.
@@ -89,6 +98,7 @@ export const paidUpCapital = (s: GameState): number => {
 /** Whether SME tax rates apply for a year with this revenue (review logic.md M5). */
 export const smeFor = (s: GameState, revenue: number): boolean => smeEligible(paidUpCapital(s), revenue);
 
+/** OD interest per month; a finance-background CEO pays half. */
 export const odRate = (s: GameState): number => CFG.OD_RATE * (profileStr(s, 'ceo') === 'fin' ? 0.5 : 1);
 
 // ---------- receivables (state.recv) ----------
@@ -106,8 +116,10 @@ export function collectReceivables(s: GameState, c: MonthClose) {
     const inv = ((s.inv as Invoice[] | undefined) ?? []).find((x) => x.no === r.no);
     if (inv) { inv.st = bust ? 'bad' : 'paid'; inv.pm = s.month; }
     if (bust) {
-      c.cost += r.a;
-      c.lines.push([`${r.l}: สตาร์ทอัพปิดตัว เก็บเงินไม่ได้ บันทึกเป็นค่าใช้จ่ายหนี้สูญ ${baht(r.a)}`, 0]);
+      // the whole billed amount was earned as revenue, WHT included (review logic.md L2)
+      const lost = r.a + (r.wht || 0);
+      c.cost += lost;
+      c.lines.push([`${r.l}: สตาร์ทอัพปิดตัว เก็บเงินไม่ได้ บันทึกเป็นค่าใช้จ่ายหนี้สูญ ${baht(lost)}`, 0]);
       c.learn.push('baddebt');
     } else {
       s.cash += r.a + (r.v || 0);
@@ -129,7 +141,7 @@ export function remitVat(s: GameState, c: MonthClose) {
   const v = num(s.vatPrev);
   if (!v) return;
   s.cash -= v;
-  c.lines.push(['นำส่ง VAT ของเดือนก่อน (ภ.พ.30) ไม่ใช่ค่าใช้จ่าย', -v]);
+  c.lines.push(['นำส่ง VAT ของเดือนก่อน (ภ.พ.30 ภายในวันที่ 15 หรือ 23 ถ้ายื่นออนไลน์) ไม่ใช่ค่าใช้จ่าย', -v]);
   s.vatPrev = 0;
 }
 
@@ -143,7 +155,7 @@ export function calendarItems(s: GameState, c: MonthClose, activeProjects: numbe
     c.lines.push([`ประกันสังคม: เพดานค่าจ้างขึ้นเป็น ${baht(ssoCap(s.month) * 20)} เงินสมทบสูงสุด ${baht(ssoCap(s.month))}/คน/เดือน ตามกฎกระทรวง`, 0]);
   if (cm === 4 && activeProjects) c.lines.push(['เมษายน: วันหยุดสงกรานต์ งานโปรเจคเดินช้าลงราว 15%', 0]);
   if (cm === 4 && s.month > 12) {
-    expense(s, c, 'ค่าสอบบัญชีและจัดทำงบการเงินประจำปี (ก่อนประชุมผู้ถือหุ้น)', s.team.length > 8 ? 60000 : 35000);
+    expense(s, c, 'ค่าสอบบัญชีและจัดทำงบการเงินประจำปี (ก่อนประชุมผู้ถือหุ้น)', auditFee(s));
     c.learn.push('audit');
   }
   for (const [k, label] of [['citDue', 'ภ.ง.ด.50 ภาษีเงินได้นิติบุคคลของปีก่อน'], ['pnd51', 'ภ.ง.ด.51 ประมาณการภาษีครึ่งปี']] as const) {
@@ -161,8 +173,10 @@ export function calendarItems(s: GameState, c: MonthClose, activeProjects: numbe
   const sub = s.sub as Subcontract | null | undefined;
   if (sub) {
     if (sub.until >= s.month) {
-      s.cash += sub.fee; c.rev += sub.fee; c.cin += sub.fee;
-      c.lines.push(['รายได้งานช่วง (Subcontract)', sub.fee]);
+      // billed like any service: VAT on top, 3% WHT, paid next month (review logic.md L3)
+      c.rev += sub.fee;
+      (s.recv as Receivable[]).push({ id: 'sub', l: 'ผู้รับเหมาหลัก: ค่างานช่วง', a: sub.fee * (1 - CFG.WHT_PRIVATE), v: sub.fee * CFG.VAT, wht: sub.fee * CFG.WHT_PRIVATE, m: s.month + 1 });
+      c.lines.push([`รายได้งานช่วง (Subcontract) ${baht(sub.fee)} วางบิลแล้ว รับเงินเดือนหน้า`, 0]);
       c.dc += s.team.filter((p) => (sub.ids ?? []).includes(p.id)).reduce((a, p) => a + p.s + employerSso(p, s.month), 0);
     } else {
       s.sub = null;
@@ -190,8 +204,7 @@ export function payOperating(s: GameState, c: MonthClose) {
   // Review logic.md M6: building rent is VAT-exempt (Revenue Code s.81(1)(ฑ)), so only tools and a
   // co-working service carry input VAT; rent of an own office has 5% WHT withheld for the landlord.
   const office = profileStr(s, 'office');
-  const vatBase = toolsCost(s) + (office === 'cowork' || !s.profile ? officeCost(s) : 0);
-  const vin = Math.round(vatBase * CFG.VAT);
+  const vin = inputVat(s);
   s.cash -= vin;
   s.vatIn = num(s.vatIn) + vin;
   c.lines.push([office === 'cowork' ? 'VAT ซื้อ 7% ของค่าบริการ Co-working และเครื่องมือ (ใบกำกับภาษีเต็มรูป นำไปหัก VAT ขายได้)' : 'VAT ซื้อ 7% ของค่าเครื่องมือ (ใบกำกับภาษีเต็มรูป นำไปหัก VAT ขายได้)', -vin]);
@@ -367,20 +380,25 @@ interface MaContract { fee: number; until: number }
 export function forecast(s: GameState, n = 6, est: Inflow[] = []): ForecastRow[] {
   const rows: ForecastRow[] = [];
   const recv = s.recv as Receivable[];
+  const due = (k: string, m: number) => { const x = s[k] as Due | null | undefined; return x && x.m === m && x.a > 0 ? x.a : 0; };
   let cash = s.cash, vatNext = num(s.vatPrev);
   for (let i = 0; i < n; i++) {
     const m = s.month + i;
-    const due = recv.filter((r) => (i === 0 ? r.m <= m : r.m === m));
-    const rin = due.reduce((a, r) => a + r.a + (r.v || 0), 0);
+    const inMonth = recv.filter((r) => (i === 0 ? r.m <= m : r.m === m));
+    const rin = inMonth.reduce((a, r) => a + r.a + (r.v || 0), 0);
     const ein = est.filter((e) => e.m === m).reduce((a, e) => a + e.a, 0);
-    const mai = ((s.ma as MaContract[] | undefined) ?? [])
-      .filter((x) => x.fee > 0 && x.until >= m - 1 && m > s.month)
-      .reduce((a, x) => a + x.fee * (1 - CFG.WHT_PRIVATE + CFG.VAT), 0);
-    const vatIn = due.reduce((a, r) => a + (r.v || 0), 0) + (ein * CFG.VAT) / (1 + CFG.VAT);
-    const out = outflow(s) + vatNext;
-    vatNext = vatIn;
-    cash += rin + ein + mai - out;
-    rows.push({ m, rin: rin + mai, ein, out, end: cash });
+    const ma = ((s.ma as (MaContract & { id?: string })[] | undefined) ?? []).filter((x) => x.fee > 0 && x.until >= m - 1 && m > s.month);
+    // review logic.md L4: MA clients on e-WHT withhold 1%; input VAT, scheduled tax, OD interest,
+    // the April audit fee and a CIT refund are all known in advance
+    const wht = (x: { id?: string }) => (findDeal(s, String(x.id))?.ewht && ewhtOn(m) ? CFG.WHT_E : CFG.WHT_PRIVATE);
+    const mai = ma.reduce((a, x) => a + x.fee * (1 - wht(x) + CFG.VAT), 0);
+    const vatOut = inMonth.reduce((a, r) => a + (r.v || 0), 0) + (ein * CFG.VAT) / (1 + CFG.VAT) + ma.reduce((a, x) => a + x.fee * CFG.VAT, 0);
+    const vin = inputVat(s);
+    const known = due('pnd51', m) + due('citDue', m) + (cal(m) === 4 && m > 12 ? auditFee(s) : 0) + (s.odUsed ? s.odUsed * odRate(s) : 0);
+    const out = outflow(s) + vatNext + vin + known;
+    vatNext = Math.max(0, vatOut - vin);
+    cash += rin + ein + mai + due('citRef', m) - out;
+    rows.push({ m, rin: rin + mai + due('citRef', m), ein, out, end: cash });
   }
   return rows;
 }

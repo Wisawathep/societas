@@ -2,11 +2,12 @@
 let VIEW='title';
 const VIEWS=['hq','achieve','inbox','sales','projects','meeting','team','company','strategy','finance','learn','docs','log','codex','howto'];
 function go(v){
+ if(SSON){SSON=false;SSOV=null;$('v-side').hidden=true} // the CEO game and Side Story never show together (review flows #5)
  if(!VIEWS.includes(v))v='title';if(!S.profile&&!['codex','howto'].includes(v))v='title';
  VIEW=v;menuOpen(false);mailPop(false);const nb=document.querySelector('#nav [data-go="'+v+'"]');$('crumb').textContent=v==='inbox'?'อีเมล':nb?nb.firstChild.textContent.trim():'';$('v-title').hidden=v!=='title';$('game').hidden=v==='title';
  VIEWS.forEach(x=>$('v-'+x).classList.toggle('on',x===v));
  document.querySelectorAll('#nav [data-go]').forEach(b=>{b.classList.toggle('cur',b.dataset.go===v);b.setAttribute('aria-current',b.dataset.go===v?'page':'false')});
- if(location.hash.slice(1)!==v){try{history.replaceState(null,'','#'+v)}catch(e){location.hash=v}}
+ if(location.hash.slice(1)!==v){try{history[S.profile&&VIEW!=='title'?'pushState':'replaceState'](null,'','#'+v)}catch(e){location.hash=v}} // Back moves between pages (review flows #13)
  render();window.scrollTo(0,0);if(v==='finance')learn('pnl');if(v==='log')loadMeets();if(v!=='title')showQueue();
 }
 addEventListener('hashchange',()=>go(location.hash.slice(1)));
@@ -131,7 +132,7 @@ const ceoLook=()=>({hair:'slick',bacc:['suit'],g:'steeple',tie:COLORS[S.profile&
 function pState(p){const d=p.as&&S.deals.find(x=>x.id===p.as);if(p.m<45||p.leaving)return'sad';if(p.as==='train')return'train';if(p.as==='sales')return'sales';if(d)return d.proj&&d.proj.ot?'ot':'work';return'idle'}
 const PST={work:['ทำโปรเจค','type'],ot:['ทำ OT','ot'],train:['ฝึกทักษะ','read'],sales:['ไปพบลูกค้า','talk'],idle:['ว่างงาน','phone'],sad:['ขวัญเสีย','sad']};
 function pcard(p,i){const st=pState(p),[lab,an]=PST[st],L=pLook(p);
- return `<figure class="pcard st-${st}" title="${esc(p.n)} · ${esc(p.r)}"><span class="pst">${lab}</span>${p.h===S.month?'<span class="pnew">ใหม่</span>':''}${portrait(Object.assign({anim:an,d:-((hsh(p.n)+i*7)%30)/10+'s',sweat:st==='ot'},L,st==='sad'?{tilt:14,arm:'',lean:-3}:{}))}<figcaption><b>${esc(String(p.n).split(' ')[0])}</b><span>${esc(p.r.replace(/ \(.+\)/,''))} · ทักษะ ${p.k}/5</span><i class="pm" style="--m:${p.m}%" aria-label="ขวัญกำลังใจ ${p.m}"></i></figcaption></figure>`}
+ return `<figure class="pcard st-${st}" title="${esc(p.n)} · ${esc(p.r)}"><span class="pst">${lab}</span>${p.h===S.month?'<span class="pnew">ใหม่</span>':''}${portrait(Object.assign({anim:an,d:-((hsh(p.n)+i*7)%30)/10+'s',sweat:st==='ot'},L,st==='sad'?{tilt:14,arm:'',lean:-3}:{}))}<figcaption><b>${esc(String(p.n).split(' ')[0])}</b><span>${esc(p.r.replace(/ \(.+\)/,''))} · ทักษะ ${p.k}/5</span><i class="pm" style="--m:${p.m}%" role="meter" aria-valuenow="${p.m}" aria-valuemin="0" aria-valuemax="100" aria-label="ขวัญกำลังใจ"></i></figcaption></figure>`}
 // renderOffice() is React now (src/ui/Office.tsx); each card is still legacy pcard() HTML.
 function execAv(r){return `<span class="av xp">${portrait(Object.assign({w:96,h:115,anim:r==='CTO'?'talk':'idle',d:-(r.length*.4)+'s'},EXL[r]||{}))}</span>`}
 function execScene(){return ''}

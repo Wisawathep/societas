@@ -11,15 +11,17 @@ const THF = ['มกราคม', 'กุมภาพันธ์', 'มีน�
 const useCo = () => { const s = useGame(); return s?.profile ? s : null; };
 
 export function SbCompany() { const s = useCo(); return s ? <>{(s.profile as { name?: string }).name || ''}</> : null; }
-export function SbYearMonth() { const s = useCo(); return s ? <>ปีที่ {yr(s.month as number)} เดือนที่ {cal(s.month as number)}</> : null; }
-export function SbMonth() { const s = useCo(); return s ? <>{THF[cal(s.month as number) - 1]}</> : null; }
+/** The month on the CEO bar: after the game ends the last month played, not the next one (review flows #16). */
+const shownMonth = (s: { month: unknown; over?: unknown }) => Math.max(1, (s.month as number) - (s.over ? 1 : 0));
+export function SbYearMonth() { const s = useCo(); return s ? <>ปีที่ {yr(shownMonth(s))} เดือนที่ {cal(shownMonth(s))}</> : null; }
+export function SbMonth() { const s = useCo(); return s ? <>{THF[cal(shownMonth(s)) - 1]}</> : null; }
 export function SbPips() {
   const s = useCo();
-  if (!s) return null;
+  if (!s || s.over) return null;
   const ap = s.ap as number, mx = Math.max(CFG.AP, ap);
   return <>{Array.from({ length: mx }, (_, i) => <i key={i} className={i < ap ? '' : 'used'} />)}</>;
 }
-export function SbApN() { const s = useCo(); return s ? <>{s.ap as number}/{CFG.AP}</> : null; }
+export function SbApN() { const s = useCo(); return s && !s.over ? <>{s.ap as number}/{CFG.AP}</> : null; }
 export function SbProgress() {
   const s = useCo();
   if (!s) return null;

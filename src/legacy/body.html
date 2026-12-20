@@ -39,10 +39,11 @@
  <div class="grp nco"><div class="gl">กลยุทธ์และผลงาน</div><button data-go="strategy">กลยุทธ์และ BI</button><button data-go="company">บริษัท</button><button data-go="achieve">ความสำเร็จ <span id="nAch"></span></button><button data-go="log">บันทึก</button></div>
  <div class="grp"><div class="gl">เรียนรู้</div><button data-go="learn">เรียนรู้และประเมิน</button><button data-go="codex">คลังความรู้ <span id="nCards">0</span></button><button data-go="howto">วิธีเล่น</button></div>
 </nav>
-<div class="ceop ceobar" id="ceoBar" role="status" aria-label="สถานะ CEO เดือนนี้"><div class="ceopor" id="ceoPor" aria-hidden="true"></div><div class="cbwho"><small>CEO</small><b id="cbCo"></b></div><div class="cbdate"><b id="sbYM"></b><span id="sbMon"></span></div><div class="sbap"><small class="sbl">แต้มเวลา CEO</small><span class="apbox sbpips" id="sbPips" aria-hidden="true"></span><b id="sbApN"></b></div><small id="sbProg"></small></div>
+<div class="ceop ceobar" id="ceoBar" aria-label="สถานะ CEO เดือนนี้"><div class="ceopor" id="ceoPor" aria-hidden="true"></div><div class="cbwho"><small>CEO</small><b id="cbCo"></b></div><div class="cbdate"><b id="sbYM"></b><span id="sbMon"></span></div><div class="sbap"><small class="sbl">แต้มเวลา CEO</small><span class="apbox sbpips" id="sbPips" aria-hidden="true"></span><b id="sbApN" role="status"></b></div><small id="sbProg"></small></div>
 <div class="scrim" id="scrim" hidden></div>
 <div class="content">
  <p class="note" id="saveNote">กำลังเชื่อมต่อฐานข้อมูล...</p>
+ <div id="noDb" class="overbar" role="status" hidden>โหมดไม่บันทึก: เปิดเกมนอก claude.ai เกมนี้จะหายเมื่อปิดหรือรีโหลดหน้า</div>
  <div id="overBar" class="overbar" hidden></div>
  <main class="view" id="v-hq">
   <div id="office" class="office"></div>
@@ -105,11 +106,13 @@
     <div><b>9</b><h3>ห้องประชุมผู้บริหาร</h3><p>CFO COO Sales HR รายงานทุกเดือน พร้อม Cash Flow Forecast 6 เดือน แต่ทีมอาจรายงานโปรเจคดีกว่าความจริง ถ้าไม่มี PM ให้ใช้ "ตรวจเชิงลึก" ดู SPI ของจริง</p></div>
     <div><b>10</b><h3>โหมดการเรียน</h3><p>Guided มีที่ปรึกษาและป้ายความเสี่ยงครบ, Realistic เตือนเฉพาะเรื่องใหญ่, Blind ไม่มีคำใบ้ ต้องตัดสินใจเองเหมือนชีวิตจริง</p></div>
     <div><b>11</b><h3>เล่นได้หลายปี</h3><p>ทุกปีงบประมาณ (เริ่มตุลาคม) จะมีงานประมูล e-Bidding ใหม่ 2 งาน วงเงินโตขึ้นตามปี ถ้าส่งมอบงานรัฐจนมีผลงานถึงเกณฑ์ใน TOR จะยื่นเองได้โดยไม่ต้องร่วมค้า เลือกเล่น 1 ปี 3 ปี หรือไม่จำกัด ทุกปีมีรอบจริงของบริษัทไทย: สงกรานต์ ค่าสอบบัญชี ภ.ง.ด.51 ภ.ง.ด.50 งานรัฐช่วงปลายปีงบประมาณ และสรุปประจำปีที่ต้องตัดสินใจขึ้นเงินเดือนและโบนัส ลูกค้าใหม่จะติดต่อเข้ามาตามชื่อเสียง และลูกค้าเดิมที่พอใจจะกลับมาพร้อมงานเฟสต่อไป</p></div>
-    <div><b>12</b><h3>เมนเทอร์</h3><p>เดือนละครั้ง ใช้ 1 แต้มคุยกับเมนเทอร์ เธอจะเลือกเรื่องที่ตรงกับสถานการณ์บริษัทตอนนั้น และปลดล็อกการ์ดใหม่ให้ 1 ใบ</p></div>
+    <div><b>12</b><h3>เมนเทอร์</h3><p>เดือนละครั้ง ใช้ 1 แต้มคุยกับเมนเทอร์ เธอจะเลือกเรื่องที่ตรงกับสถานการณ์บริษัทตอนนั้น และปลดล็อกการ์ดใหม่ให้ 1 ใบ หรือกดปุ่มแชทมุมขวาล่างเพื่อพิมพ์ถามคุณอรุณีได้ทุกเมื่อ (ตอบด้วย AI เมื่อเปิดเกมใน claude.ai)</p></div>
     <div><b>13</b><h3>เก็บการ์ดความรู้</h3><p>ทุกเหตุการณ์สำคัญจะเปิดการ์ดที่มีทฤษฎี ตัวอย่างจริง และประโยคที่เอาไปใช้กับลูกค้าจริงได้ ทบทวนได้ในคลังความรู้</p></div>
     <div><b>14</b><h3>บริษัทเสมือนจริง</h3><p>ลูกค้า ทีม สำนักงานบัญชี ธนาคาร และหน่วยงานรัฐจะส่งอีเมลมาหาคุณ (ไอคอนจดหมายมุมขวาบน ตัวเลขสีเหลืองคือฉบับที่ยังไม่อ่าน) เหตุการณ์สำคัญมาในรูปอีเมลที่ต้องตัดสินใจ ส่วนใบเสนอราคา สัญญา TOR ใบกำกับภาษี และรายงานรายเดือนถูกเก็บในแฟ้มเอกสารโดยอัตโนมัติ</p></div>
     <div><b>15</b><h3>8 หน้าจอของ CEO</h3><p>CEO Dashboard (เรื่องที่ต้องตัดสินใจและความเสี่ยง) · ขายและลูกค้า · โครงการ · การเงินและบัญชี · บุคลากร · ห้องประชุม (สั่งการได้เดือนละ 2 ข้อ) · กลยุทธ์และ BI (ตลาด คู่แข่ง Five Forces แผนเติบโต) · เรียนรู้และประเมิน (แบบทดสอบรายเดือน จุดบอด และพัฒนาการ)</p></div>
     <div><b>16</b><h3>ความสำเร็จ</h3><p>มี 48 เป้าหมายใน 7 หมวด แบ่งเป็นเหรียญทองแดง เงิน ทอง แต่ละข้อผูกกับการ์ดหลักคิด ดูความคืบหน้าและเป้าที่ใกล้สำเร็จได้ที่เมนูความสำเร็จ</p></div>
+    <div><b>17</b><h3>สล็อตเซฟ 5 ช่อง</h3><p>เกมบันทึกอัตโนมัติทุกครั้งที่ตัดสินใจ เก็บได้ 5 บริษัทแยกกัน เปิด "สล็อตเซฟ" ที่หน้าแรกเพื่อโหลด เริ่มใหม่ หรือลบ ถ้าเปิดเกมนอก claude.ai เกมจะไม่บันทึก</p></div>
+    <div><b>18</b><h3>Side Story</h3><p>ลองเป็นคนในทีม เช่น BA, SA, Developer, QA หรือ PM ในเรื่องสั้นของแต่ละบทบาท ผลใน Side Story แยกขาดจากบริษัทของคุณ ไม่กระทบเกม CEO</p></div>
    </div>
   </section>
  </div>

@@ -14,11 +14,18 @@ const LENS={'12':{t:'1 ปี (12 เดือน)',d:'โหมดฝึก จ
 const learn1=a=>{const k=a.find(k=>CARDS[k]&&!S.cards.includes(k)&&!S.queue.includes(k));if(k)learn(k)};
 const deal=id=>S.deals.find(d=>d.id===id);
 const log=t=>{S.log.unshift({m:S.month,t});S.log=S.log.slice(0,80);try{logToast(t)}catch(e){}};
+// UI notices (not enough time points, game over...) show like the log toast but are not saved
+// in the event log (review flows #17)
+const uiToast=t=>{try{logToast(t,1)}catch(e){}};
 let LTQ=[],LTT=null,LTH=null;
-function logToast(t){if(!S.profile||$('game').hidden||/^ปลดล็อกความสำเร็จ/.test(t))return;LTQ.push(String(t));if(!LTT)LTT=setTimeout(logToastShow,60)}
-function logToastShow(){LTT=null;const q=LTQ;LTQ=[];if(!q.length)return;const el=$('logToast'),sh=q.slice(0,3),more=q.length-sh.length;
- el.innerHTML=`<span class="ltk">บันทึก<em>${esc(mLab(S.month))}</em></span><span class="ltb">${sh.map(x=>`<span>${esc(x)}</span>`).join('')}${more>0?`<small>และอีก ${more} รายการ</small>`:''}</span><span class="ltgo">ดูบันทึก</span>`;
- el.setAttribute('aria-label','บันทึกใหม่: '+q.join(' · ')+' (กดเพื่อดูบันทึก)');el.hidden=false;el.classList.remove('out','in');void el.offsetWidth;el.classList.add('in');
+function logToast(t,ui){if(!S.profile||$('game').hidden||/^ปลดล็อกความสำเร็จ/.test(t))return;LTQ.push({t:String(t),m:S.month,ui:!!ui});if(!LTT)LTT=setTimeout(logToastShow,60)}
+function logToastShow(){LTT=null;
+ // wait while a pop-up is open: the toast sat above it and its link left the pop-up open (review flows #12)
+ if($('modal').classList.contains('open')&&LTQ.some(x=>!x.ui)){LTT=setTimeout(logToastShow,700);return}
+ const q=LTQ;LTQ=[];if(!q.length)return;const el=$('logToast'),sh=q.slice(0,3),more=q.length-sh.length,ui=q.every(x=>x.ui);
+ if(ui)el.removeAttribute('data-go');else el.setAttribute('data-go','log');
+ el.innerHTML=`<span class="ltk">${ui?'แจ้งเตือน':'บันทึก'}<em>${esc(mLab(q[0].m))}</em></span><span class="ltb">${sh.map(x=>`<span>${esc(x.t)}</span>`).join('')}${more>0?`<small>และอีก ${more} รายการ</small>`:''}</span>${ui?'':'<span class="ltgo">ดูบันทึก</span>'}`;
+ el.setAttribute('aria-label',(ui?'แจ้งเตือน: ':'บันทึกใหม่: ')+q.map(x=>x.t).join(' · ')+(ui?'':' (กดเพื่อดูบันทึก)'));el.hidden=false;el.classList.remove('out','in');void el.offsetWidth;el.classList.add('in');
  clearTimeout(LTH);LTH=setTimeout(()=>{el.classList.add('out');LTH=setTimeout(()=>{el.hidden=true;el.classList.remove('in','out')},320)},Math.min(7000,3600+q.length*700))}
 document.addEventListener('click',e=>{if(e.target.closest('#logToast')){clearTimeout(LTH);const el=$('logToast');el.hidden=true;el.classList.remove('in','out')}},true);
 const learn=id=>{if(!S.cards.includes(id)&&!S.queue.includes(id))S.queue.push(id)};

@@ -53,7 +53,7 @@ function consHTML(){const k=constraint();if(!k)return `<div class="cons"><b>ค�
 // ----- risk responses (ISO 31000) -----
 const RRT={runway:1,forecast:1,aging:1,evm:1,extension:1,testpyr:1};
 function rrHTML(r){const x=(S.rr||{})[r.c];if(x&&S.month-x.m<2)return `<br><span class="tag ok">รับมือแล้ว: ${({reduce:'ลดความเสี่ยง',transfer:'โอนความเสี่ยง',accept:'ยอมรับ'})[x.k]} (${mLab(x.m)})</span>`;
- return `<br><span class="rract"><button class="sm" data-act="rr" data-id="${r.c}" data-v="reduce">ลด (1)</button>${RRT[r.c]?`<button class="sm" data-act="rr" data-id="${r.c}" data-v="transfer">โอน</button>`:''}<button class="sm" data-act="rr" data-id="${r.c}" data-v="accept">ยอมรับ</button></span>`}
+ return `<br><span class="rract"><button class="sm" data-act="rr" data-id="${r.c}" data-v="reduce" title="ใช้ 1 แต้มลงมือลดโอกาสหรือผลกระทบของความเสี่ยงนี้">ลดความเสี่ยง (1 แต้ม)</button>${RRT[r.c]?`<button class="sm" data-act="rr" data-id="${r.c}" data-v="transfer" title="ส่งความเสี่ยงให้คนอื่นรับแทน เช่น ขายลูกหนี้ จ้างพาร์ทเนอร์ มีค่าใช้จ่าย">โอนความเสี่ยง</button>`:''}<button class="sm" data-act="rr" data-id="${r.c}" data-v="accept" title="รับรู้และเฝ้าดู ไม่ทำอะไรเพิ่ม">ยอมรับไว้</button></span>`}
 function rrDo(t,c){const v=t.dataset.v,R=risks().find(r=>r.c===c);if(!R)return;let msg='';
  const late=actDeals().map(d=>[d,pstat(d,true)]).sort((a,b)=>(a[1].spi||1)-(b[1].spi||1))[0];
  if(v==='reduce'){if(!spend(1))return;

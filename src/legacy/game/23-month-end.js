@@ -27,6 +27,7 @@ function endMonth(){
  S.deals.filter(x=>CLIENTS[x.id]&&CLIENTS[x.id].type==='gov'&&['tor','prep'].includes(x.stage)&&x.close&&x.close<=S.month).forEach(x=>{x.stage='lost';x.nogo=true;lines.push([`หมดเวลายื่นซอง: ${projName(x.id)}`,0])});
  const st=deal('startup');if(st&&st.stage==='won'&&!st.bust&&S.month>=st.wonM+3&&st.term!=='50/50'&&rnd()<.35)st.bust=true;
  const idle=busy===0;
+ if(S.tcgM&&S.od&&S.month>S.tcgM&&(S.month-S.tcgM)%12===0)xcost('ค่าธรรมเนียม บสย. ค้ำประกัน OD รายปี',CFG.OD_LIMIT*.0175); // review logic.md L1
  (S.pend||[]).forEach(([l,a])=>{mCost+=a;lines.push([`จ่ายไประหว่างเดือน: ${l} ${B(a)} (นับเป็นค่าใช้จ่ายเดือนนี้)`,0])});S.pend=[];
  {const c=ENGINE.newClose(S);Object.assign(c,{rev:mRev,cost:mCost,cin:mIn,dc:mDC});ENGINE.recordMonth(S,c)}
  {const o2=outflow(),rw2=o2?S.cash/o2:9;if(rw2<2)S.lowRw=(S.lowRw||0)+1;outc('fin',rw2>=3?80:rw2>=1.5?50:20);outc('ops',util>=60&&util<=90?80:util>=40?55:30);outc('people',avgM());const ng=forecast(3).find(r=>r.end<0);if(ng){S.fneg=(S.fneg||0)+1;mail('CFO','exec','เตือน: Cash Flow Forecast ติดลบ',`ถ้าเป็นไปตามแผน เงินสดจะติดลบในเดือน ${ng.m} ครับ\nควรเร่งเก็บเงิน ขอมัดจำงานใหม่ ชะลอการจ้าง หรือเตรียมวงเงิน OD`,{act:{l:'ดู Forecast',go:'finance'}})}if(ng)lines.push([`CFO เตือน: forecast บอกว่าเงินสดจะติดลบเดือน ${ng.m}`,0])}
