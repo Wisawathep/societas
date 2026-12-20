@@ -2,11 +2,12 @@
 let VIEW='title';
 const VIEWS=['hq','achieve','inbox','sales','projects','meeting','team','company','strategy','finance','learn','docs','log','codex','howto'];
 function go(v){
+ if(SSON){SSON=false;SSOV=null;$('v-side').hidden=true} // the CEO game and Side Story never show together (review flows #5)
  if(!VIEWS.includes(v))v='title';if(!S.profile&&!['codex','howto'].includes(v))v='title';
  VIEW=v;menuOpen(false);mailPop(false);const nb=document.querySelector('#nav [data-go="'+v+'"]');$('crumb').textContent=v==='inbox'?'อีเมล':nb?nb.firstChild.textContent.trim():'';$('v-title').hidden=v!=='title';$('game').hidden=v==='title';
  VIEWS.forEach(x=>$('v-'+x).classList.toggle('on',x===v));
  document.querySelectorAll('#nav [data-go]').forEach(b=>{b.classList.toggle('cur',b.dataset.go===v);b.setAttribute('aria-current',b.dataset.go===v?'page':'false')});
- if(location.hash.slice(1)!==v){try{history.replaceState(null,'','#'+v)}catch(e){location.hash=v}}
+ if(location.hash.slice(1)!==v){try{history[S.profile&&VIEW!=='title'?'pushState':'replaceState'](null,'','#'+v)}catch(e){location.hash=v}} // Back moves between pages (review flows #13)
  render();window.scrollTo(0,0);if(v==='finance')learn('pnl');if(v==='log')loadMeets();if(v!=='title')showQueue();
 }
 addEventListener('hashchange',()=>go(location.hash.slice(1)));

@@ -5,7 +5,8 @@ function close(){$('modal').classList.remove('open');render();save();setTimeout(
 // v7.4: close button (top-right). Decisions are postponed, never skipped: they wait on the Dashboard and must be made before the month ends.
 function mxDo(){const q=x=>$('mbox').querySelector(x);if(!$('modal').classList.contains('open'))return;
  if(q('#sNext,#pNext,#sGo')&&!S.profile){SETUPP=null;S.draftPlan=null;$('modal').classList.remove('open');if(SLOTBACK){const n=SLOTBACK;SLOTBACK=0;return slotLoad(n,1)}return go('title')}
- if(M)return endMeet();
+ if(M&&$('chat'))return endMeet();
+ if(M)M=null; // the meeting was covered by another pop-up: Esc closes that one, not the meeting (review flows #9)
  if(q('[data-act="afterMonth"]'))return afterMonth();
  if(q('[data-act="cont"]')){const f=CONT;CONT=null;$('modal').classList.remove('open');if(f)f();return}
  if(q('[data-act="ev"]')&&S.evShown){S.evPend=S.evShown;S.evShown=null;log('เลื่อนการตัดสินใจไว้ก่อน (ต้องตัดสินใจก่อนจบเดือน)');return close()}
@@ -18,7 +19,7 @@ function pendOpen(k,id){if(k==='ev'){const e=S.evPend;if(!e)return;S.evPend=null
  if(k==='neg'){const d=S.deals.find(x=>x.id===id&&x.stage==='proposed');if(d)return negModal(d);return}
  if(k==='annual'){S.annualPend=false;return annualReview()}}
 function pendGuard(){const P=pendList();if(!P.length)return false;toast('มีเรื่องที่เลื่อนไว้ ต้องตัดสินใจก่อนจบเดือน');pendOpen(...P[0]);return true}
-function toast(t){log(t);render()}
+function toast(t){uiToast(t);render()}
 function cardHTML(id){const c=CARDS[id];return `<h3>${esc(c.t)}</h3><div class="card"><h4>ทฤษฎี</h4><p>${esc(c.th)}</p></div><div class="card" style="border-color:var(--teal)"><h4 style="color:var(--teal)">Real-life Example</h4><p>${esc(c.ex)}</p>${c.src?`<p class="note"><a href="${esc(c.src)}" target="_blank" rel="noopener">แหล่งที่มา</a></p>`:''}</div><div class="card" style="border-color:var(--grn)"><h4 style="color:var(--grn)">เอาไปใช้พรุ่งนี้</h4><p>${esc(c.use)}</p></div>`}
 function showQueue(){
  if($('modal').classList.contains('open')||!S.queue.length)return;

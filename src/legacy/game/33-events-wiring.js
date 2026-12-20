@@ -11,7 +11,7 @@ document.addEventListener('click',e=>{
   if(a==='qualchoose')learn(t.dataset.v==='nogo'?'opportunity':'rfp');if(a==='kodo')learn1(['riskreg','premortem','dod','uat','stakeholder']);if(a==='sendprop')learn1(['anchor','margin','pyramid','objection']);if(a==='ot')learn('otlaw');if(a==='meet'&&id==='startup')learn('mvp');if(a==='ev'&&t.dataset.k==='late'&&t.dataset.v==='fact')learn('factoring')}
  if(a==='probe'){probeDo(t.dataset.k);return}
   if(a==='qlater'){S.queue.forEach(k=>{if(!S.cards.includes(k))S.cards.push(k)});S.unread=[...new Set([...(S.unread||[]),...S.queue])];S.queue=[];log('เก็บการ์ดไว้อ่านในคลังความรู้');return close()}
- if(a==='extend'){if(S.broke||S.cash<0||(LEN()>0&&S.month<=LEN()-1))return;S.profile.len=0;S.over=false;log('ตัดสินใจบริหารบริษัทต่อ ไม่กำหนดเวลาจบ');$('modal').classList.remove('open');save();go('hq');return}
+ if(a==='extend'){if(S.broke||S.cash<0||(LEN()>0&&S.month<=LEN()-1))return;S.profile.len=0;S.over=false;if(cal(S.month-1)===12)S.annualPend=true;/* review flows #20 */log('ตัดสินใจบริหารบริษัทต่อ ไม่กำหนดเวลาจบ');$('modal').classList.remove('open');save();go('hq');return}
  if(a==='annualdo')return annualDo();
  if(a==='close')return close();
  if(a==='howto'){menuOpen(false);const sec=$('v-howto').querySelector('section');modal(`<div class="howpop">${sec.innerHTML}</div><div class="acts"><button class="pri" data-act="howx">เข้าใจแล้ว</button></div>`);$('mbox').querySelector('.mx').focus({preventScroll:true});$('mbox').scrollTop=0;$('modal').scrollTop=0;return}
@@ -23,7 +23,7 @@ document.addEventListener('click',e=>{
  if(a==='slotnewok')return slotNew(+id);
  if(a==='slotdel')return slotConfirm('del',+id);
  if(a==='slotdelok')return slotDel(+id);
- if(a==='newgame'){if(!S.profile)return setup();if(db)return slotModal('new');return modal(`<h2><span class="ptitle">ก่อตั้งบริษัทใหม่?</span></h2><p>บริษัทปัจจุบัน ${esc(S.profile.name)} จะถูกแทนที่ บันทึกการประชุมเดิมยังอยู่ในฐานข้อมูล</p><div class="acts"><button class="pri" data-act="reset">เริ่มใหม่</button><button data-act="close">ยกเลิก</button></div>`)}
+ if(a==='newgame'){if(!S.profile)return setup();if(db)return slotModal('new');return modal(`<h2><span class="ptitle">ก่อตั้งบริษัทใหม่?</span></h2><p>บริษัทปัจจุบัน ${esc(S.profile.name)} จะถูกแทนที่${db?' บันทึกการประชุมเดิมยังอยู่ในฐานข้อมูล':' และเกมนี้ไม่ได้บันทึกลงฐานข้อมูล จึงย้อนกลับไม่ได้'}</p><div class="acts"><button class="pri" data-act="reset">เริ่มใหม่</button><button data-act="close">ยกเลิก</button></div>`)}
  if(a==='afilt'){AFILT=id;render();return}
  if(a==='mallread'){(S.mail||[]).forEach(m=>m.read=true);render();save();return}
  if(a==='mopen'){mailPop(false);MSEL=id;const x=(S.mail||[]).find(m=>m.id===id);if(x)x.read=true;if(VIEW!=='inbox')go('inbox');else render();save();return}
@@ -89,10 +89,14 @@ $('aLead2').onclick=()=>$('aLead').click();
 $('aMentor').onclick=()=>mentor();
 {const ab=document.querySelector('.appbar'),cb=$('ceoBar'),de=document.documentElement.style,f=()=>{de.setProperty('--abh',ab.offsetHeight+'px');de.setProperty('--cbh',(cb.offsetHeight||0)+'px')};try{const ro=new ResizeObserver(f);ro.observe(ab);ro.observe(cb)}catch(e){}addEventListener('resize',f);f()}
 $('aOD').onclick=()=>{if(S.od&&S.odCollat>0)return odClose();if(S.ap<1)return toast('แต้มเวลาไม่พอเดือนนี้');if(S.profile.ceo==='fin'){if(!spend(1))return;S.od=true;log('ธนาคารที่รู้จักอนุมัติ OD จากประวัติของ CEO');render();save();return}odOffer()};
-$('modal').addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();mxDo()}});
+// Esc closes the pop-up wherever focus is, and the page behind it is inert while it is open, so
+// Tab cannot reach "end month" behind a month report (review flows #7)
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('modal').classList.contains('open')&&!e.defaultPrevented){e.preventDefault();mxDo()}});
+new MutationObserver(()=>{const op=$('modal').classList.contains('open');document.querySelectorAll('#v-title,#v-side,#game>.appbar,#game>header,#game>.shell,#advFab,#advChat').forEach(el=>{el.inert=op})}).observe($('modal'),{attributes:true,attributeFilter:['class']});
+addEventListener('beforeunload',e=>{if(BOOTED&&!db&&S.profile){e.preventDefault();e.returnValue=''}}); // review flows #18
 
 const migrate=x=>{(x.team||[]).forEach(p=>{if(p.r==='Mid Developer')p.r=p.k>=4?'Senior Developer':'Junior Developer';else if(ROLE_MAP[p.r])p.r=ROLE_MAP[p.r]});(x.market||[]).forEach(c=>{if(c.r==='Mid Developer')c.r=c.k>=4?'Senior Developer':'Junior Developer';else if(ROLE_MAP[c.r])c.r=ROLE_MAP[c.r]});return x};
 const loadCustom=x=>{if(x.profile&&!x.plans)x.plans=[{strat:'diff',gm:40,rev:400000,swot:{},v:1,m:1}];Object.entries(x.custom||{}).forEach(([k,c])=>CLIENTS[k]=c);return x};
-const start=d=>{if(d&&d.v===2)S=loadCustom(migrate(d));go(location.hash.slice(1)||'title');boot()};
+const start=d=>{WANT=location.hash.slice(1);if(d&&d.v===2)S=loadCustom(migrate(d));go(WANT||'title');boot()};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
 

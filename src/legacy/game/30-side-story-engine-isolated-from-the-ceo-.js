@@ -6,9 +6,10 @@ const ssAll=r=>{const o={};ssSims(r).forEach(c=>Object.assign(o,c.cards));ssCh(r
 const ssCard=id=>{for(const c of Object.values(SSCH).concat(Object.values(typeof SIMS==='undefined'?{}:SIMS)))if(c.cards[id])return c.cards[id];return null};
 const SR=ENGINE.side; // Side Story chapter rules live in src/engine/side.ts
 const ssGrade=SR.grade;
-function ssSave(){try{if(db)db.doc('saves/side').set({state:JSON.stringify(SS),at:Date.now()})}catch(e){}}
-async function ssLoad(){if(SSL||!db)return;SSL=true;try{const s=await db.doc('saves/side').get();if(s.exists){const L=JSON.parse(s.data().state);if(L&&L.v===1){SS=L;SS.cards=SS.cards||[];SS.best=SS.best||{}}}}catch(e){}if(SSON)ssRender()}
-function openSide(){SSON=true;$('v-title').hidden=true;$('game').hidden=true;$('v-side').hidden=false;SSV={v:'home',r:null};ssLoad();ssRender();scrollTo(0,0)}
+let SSRDY=false;
+function ssSave(){if(db&&!SSRDY)return;try{if(db)db.doc('saves/side').set({state:JSON.stringify(SS),at:Date.now()})}catch(e){}}
+async function ssLoad(){if(SSL||!db){SSRDY=true;return}SSL=true;try{const s=await db.doc('saves/side').get();if(s.exists){const L=JSON.parse(s.data().state);if(L&&L.v===1){SS=L;SS.cards=SS.cards||[];SS.best=SS.best||{}}}}catch(e){}SSRDY=true;if(SSON)ssRender()}
+function openSide(){$('modal').classList.remove('open');if(ADVO)closeAdv();SSON=true;$('v-title').hidden=true;$('game').hidden=true;$('v-side').hidden=false;SSV={v:'home',r:null};ssLoad();ssRender();scrollTo(0,0)}
 function exitSide(){SSON=false;SSOV=null;$('v-side').hidden=true;go('title')}
 function ssStart(id){const C=SSCH[id];
  SS.cur=SR.startRun(id,C);SS.runs=(SS.runs||0)+1;SSV={v:'play',r:C.role};ssSave();ssRender();scrollTo(0,0)}
@@ -72,7 +73,7 @@ function ssRender(){if(!SSON)return;const el=$('v-side');Object.keys(SSCH).forEa
  el.innerHTML=ssHead()+`<main class="wrap ssmain">${body}</main><div class="ssov" ${SSOV?'':'hidden'} role="dialog" aria-modal="true"><div class="box">${SSOV?ssCardHTML(SSOV):''}</div></div><div class="sstoast" id="ssToast" role="status" hidden></div>`;
  if(SSOV)el.querySelector('.ssov [data-ss="ovclose"].pri')?.focus()}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-ss]');if(!t)return;const a=t.dataset.ss,id=t.dataset.id;
- if(a==='open')return openSide();if(!SSON)return;
+ if(a==='open')return openSide();if(!SSON)return;if(!SSRDY&&!['exit','home','card','ovclose'].includes(a))return; // review flows #19: wait for saves/side
  if(a==='exit')return exitSide();
  if(a==='home'){SSV={v:'home',r:null};SSOV=null;ssRender();return scrollTo(0,0)}
  if(a==='role'){SSV={v:'role',r:t.dataset.r};ssRender();return scrollTo(0,0)}
