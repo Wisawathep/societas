@@ -39,15 +39,17 @@ describe('executive and advisor answers', () => {
 });
 
 describe('AI-written client', () => {
-  const good = { name: 'คลินิก', who: 'หมอ', facts: { pain: { k: 'ปวด', v: 'จองซ้ำ', s: 'P' }, dm: { k: 'ใครอนุมัติ', v: 'หมอ', s: 'Z' }, junk: { k: 'x' } }, opt: { over: 'o', basic: 'b', fit: 'f' } };
+  const good = { name: 'คลินิก', who: 'หมอ', facts: { pain: { k: 'ปวด', v: 'จองซ้ำ', s: 'P' }, dm: { k: 'ใครอนุมัติ', v: 'หมอ', s: 'Z' }, junk: { k: 'x' }, งบ: { k: 'งบ', v: '3 แสน', s: 'S' }, เวลา: { k: 'เวลา', v: '2 เดือน', s: 'S' } }, opt: { over: 'o', basic: 'b', fit: 'f' } };
   it('needs a name, pain, decision maker and a fitting scope', () => {
     expect(parseGenClient(good)).not.toBeNull();
     expect(parseGenClient({ ...good, opt: { over: 'o' } })).toBeNull();
     expect(parseGenClient({ ...good, facts: { pain: good.facts.pain } })).toBeNull();
+    expect(parseGenClient({ ...good, facts: { ...good.facts, pain: { k: 'ปวด' } } })).toBeNull(); // pain without a value (review bugs #13)
+    expect(parseGenClient({ ...good, facts: { pain: good.facts.pain, dm: good.facts.dm } })).toBeNull(); // too few facts
   });
   it('drops facts without a value, fixes SPIN tags and fills a missing question', () => {
     const g = parseGenClient(good)!;
-    expect(Object.keys(g.facts)).toEqual(['pain', 'dm']);
+    expect(Object.keys(g.facts)).toEqual(['pain', 'dm', 'x3', 'x4']); // Thai keys get their own key
     expect(g.facts.dm!.s).toBe('S');
     expect(g.facts.pain!.q).toBe('เรื่องปวดเป็นยังไงบ้างครับ');
   });

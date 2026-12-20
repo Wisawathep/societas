@@ -320,3 +320,41 @@ test('Side Story plays from JSON content and saves only to saves/side', async ({
   await expect(page.locator('#v-side')).toContainText('ระบบจองคิวคลินิก');
   expect(errors).toEqual([]);
 });
+
+// fake artifact DB with a delay and optional failures; saves land in window.__docs
+const slowDb = (opts: { delay?: number; failSets?: number; docs?: Record<string, unknown> }) => {
+  const docs: Record<string, unknown> = opts.docs || {};
+  let fails = opts.failSets || 0;
+  const wait = () => new Promise((r) => setTimeout(r, opts.delay || 0));
+  const ref = (p: string) => ({
+    get: async () => { await wait(); return { exists: p in docs, data: () => docs[p] }; },
+    set: async (v: unknown) => { await wait(); if (p.startsWith('saves/slot') && fails > 0) { fails--; throw new Error('quota'); } docs[p] = v; },
+    delete: async () => { delete docs[p]; },
+  });
+  const col = () => ({ orderBy: () => col(), limit: () => col(), get: async () => ({ docs: [] }) });
+  (window as any).claude = { use: async (c: string) => (c === 'db' ? { doc: ref, collection: col } : null) };
+  (window as any).__docs = docs;
+};
+
+test('title waits for a slow DB before offering new game or continue (review bugs #6)', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript(slowDb, { delay: 1500 });
+  await page.goto('/');
+  await expect(page.locator('#tmenu button')).toHaveText(/กำลังโหลดเซฟ/);
+  await expect(page.locator('#tmenu button').first()).toBeDisabled();
+  await expect(page.locator('#tmenu [data-act="newgame"]')).toBeVisible({ timeout: 15000 });
+  expect(errors).toEqual([]);
+});
+
+test('a failed save is retried (review bugs #12)', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript(slowDb, { failSets: 1 });
+  await page.goto('/');
+  await page.locator('#tmenu [data-act="newgame"]').click();
+  await page.locator('#sName').fill('RetryCo');
+  for (let i = 0; i < 3; i++) await page.locator('#mbox button.pri').last().click();
+  await expect.poll(() => page.evaluate(() => Object.keys((window as any).__docs).some((k) => k.startsWith('saves/slot'))), { timeout: 15000 }).toBe(true);
+  expect(errors).toEqual([]);
+});

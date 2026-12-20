@@ -68,12 +68,17 @@ export function parseGenClient(raw: unknown): GenClient | null {
   const g = obj(raw), F = obj(g?.facts), O = obj(g?.opt);
   if (!g || typeof g.name !== 'string' || !F || !F.pain || !F.dm || !O || !O.fit) return null;
   const facts: Record<string, GenFact> = {};
-  Object.entries(F).slice(0, 6).forEach(([k, f0]) => {
+  Object.entries(F).slice(0, 6).forEach(([k, f0], i) => {
     const f = obj(f0);
     if (!f || !f.v) return;
     const s = typeof f.s === 'string' && /^[SPIN]$/.test(f.s) ? (f.s as GenFact['s']) : 'S';
-    facts[k.replace(/\W/g, '') || 'x'] = { k: cut(f.k, 40), v: cut(f.v, 220), q: cut(f.q || 'เรื่อง' + String(f.k ?? '') + 'เป็นยังไงบ้างครับ', 140), s };
+    // keys like Thai words clean to '': give each its own key instead of all landing on 'x'
+    let key = k.replace(/\W/g, '') || 'x' + i;
+    while (facts[key]) key += '_';
+    facts[key] = { k: cut(f.k, 40), v: cut(f.v, 220), q: cut(f.q || 'เรื่อง' + String(f.k ?? '') + 'เป็นยังไงบ้างครับ', 140), s };
   });
+  // the proposal and the hidden "fit" scope need a real pain and decision maker (review bugs #13)
+  if (!facts.pain || !facts.dm || Object.keys(facts).length < 3) return null;
   return {
     name: cut(g.name, 80), who: cut(g.who, 60), persona: cut(g.persona, 300), opening: cut(g.opening, 300), realism: cut(g.realism, 240), facts,
     opt: { over: cut(O.over, 90), basic: cut(O.basic, 90), fit: cut(O.fit, 90) },
