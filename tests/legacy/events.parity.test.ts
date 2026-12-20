@@ -1,0 +1,151 @@
+// Event parity: the build just before events moved (legacy/index.v10.html) runs its own
+// runEvent/evChoose/XEV; the same realm then runs today's src/legacy/game/13-events.js with
+// ENGINE.xevTable/baseEvent (src/engine/events.ts + src/content/events.json). For every event
+// and every choice on random companies, the whole game state, the event modal and the result
+// modal must match.
+import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { buildOracle, type BuildOracle } from './oracle-build';
+import { EVENTS, baseEvent, baseText, xevTable } from '../../src/engine/events';
+import { drawEvent } from '../../src/engine/month';
+import { outflow } from '../../src/engine/finance';
+import { mulberry32, pick, type Rng } from '../../src/engine/rng';
+
+const FILE13 = readFileSync(new URL('../../src/legacy/game/13-events.js', import.meta.url), 'utf8');
+const XENV = "{rng:rnd,client:id=>CLIENTS[id],projName:id=>projName(id),money:n=>B(n),rp:x=>rp(x),repAdj:(x,s,w,v)=>repAdj(x,s,w,v),xcost:(l,a,p)=>xcost(l,a,p),learn:k=>learn(k),addRecv:(d,p,l,m)=>addRecv(d,p,l,m),genClient:(i,k)=>genClient(i,k),addLead:id=>addLead(id),blkSet:w=>blkSet(w),invPaid:r=>invPaid(r),abandon:(d,w)=>abandon(d,w),repAll:()=>repAll()}";
+
+const ROLES = ['Project Manager (PM)', 'Business Analyst (BA)', 'System Analyst (SA)', 'Junior Developer', 'Senior Developer', 'DevOps Engineer', 'QA Engineer', 'Account Manager'];
+const IDS = ['clinic', 'gov', 'factory', 'startup', 'district'];
+
+/** A random company that makes most event conditions true some of the time. */
+function company(r: Rng, base: any) {
+  const s = JSON.parse(JSON.stringify(base));
+  const ri = (a: number, b: number) => a + Math.floor(r() * (b - a + 1));
+  s.month = ri(3, 40);
+  s.cash = ri(-200000, 3000000);
+  s.ap = ri(0, 10);
+  s.equity = r() < 0.3 ? 0.2 : 0;
+  s.profile = { name: 'ParityCo', color: '#e0001b', office: 'cowork', ceo: pick(r, ['dev', 'sales', 'fin']), fund: 'save', len: 0, focus: 'gov' };
+  s.plans = [{ strat: 'diff', gm: 40, rev: 400000, swot: {}, v: 1, m: 1 }];
+  s.team = Array.from({ length: ri(2, 8) }, (_, i) => ({ id: 'p' + i, n: 'คน' + i, r: pick(r, ROLES), k: ri(1, 5), s: ri(20, 90) * 1000, m: ri(20, 95), tr: '', h: 1, tm: ri(1, 30), as: '' }));
+  const ids = IDS.filter(() => r() < 0.7);
+  s.deals = ids.map((id) => {
+    const st = pick(r, ['won', 'won', 'won', 'proposed', 'lead']);
+    const effort = ri(20, 60), d: any = { id, stage: st, price: ri(3, 30) * 100000, facts: Array.from({ length: ri(0, 6) }, (_, i) => 'f' + i), qs: [], meet: 1, wonM: ri(1, 10), term: pick(r, ['30/40/30', '50/50']) };
+    if (st === 'proposed') d.decide = s.month + ri(-1, 2);
+    if (st === 'won') {
+      d.proj = { done: r() < 0.4 ? effort : ri(0, effort - 1), effort, q: ri(40, 95), start: s.month - ri(0, 6), planM: ri(2, 6), cost: r() < 0.3 ? d.price * 0.9 : ri(0, d.price / 2), ot: r() < 0.3, ms: [], rec: ri(0, d.price), debt: ri(0, 5) };
+      if (r() < 0.4) d.ko = { acc: r() < 0.5 ? 'x' : '', scope: r() < 0.5 ? 'x' : '' };
+      if (id === 'gov' || id === 'district') d.fineT = r() < 0.5 ? d.price * 0.12 : 0;
+      if (r() < 0.3) d.crs = [{ m: 1, v: 'crq', e: 4 }];
+    }
+    return d;
+  });
+  for (const p of s.team) if (r() < 0.6 && s.deals.some((d: any) => d.stage === 'won')) p.as = pick<any>(r, s.deals.filter((d: any) => d.stage === "won")).id;
+  s.recv = Array.from({ length: ri(0, 4) }, (_, i) => ({ id: pick(r, ids.length ? ids : IDS), l: 'งวด ' + i, a: ri(1, 9) * 50000, v: 3500, wht: 1500, m: s.month + ri(-1, 3), no: 'INV' + i }));
+  s.inv = s.recv.map((x: any) => ({ no: x.no, st: 'open' }));
+  s.ma = s.deals.filter((d: any) => d.proj && d.proj.done >= d.proj.effort && r() < 0.5).map((d: any) => ({ id: d.id, fee: 20000, pts: 1, until: s.month + 6 }));
+  s.years = r() < 0.5 ? [{ y: 1, pf: ri(-500000, 2000000) }] : [];
+  s.leads = r() < 0.5 ? ['factory'] : [];
+  s.poachId = s.team[0].id;
+  if (r() < 0.5) { s.rb = { govs: 75, corp: 75, sme: 75, talent: 60, bank: 60 }; s.rm = []; }
+  s.brokerId = 'gov';
+  if (!s.deals.some((d: any) => d.id === 'gov')) s.deals.push({ id: 'gov', stage: 'bid', price: 2000000, facts: [] });
+  if (!s.deals.some((d: any) => d.id === 'startup')) s.deals.push({ id: 'startup', stage: 'won', price: 600000, wonM: 1, facts: [], proj: { done: 5, effort: 30, q: 70 } });
+  return s;
+}
+
+async function setup() {
+  const L = await buildOracle('v10');
+  // AI client generation is async in the game; record calls instead so both sides stay in step
+  L.ev("genClient=(a,k)=>{S.gc=(S.gc||[]).concat([[a,k??null]])}");
+  // legacy names that collide with engine exports are renamed in the bundle, so eval sees the
+  // engine's version (outflow(s)); give the new code the legacy zero-argument form
+  (L.ev('window') as any).__E = { xevTable, baseEvent, baseText, EVENTS, outflow };
+  const NEW = L.ev<{ runEvent(): void; evChoose(k: string, v: string): void; XEV: any }>(`(()=>{const ENGINE=window.__E;const XENV=${XENV};const XEV=ENGINE.xevTable(()=>S,XENV);const outflow=()=>ENGINE.outflow(S);\n${FILE13}\n;return {runEvent,evChoose,XEV}})()`);
+  const OLD = L.ev<{ runEvent(): void; evChoose(k: string, v: string): void; XEV: any }>('({runEvent,evChoose,XEV})');
+  return { L, NEW, OLD };
+}
+
+const snap = (L: BuildOracle) => JSON.parse(JSON.stringify({ S: L.getS(), modal: L.ev("document.getElementById('mbox').innerHTML") }));
+
+function play(L: BuildOracle, side: { runEvent(): void; evChoose(k: string, v: string): void }, s: any, ev: any, v: string, seed: number) {
+  L.setS(JSON.parse(JSON.stringify(s)));
+  L.getS().event = JSON.parse(JSON.stringify(ev));
+  L.seed(seed);
+  side.runEvent();
+  const shown = snap(L);
+  side.evChoose(ev.k, v);
+  return { shown, after: snap(L) };
+}
+
+describe('events match the build before the port (legacy/index.v10.html)', () => {
+  it('every long-play event: condition, target, text and each choice', async () => {
+    const { L, NEW, OLD } = await setup();
+    const base = L.getS();
+    const r = mulberry32(5);
+    let runs = 0;
+    for (const k of Object.keys(EVENTS.xev)) {
+      let hits = 0;
+      for (let n = 0; n < 400 && hits < 6; n++) {
+        const s = company(r, base);
+        L.setS(JSON.parse(JSON.stringify(s)));
+        const okOld = !!OLD.XEV[k].c();
+        L.setS(JSON.parse(JSON.stringify(s)));
+        expect(!!NEW.XEV[k].c(), `${k} condition`).toBe(okOld);
+        if (!okOld) continue;
+        hits++;
+        // target (some targets mark the deal, so compare state too)
+        const seed = 1000 + n;
+        L.setS(JSON.parse(JSON.stringify(s))); L.seed(seed);
+        const ev: any = { k }; if (OLD.XEV[k].t) ev.t = OLD.XEV[k].t();
+        const sOld = JSON.stringify(L.getS());
+        L.setS(JSON.parse(JSON.stringify(s))); L.seed(seed);
+        const ev2: any = { k }; if (NEW.XEV[k].t) ev2.t = NEW.XEV[k].t();
+        expect(ev2, `${k} target`).toEqual(ev);
+        expect(JSON.stringify(L.getS())).toBe(sOld);
+        const s1 = JSON.parse(sOld);
+        for (const [v] of EVENTS.xev[k]!.o) {
+          const a = play(L, OLD, s1, ev, v, seed + 7), b = play(L, NEW, s1, ev, v, seed + 7);
+          expect(b.shown, `${k} shown`).toEqual(a.shown);
+          expect(b.after, `${k}/${v}`).toEqual(a.after);
+          runs++;
+        }
+      }
+      expect(hits, `${k} never happened in the random companies`).toBeGreaterThan(0);
+    }
+    expect(runs).toBeGreaterThan(150);
+  }, 120_000);
+
+  it('the eight base events: text and each choice', async () => {
+    const { L, NEW, OLD } = await setup();
+    const base = L.getS();
+    const r = mulberry32(9);
+    for (const k of Object.keys(EVENTS.base)) {
+      for (let n = 0; n < 12; n++) {
+        const s = company(r, base);
+        for (const [v] of EVENTS.base[k]!.o) {
+          const a = play(L, OLD, s, { k }, v, 77 + n), b = play(L, NEW, s, { k }, v, 77 + n);
+          expect(b.shown, `${k} shown`).toEqual(a.shown);
+          expect(b.after, `${k}/${v}`).toEqual(a.after);
+        }
+      }
+    }
+  }, 120_000);
+
+  it('the monthly draw picks the same event with either table', async () => {
+    const { L, NEW, OLD } = await setup();
+    const base = L.getS();
+    const r = mulberry32(13);
+    for (let n = 0; n < 300; n++) {
+      const s = company(r, base);
+      const rng = L.ev('rnd');
+      L.setS(JSON.parse(JSON.stringify(s))); L.seed(n);
+      drawEvent(L.getS(), { rng }, OLD.XEV);
+      const a = JSON.stringify(L.getS());
+      L.setS(JSON.parse(JSON.stringify(s))); L.seed(n);
+      drawEvent(L.getS(), { rng }, NEW.XEV);
+      expect(JSON.stringify(L.getS())).toBe(a);
+    }
+  }, 120_000);
+});

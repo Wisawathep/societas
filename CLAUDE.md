@@ -6,8 +6,9 @@
   legacy files may only shrink. Move a system out of legacy only with parity tests (or unchanged
   e2e baselines) and keep RNG draw order.
 - Game rules go in `src/engine/` as pure functions (no React/DOM, no Math.random: take an `Rng`).
-- Every rule ported from the legacy build needs a parity test in `tests/legacy/parity.test.ts`
-  using `legacy()` from `tests/legacy/oracle.ts`. If the port intentionally fixes a legacy bug,
+- Every rule ported from the legacy build needs a parity test: against v9.1 with `legacy()` from
+  `tests/legacy/oracle.ts`, or (phase 2) against the recorded build `legacy/index.v10.html` with
+  `buildOracle()` from `tests/legacy/oracle-build.ts`. If the port intentionally fixes a legacy bug,
   write the test for the fixed behaviour and say which review finding it fixes.
 - Keep the save format compatible (`src/engine/save.ts`). Never drop unknown state fields.
 - Content (cards, clients, events text) lives in JSON under `src/content/`, not in code.

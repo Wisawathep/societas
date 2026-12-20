@@ -70,7 +70,18 @@ growing. Rule from now on: new features and rule changes are written in `src/eng
 11. ✱ Month-end loop and events: `src/engine/month.ts` (MA billing + SLA, morale/utilization,
     experience, bid deadlines, startup bust, outcome scores, next month/AP, tender schedule,
     leavers, inbound leads, phase-2 offers, month flags, monthly event draw). Legacy `endMonth`
-    now only orchestrates and shows the summary. Next: event resolution (`XEV`, `EV` choices).
+    now only orchestrates and shows the summary. Event rules in `src/engine/events.ts` (all 17
+    long-play events incl. govterm, and the 8 base events: condition, target, effect of each
+    choice), all event text in `src/content/events.json`; legacy keeps the XEV shape through
+    `ENGINE.xevTable`. Still legacy: event modal/mail, process scores (cx swaps), mentor, annual review.
+
+Phase-2 parity oracle: `legacy/index.v10.html` is the build of main right before phase 2
+(3a0c8ad) with `window.__LEGACY_EVAL` (eval inside the legacy scope). `tests/legacy/oracle-build.ts`
+loads it; a parity test runs the old function and today's code in the same jsdom realm and
+compares the whole state (see `tests/legacy/events.parity.test.ts`). Record a newer oracle with
+`scripts/record-oracle.sh <ref> <name>` (the plugin adds the hook when `LEGACY_EVAL=1`).
+Legacy names that clash with engine exports (e.g. `outflow`, `burn`) are renamed in the bundle,
+so eval sees the engine version; shadow them in the eval prelude.
 12. ○ Hiring/HR (candidate market, interview, offer, fire/severance, 1:1, annual review) and negotiation
 13. ○ Remaining legacy HTML inside React: modals, project card, portraits, cut-ins, city
 14. ○ Side Story BA project sim (after James plays the prototype)
