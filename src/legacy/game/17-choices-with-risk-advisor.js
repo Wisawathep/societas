@@ -20,7 +20,7 @@ function pstat(d,truth){const p=d.proj;if(p.done>=p.effort)return{s:'Completed',
 // cash flow forecast
 function forecast(n=6){const rows=[],est=[];
  actDeals().forEach(d=>{const p=d.proj,c=CLIENTS[d.id],v=Math.max(.5,projV(d)),t=TERMS[d.term]||{m:.4,f:.3},w=c.type.startsWith('gov')?CFG.WHT_GOV:CFG.WHT_PRIVATE;
-  (c.type==='gov'?[[.33,.3],[.66,.4],[1,.3]]:[[.5,t.m],[1,t.f]]).forEach(([th,pct],i)=>{if(!pct||(p.ms||[]).includes(i))return;const mo=Math.ceil(Math.max(0,th*p.effort-p.done)/v);est.push({m:S.month+Math.max(0,mo-1)+(c.pay||1),a:d.price*pct*(1-w+CFG.VAT)})})});
+  (c.type==='gov'?[[.33,.3],[.66,.4],[1,.3]]:[[.5,t.m],[1,t.f]]).forEach(([th,pct],i)=>{if(!pct||(p.ms||[]).includes(i))return;const mo=Math.ceil(Math.max(0,th*p.effort-p.done)/v);est.push({m:S.month+Math.max(0,mo-1)+(c.pay||1),a:ENGINE.netPrice(d.price,c)*pct*(1-w+CFG.VAT)})})});
  let cash=S.cash,vatNext=S.vatPrev||0;
  for(let i=0;i<n;i++){const m=S.month+i;
   const rin=S.recv.filter(r=>i===0?r.m<=m:r.m===m).reduce((a,r)=>a+r.a+(r.v||0),0),ein=est.filter(e=>e.m===m).reduce((a,e)=>a+e.a,0),mai=(S.ma||[]).filter(x=>x.fee>0&&x.until>=m-1&&m>S.month).reduce((a,x)=>a+x.fee*(1-CFG.WHT_PRIVATE+CFG.VAT),0);

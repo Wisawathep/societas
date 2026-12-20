@@ -95,8 +95,13 @@ export function projectV(s: GameState, d: Deal): number {
 }
 
 /** Invoice a milestone: amount net of WHT, VAT on top (legacy `addRecv`). */
+/** Government prices include VAT (e-GP bid documents); private prices exclude it (review logic.md H1). */
+export const vatIncluded = (c: { type: string }) => String(c.type).startsWith('gov');
+/** Contract price before VAT: what the company earns as revenue. */
+export const netPrice = (price: number, c: { type: string }) => (vatIncluded(c) ? price / (1 + CFG.VAT) : price);
+
 export function addReceivable(s: GameState, d: Deal, c: Client, pct: number, label: string, m: number) {
-  const w = whtRate(c.type, !!d.ewht, s.month), base = d.price * pct;
+  const w = whtRate(c.type, !!d.ewht, s.month), base = netPrice(d.price, c) * pct;
   (s.recv as Receivable[]).push({ id: d.id, l: `${c.who}: ${label}`, a: base * (1 - w), v: base * CFG.VAT, wht: base * w, m });
 }
 
@@ -164,7 +169,7 @@ export function runProjects(s: GameState, c: MonthClose, e: ProjectEnv): { act: 
     p.done = Math.min(p.effort, p.done + add);
     if (p.ot) { otCost += mem.reduce((x, m) => x + m.s * 0.25, 0); learn('ot'); }
     // Change Requests add contract value (d.crV) that is earned with progress (review logic.md M2)
-    const r = Math.max(0, ((d.price + n(d.crV)) * p.done) / p.effort - (p.rec || 0));
+    const r = Math.max(0, (netPrice(d.price + n(d.crV), cl) * p.done) / p.effort - (p.rec || 0));
     p.rec = (p.rec || 0) + r; c.rev += r;
     p.q = clamp(p.q + (isMgd ? 4 : 0) + (mem.some((x) => x.r === 'Project Manager (PM)') ? 3 : 0) + (mem.some((x) => x.r === 'Business Analyst (BA)') ? 2 : 0)
       + (mem.some((x) => x.r === 'System Analyst (SA)') ? 2 : 0) + mem.filter((x) => x.tr === 'ละเอียด').length * 2 - (p.ot ? 5 : 0)
@@ -209,7 +214,8 @@ function deliver(s: GameState, c: MonthClose, e: ProjectEnv, d: Deal, cl: Client
     lines.push(['เก็บโมดูลจากโครงการนี้เข้าคลังโค้ดของบริษัท งานกลุ่มเดียวกันครั้งหน้าจะเร็วขึ้น', 0]);
   }
   if (p.bc && d.price) {
-    d.actGM = (d.price - (p.cost || 0) / (p.ds || 1)) / d.price;
+    const np = netPrice(d.price, cl);
+    d.actGM = (np - (p.cost || 0) / (p.ds || 1)) / np;
     lines.push([`${e.projName(d.id)}: กำไรขั้นต้นตอนเสนอ ${Math.round((d.estGM || 0) * 100)}% → จริง ${Math.round(d.actGM * 100)}%`, 0]);
     if (d.actGM < (d.estGM || 0) - 0.1) learn('planfall');
     e.outc('ops', d.actGM >= (d.estGM || 0) - 0.05 ? 80 : 40);

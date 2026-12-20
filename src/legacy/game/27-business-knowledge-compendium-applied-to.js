@@ -15,7 +15,7 @@ const smeGov=p=>govYear()+p<=revRef();
 
 // ----- negotiation: BATNA / ZOPA -----
 function batna(d){const o=outflow(),rw=o?S.cash/o:9,others=Math.max(0,wPipe()-(PROB[d.stage]||0)*d.price),sc=others/Math.max(1,burn()*3)+rw/6;return {rw,others,sc,lv:sc>=1.3?'แข็ง':sc>=.7?'กลาง':'อ่อน',adj:sc>=1.3?.08:sc>=.7?0:-.08}}
-function batnaHTML(d){const b=batna(d),cost=d.estCost||0,oe=((CLIENTS[d.id]||{}).options||[]).find(o=>o.id===d.opt),res=cost?Math.ceil((cost+(oe?oe.effort*ohPt():0))/10000)*10000:0,g15=d.price*.85,gm=v=>v?Math.round((v-cost)/v*100)+'%':'-';
+function batnaHTML(d){const b=batna(d),cost=d.estCost||0,oe=((CLIENTS[d.id]||{}).options||[]).find(o=>o.id===d.opt),res=cost?Math.ceil((cost+(oe?oe.effort*ohPt():0))/10000)*10000:0,g15=d.price*.85,gm=v=>{v=ENGINE.netPrice(v,CLIENTS[d.id]||{type:''});return v?Math.round((v-cost)/v*100)+'%':'-'};
  return `<div class="advice"><b>อำนาจต่อรองของคุณ (BATNA): <span class="${b.lv==='แข็ง'?'ok':b.lv==='อ่อน'?'bad':'warn'}">${b.lv}</span></b><br>ทางเลือกสำรองถ้าดีลนี้ไม่เกิด: งานอื่นในมือ (ถ่วงน้ำหนัก) ${B(b.others)} · Runway ${b.rw.toFixed(1)} เดือน${cost?`<br>ZOPA: ราคาต่ำสุดที่ไม่ขาดทุน (ต้นทุนตรง + ค่าใช้จ่ายส่วนกลาง) ≈ <b>${B(res)}</b> · ราคาเสนอ ${B(d.price)} (GM ${gm(d.price)}) · ถ้าลด 15% เหลือ ${B(g15)} (GM ${gm(g15)})${g15<res?' <b class="bad">ต่ำกว่าราคาต่ำสุด</b>':''}`:''}</div>`}
 
 // ----- MEDDPICC + buying center -----
@@ -108,7 +108,7 @@ function vrioHTML(){const sr=S.team.filter(p=>isDev(p.r)&&p.k>=4),ten=S.team.len
 
 // ----- balance sheet + CCC -----
 function bsHTML(){const F=FUND[S.profile.fund]||{cash:0},cap=F.cash-(F.loan||0)+(S.capIn||0),ar=S.recv.reduce((a,r)=>a+r.a+(r.wht||0)+(r.v||0),0);
- let ca=0,cl=0;S.deals.filter(d=>d.stage==='won'&&d.proj&&d.price).forEach(d=>{const c=CLIENTS[d.id];if(!c)return;const t=TERMS[d.term]||{d:0,m:.4,f:.3},mile=String(c.type)==='gov'?[.3,.4,.3]:[t.m,t.f],bil=d.price*(((t.d&&c.type!=='gov')?t.d:0)+(d.proj.ms||[]).reduce((a,i)=>a+(mile[i]||0),0)),rec=d.proj.rec||0;if(rec>bil)ca+=rec-bil;else cl+=bil-rec});
+ let ca=0,cl=0;S.deals.filter(d=>d.stage==='won'&&d.proj&&d.price).forEach(d=>{const c=CLIENTS[d.id];if(!c)return;const t=TERMS[d.term]||{d:0,m:.4,f:.3},mile=String(c.type)==='gov'?[.3,.4,.3]:[t.m,t.f],bil=ENGINE.netPrice(d.price,c)*(((t.d&&!ENGINE.vatIncluded(c))?t.d:0)+(d.proj.ms||[]).reduce((a,i)=>a+(mile[i]||0),0)),rec=d.proj.rec||0;if(rec>bil)ca+=rec-bil;else cl+=bil-rec});
  const wht=Math.max(0,(S.whtCredit||0)-(S.whtUsed||0)),bond=S.bonds||0,A=[['เงินสด',S.cash],['ลูกหนี้การค้า (รวม VAT)',ar],['งานที่ทำแล้วยังไม่วางบิล',ca],['ภาษีถูกหัก ณ ที่จ่าย (เครดิตภาษี)',wht],['เงินวางหลักประกัน',bond],['ภาษีซื้อรอหัก (VAT)',S.vatIn||0]],
  L=[['VAT รอนำส่ง',(S.vatPrev||0)+(S.vatDue||0)],['VAT ขายที่ยังไม่ถึงกำหนด (ในลูกหนี้)',S.recv.reduce((a,r)=>a+(r.v||0),0)],['เงินรับล่วงหน้าจากลูกค้า',cl],['เงินเบิกเกินบัญชี (OD)',S.odUsed||0],['เงินยืมครอบครัว',S.loan||0],['ภาษีเงินได้ค้างจ่าย',((S.citDue||{}).a||0)+((S.pnd51||{}).a||0)]],
  tA=A.reduce((a,x)=>a+x[1],0),tL=L.reduce((a,x)=>a+x[1],0),eq=tA-tL;
