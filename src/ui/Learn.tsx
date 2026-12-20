@@ -1,5 +1,6 @@
 // Learning & assessment screen (legacy renderLearn). The scores still come from legacy scoring
 // functions through the bridge; charts and bars that are legacy HTML are embedded as is.
+import { CompetencyBars } from './Panels';
 import { legacyHelpers, useGame } from '../store/bridge';
 import { CARDS } from '../content/cards';
 import { Html } from './Html';
@@ -48,7 +49,7 @@ export function Learn() {
         </section>
       </div>
       <div>
-        <section className="pan"><h2><span className="ptitle">ความสามารถ CEO</span> <span className="note">8 ด้าน</span></h2><Html html={H.compHTML()} /></section>
+        <section className="pan"><h2><span className="ptitle">ความสามารถ CEO</span> <span className="note">8 ด้าน</span></h2><CompetencyBars /></section>
         <section className="pan">
           <h2><span className="ptitle">วิเคราะห์เหตุผลการตัดสินใจ</span></h2>
           {dl.length ? (

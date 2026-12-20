@@ -1,5 +1,6 @@
 // Executive meeting room (legacy renderMeeting): CFO/COO/Sales/HR/CTO reports, ask an executive
 // (AI), monthly directives, 6-month cash forecast, CEO competencies and the decision log.
+import { Directives, ForecastTable, CompetencyBars } from './Panels';
 import { useRef, type FormEvent } from 'react';
 import { legacyHelpers, useGame } from '../store/bridge';
 import { Html } from './Html';
@@ -42,15 +43,15 @@ export function Meeting() {
           ))}
           <AskExec roles={R.map(([r]) => r)} />
         </section>
-        <Html html={H.dirHTML()} />
+        <Directives />
         <section className="pan">
           <h2><span className="ptitle">Cash Flow Forecast</span> <span className="note">6 เดือนข้างหน้า</span></h2>
-          <Html html={H.fcHTML()} />
+          <ForecastTable />
           <button className="sm" data-act="card" data-id="forecast">หลักคิด</button>
         </section>
       </div>
       <div>
-        <section className="pan"><h2><span className="ptitle">ความสามารถ CEO</span> <span className="note">8 ด้าน</span></h2><Html html={H.compHTML()} /></section>
+        <section className="pan"><h2><span className="ptitle">ความสามารถ CEO</span> <span className="note">8 ด้าน</span></h2><CompetencyBars /></section>
         <section className="pan">
           <h2><span className="ptitle">บันทึกการตัดสินใจ</span></h2>
           {dl.length ? dl.slice(0, 12).map((e, i) => (

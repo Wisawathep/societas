@@ -1,5 +1,6 @@
 // Finance summary screen (legacy finance()): cash chart, P&L, position, monthly table,
 // cash-flow forecast, receivables and project margins. The forecast table is still legacy HTML.
+import { ForecastTable } from './Panels';
 import { legacyHelpers, useGame } from '../store/bridge';
 import { mLab } from '../engine/calendar';
 import { taxToDate, type Receivable } from '../engine/finance';
@@ -75,7 +76,7 @@ export function Finance() {
       </section>
       <section className="pan">
         <h2><span className="ptitle">Cash Flow Forecast</span> <span className="note">6 เดือนข้างหน้า</span></h2>
-        <Html html={H.fcHTML()} />
+        <ForecastTable />
       </section>
       <section className="pan">
         <h2><span className="ptitle">ลูกหนี้ (Accounts Receivable)</span></h2>

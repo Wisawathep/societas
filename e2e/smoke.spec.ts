@@ -418,11 +418,18 @@ test('pop-ups: Esc works wherever focus is and the page behind is inert (flows #
   await page.locator('#bEnd').evaluate((b: HTMLElement) => b.click());
   await expect(page.locator('#modal')).toHaveClass(/open/);
   await expect(page.locator('#bEnd')).not.toBeFocused();
-  expect(await page.evaluate(() => (document.querySelector('#game>.shell') as HTMLElement & { inert: boolean }).inert)).toBe(true);
+  // inert is set by a MutationObserver after the class changes: poll (a single read raced under load)
+  await expect.poll(() => page.evaluate(() => (document.querySelector('#game>.shell') as HTMLElement & { inert: boolean }).inert)).toBe(true);
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await page.keyboard.press('Escape');
   await expect(page.locator('#modal')).not.toHaveClass(/open/);
-  expect(await page.evaluate(() => (document.querySelector('#game>.shell') as HTMLElement & { inert: boolean }).inert)).toBe(false);
+  // closing can queue a follow-up pop-up (a learning card); while one is open the page must stay inert.
+  // Dismiss follow-ups with Esc, then the page must be usable again.
+  await expect.poll(async () => {
+    const st = await page.evaluate(() => ({ open: document.getElementById('modal')!.classList.contains('open'), inert: (document.querySelector('#game>.shell') as HTMLElement & { inert: boolean }).inert }));
+    if (st.open) { expect(st.inert).toBe(true); await page.keyboard.press('Escape'); }
+    return st.open || st.inert;
+  }).toBe(false);
   await page.evaluate(() => { location.hash = 'finance'; });
   await expect.poll(() => page.evaluate(() => Object.keys(JSON.parse(sessionStorage.getItem('docs') || '{}')).some((k) => k.startsWith('saves/slot')))).toBe(true);
   await page.reload();
