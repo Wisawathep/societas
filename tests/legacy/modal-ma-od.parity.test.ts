@@ -3,52 +3,24 @@
 // new modal() run against the build before the port (legacy/index.v10.html) in the same jsdom
 // realm: same pop-up markup (React's #mboxR wrapper unwrapped) and same state afterwards.
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { buildOracle, clashPrelude } from './oracle-build';
+import { buildOracle, clashPrelude, fnSource, reactInRealm } from './oracle-build';
 import * as ENGINE from '../../src/engine';
-import type { LegacyHelpers } from '../../src/store/bridge';
 import { mulberry32, pick } from '../../src/engine/rng';
 
-const GAME = new URL('../../src/legacy/game/', import.meta.url);
-const file = (f: string) => readFileSync(new URL(f, GAME), 'utf8');
-function fnSource(src: string, name: string): string {
-  const a = src.indexOf(`function ${name}(`);
-  if (a < 0) throw new Error(name);
-  let i = src.indexOf('{', a), depth = 0;
-  for (; i < src.length; i++) { if (src[i] === '{') depth++; else if (src[i] === '}' && --depth === 0) break; }
-  return src.slice(a, i + 1);
-}
-const NEW_SRC = [fnSource(file('08-modal.js'), 'modal'), ...['maOffer', 'maChoose'].map((n) => fnSource(file('15-ma.js'), n)), ...['odOffer', 'odChoose'].map((n) => fnSource(file('16-od-bank-credit.js'), n))].join('\n');
+const NEW_SRC = [fnSource('08-modal.js', 'modal'), fnSource('15-ma.js', 'maOffer'), fnSource('15-ma.js', 'maChoose'), fnSource('16-od-bank-credit.js', 'odOffer'), fnSource('16-od-bank-credit.js', 'odChoose')].join('\n');
 type Side = Record<'maOffer' | 'maChoose' | 'odOffer' | 'odChoose', (...a: any[]) => any>;
 
 describe('MA and OD pop-ups match the v10 build', async () => {
   const L = await buildOracle('v10');
-  const W = L.ev<any>('window');
-  // react-dom's client needs a window: give it the oracle's, then load the React modules
-  Object.assign(globalThis, { window: W, document: W.document });
-  const UI = await import('../../src/ui/modals');
-  const { provide, useLegacy } = await import('../../src/store/bridge');
-  W.__E = ENGINE; W.__UI = UI;
-  provide({ mode: () => L.ev('mode()'), probeShown: (k: string) => L.ev<(k: string) => boolean>('(k)=>!!probeBtn(k)')(k) } as unknown as LegacyHelpers);
+  const { sync, mbox: box, errors } = await reactInRealm(L);
+  (L.ev('window') as any).__E = ENGINE;
   const NEW = L.ev<Side>(`(()=>{const ENGINE=window.__E,UI=window.__UI;${clashPrelude(Object.keys(ENGINE))}\n\n${NEW_SRC}\n;return {maOffer,maChoose,odOffer,odChoose}})()`);
   const OLD = L.ev<Side>('({maOffer,maChoose,odOffer,odChoose})');
-  const box = () => {
-    const d = L.ev<any>('document').createElement('div');
-    d.innerHTML = L.ev<string>('document.getElementById("mbox").innerHTML');
-    const r = d.querySelector('#mboxR'); if (r) r.replaceWith(...r.childNodes);
-    // legacy templates had line breaks around block parts (option buttons are display:block,
-    // advice is a div), where whitespace renders as nothing: drop whitespace-only text next to
-    // a block element, nothing else
-    const block = (n: any) => n?.nodeType === 1 && n.matches('.opt,div,p,h2,h3,table');
-    for (const t of [...d.childNodes] as any[]) {
-      if (t.nodeType === 3 && !t.textContent.trim() && (block(t.nextSibling) || block(t.previousSibling))) t.remove();
-    }
-    return d.innerHTML as string;
-  };
   const run = (side: Side, s: any, seed: number, f: (x: Side) => void) => {
-    L.setS(JSON.parse(JSON.stringify(s))); useLegacy.setState({ s: L.getS() });
+    L.setS(JSON.parse(JSON.stringify(s))); sync();
     L.ev('document.getElementById("modal").classList.remove("open");document.getElementById("mbox").innerHTML=""');
     L.seed(seed); f(side);
+    expect(errors).toEqual([]);
     return { html: box(), S: JSON.parse(JSON.stringify(L.getS())) };
   };
   const base = L.getS();

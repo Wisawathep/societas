@@ -110,9 +110,7 @@ function bsData(){const F=FUND[S.profile.fund]||{cash:0},cap=F.cash-(F.loan||0)+
 
 // ----- PESTEL + Cynefin tags on events -----
 const EVTAG={outage:['T','Chaotic'],ipask:['L','Complicated'],undercut:['E','Complex'],conflict:['S','Complex'],promote:['S','Complicated'],leavereq:['L','Clear'],weekend:['S','Complex'],pocask:['E','Complicated'],leak:['L','Chaotic'],subcon:['E','Complicated'],resign:['S','Complex'],estimate:['T','Complicated'],uatdelay:['E','Complex'],sunk:['E','Complicated'],referral:['S','Clear'],acquire:['E','Complex'],broker:['P','Clear'],poach:['S','Complex'],cr:['L','Complicated'],late:['E','Complicated'],burnout:['S','Complex'],investor:['E','Complicated'],pdpa:['L','Chaotic'],startupcash:['E','Complex']};
-const PEN={P:'การเมือง/นโยบาย',E:'เศรษฐกิจ',S:'สังคม/คน',T:'เทคโนโลยี',En:'สิ่งแวดล้อม',L:'กฎหมาย'};
-const CYN={Clear:'รู้คำตอบอยู่แล้ว ทำตามหลักที่ถูกต้อง',Complicated:'มีคำตอบที่ดี แต่ต้องวิเคราะห์หรือถามผู้เชี่ยวชาญ',Complex:'ไม่มีคำตอบที่แน่นอน ลองทีละน้อยแล้วดูผล',Chaotic:'ลงมือหยุดความเสียหายก่อน แล้วค่อยวิเคราะห์'};
-function pcHTML(x){if(!x||(!x.pe&&!x.cy))return '';return `<div class="pctag">${x.pe?`<span class="mchip">PESTEL: ${x.pe} ${esc(PEN[x.pe]||'')}</span>`:''}${x.cy?`<span class="mchip">Cynefin: ${x.cy}</span><span class="note">${esc(CYN[x.cy]||'')}</span>`:''}</div>`}
+// PEN, CYN, pcHTML: src/content/tags.json + src/ui/modals.tsx (PcTags)
 
 // ----- new knowledge cards -----
 Object.assign(CARDS,{
@@ -152,7 +150,8 @@ function cxAfter(k,q,v){if(!isCx(k))return '';const sw=cxSwap(k),pb=S.probe&&S.p
 function probeDo(k){if(S.probe&&S.probe.k===k&&S.probe.m===S.month)return;if(!spend(1))return;S.probe={k,m:S.month};learn('cynefin');comp('risk',85);
  const q=(XEV[k]?XEV[k].q[1]:(EVQ[k]||[])[1])||{},sc=cxScores(k,q),best=Object.keys(sc).find(x=>sc[x]===2),opts=Object.keys(q).filter(x=>x!==best),sig=rnd()<.85||!opts.length?best:pick(opts);
  const el=document.querySelector(`#modal [data-k="${k}"][data-v="${sig}"] b`),pr=document.querySelector('#modal [data-act=probe]');
- if(pr)pr.outerHTML=`<div class="advice"><b>ผลการทดลองเล็กๆ:</b> ลองคุยกับคนที่เกี่ยวข้องและลองทางเล็กๆ ก่อน สัญญาณบอกว่าแนวทาง "${esc(el?el.textContent:sig)}" น่าจะได้ผลกับสถานการณ์นี้ (สัญญาณจากการทดลองไม่แม่น 100%)</div>`;render()}
+ const lab=el?el.textContent:sig;if(pr&&pr.closest('#mboxR'))UI.probeResult(k,lab); // React pop-up: never edit its DOM
+ else if(pr)pr.outerHTML=`<div class="advice"><b>ผลการทดลองเล็กๆ:</b> ลองคุยกับคนที่เกี่ยวข้องและลองทางเล็กๆ ก่อน สัญญาณบอกว่าแนวทาง "${esc(lab)}" น่าจะได้ผลกับสถานการณ์นี้ (สัญญาณจากการทดลองไม่แม่น 100%)</div>`;render()}
 const probeBtn=k=>isCx(k)&&!(S.probe&&S.probe.k===k&&S.probe.m===S.month)?`<button class="opt" data-act="probe" data-k="${k}"><b>ทดลองเล็กๆ ก่อนตัดสินใจ (1 แต้ม)</b><span class="hint">Cynefin: เรื่องนี้เป็นปัญหาแบบ Complex ไม่มีคำตอบตายตัว ลองก่อนแล้วดูผล</span></button>`:'';
 // 6: business outcomes are tracked apart from decision quality
 const outc=(k,v)=>{S.outc=S.outc||{};const c=S.outc[k]||[0,0];S.outc[k]=[c[0]+clamp(v,0,100),c[1]+1]};

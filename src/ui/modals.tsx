@@ -10,6 +10,7 @@ import { CARDS } from '../content/cards';
 import { legacyHelpers, useLegacy } from '../store/bridge';
 import { baht } from './format';
 import { CFG } from '../engine/config';
+import TAGS from '../content/tags.json';
 
 /** A learning card from the codex: theory, a real-life example with its source, and a takeaway. */
 export function LearningCard({ id }: { id: string }) {
@@ -42,7 +43,9 @@ export function Options({ k, opts }: { k: string; opts: Opt[] }) {
   const g = H.mode() === 'guided', gr = g && month <= 6;
   return (
     <>
-      {H.probeShown(k) ? (
+      {probeNote?.k === k ? (
+        <div className="advice"><b>ผลการทดลองเล็กๆ:</b> ลองคุยกับคนที่เกี่ยวข้องและลองทางเล็กๆ ก่อน สัญญาณบอกว่าแนวทาง "{probeNote.label}" น่าจะได้ผลกับสถานการณ์นี้ (สัญญาณจากการทดลองไม่แม่น 100%)</div>
+      ) : H.probeShown(k) ? (
         <button className="opt" data-act="probe" data-k={k}><b>ทดลองเล็กๆ ก่อนตัดสินใจ (1 แต้ม)</b><span className="hint">Cynefin: เรื่องนี้เป็นปัญหาแบบ Complex ไม่มีคำตอบตายตัว ลองก่อนแล้วดูผล</span></button>
       ) : null}
       {opts.map(([v, l, r, h]) => (
@@ -63,12 +66,32 @@ export function Advisor({ card }: { card: string }) {
   return <div className="advice"><b>ที่ปรึกษา:</b> {c.use} <button className="sm" data-act="card" data-id={card}>หลักคิด: {c.t}</button></div>;
 }
 
+const PEN: Record<string, string> = TAGS.pestel, CYN: Record<string, string> = TAGS.cynefin;
+
+/** PESTEL and Cynefin tags of a mail or event (legacy pcHTML). */
+export function PcTags({ pe, cy }: { pe?: string; cy?: string }) {
+  if (!pe && !cy) return null;
+  return (
+    <div className="pctag">
+      {pe ? <span className="mchip">PESTEL: {pe} {PEN[pe] || ''}</span> : null}
+      {cy ? <><span className="mchip">Cynefin: {cy}</span><span className="note">{CYN[cy] || ''}</span></> : null}
+    </div>
+  );
+}
+
+/** Header of the mail an event arrives as (legacy evMail). */
+export interface EventMail { from: string; month: string; pe?: string; cy?: string }
+
+const REFLECT = ['ทางนี้เสี่ยงหรือแก้ปัญหาไม่ตรงจุด ลองทบทวนหลักคิด', 'ทางนี้พอใช้ได้ในบางสถานการณ์', 'ทางนี้สอดคล้องกับหลักคิดที่ใช้กันจริง'];
+
 /**
  * Pop-up views legacy code can open:
  * - card: a card opened from a "หลักคิด" button or the codex.
  * - unlock: a newly unlocked card from the learning queue; `more` = cards still queued.
  * - maOffer / maWon / maLost: maintenance contract offer after delivery and its result.
  * - odOffer / odWon / odLost: bank overdraft request and the bank's answer.
+ * - event / evResult: a monthly event (arrives as a mail) and the result of the answer;
+ *   `sc` = process score 0-2 shown as a reflection, null when hidden (blind mode).
  */
 export type ModalView =
   | { k: 'card'; id: string }
@@ -78,7 +101,9 @@ export type ModalView =
   | { k: 'maLost' }
   | { k: 'odOffer'; early: boolean }
   | { k: 'odWon'; rate: number }
-  | { k: 'odLost' };
+  | { k: 'odLost' }
+  | { k: 'event'; ek: string; mail: EventMail; h: string; b: string; opts: Opt[]; card: string }
+  | { k: 'evResult'; out: string; sc: number | null };
 
 export function View({ v }: { v: ModalView }) {
   switch (v.k) {
@@ -148,6 +173,27 @@ export function View({ v }: { v: ModalView }) {
           <button className="pri" data-act="close">ต่อ</button>
         </>
       );
+    case 'event':
+      return (
+        <>
+          <p className="note">อีเมลเข้า · ต้องตัดสินใจ</p>
+          <div className="mailhd"><span><b>จาก</b> {v.mail.from}</span><span><b>ถึง</b> CEO</span><span><b>ส่งเมื่อ</b> {v.mail.month}</span></div>
+          <PcTags pe={v.mail.pe} cy={v.mail.cy} />
+          <h2><span className="ptitle">{v.h}</span></h2>
+          <div className="msg them" style={{ maxWidth: '100%' }}>{v.b}</div>
+          <Options k={v.ek} opts={v.opts} />
+          <Advisor card={v.card} />
+        </>
+      );
+    case 'evResult':
+      return (
+        <>
+          <h2><span className="ptitle">ผลการตัดสินใจ</span></h2>
+          <p>{v.out}</p>
+          {v.sc != null ? <p className="note">สะท้อนกระบวนการ: {REFLECT[v.sc]}</p> : null}
+          <button className="pri" data-act="close">ต่อ</button>
+        </>
+      );
     case 'odLost':
       return (
         <>
@@ -160,14 +206,24 @@ export function View({ v }: { v: ModalView }) {
   }
 }
 
-let root: Root | null = null;
+let root: Root | null = null, cur: ModalView | null = null;
+/** Result of the Cynefin probe on the open pop-up: shown in place of the probe button. */
+let probeNote: { k: string; label: string } | null = null;
 
 /** Called by legacy modal() on every pop-up: drops the previous React view, then draws `v` in `el`. */
 export function modal(el: HTMLElement | null, v?: ModalView) {
   root?.unmount();
-  root = null;
+  root = null; cur = null; probeNote = null;
   if (!el || !v) return;
-  root = createRoot(el);
+  root = createRoot(el); cur = v;
   const r = root;
+  flushSync(() => r.render(<View v={v} />));
+}
+
+/** Legacy probeDo on a React pop-up: show the probe's signal (the option label it points to). */
+export function probeResult(k: string, label: string) {
+  if (!root || !cur) return;
+  probeNote = { k, label };
+  const r = root, v = cur;
   flushSync(() => r.render(<View v={v} />));
 }
