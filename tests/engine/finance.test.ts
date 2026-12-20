@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bankruptcyCheck, closeVat, debtService, newClose, outflow, paidUpCapital, runway, smeFor, taxYear, collectReceivables } from '../../src/engine/finance';
+import { bankruptcyCheck, closeVat, debtService, newClose, outflow, paidUpCapital, payOperating, runway, smeFor, taxToDate, taxYear, collectReceivables } from '../../src/engine/finance';
 import { cit } from '../../src/engine/tax';
 import { fresh, type GameState } from '../../src/engine/state';
 
@@ -74,5 +74,19 @@ describe('finance rules', () => {
     const t = co({ cash: -300000, bonds: 250000, odCollat: 250000 } as never);
     expect(bankruptcyCheck(t)).toBe(true);
     expect(t.cash).toBe(-50000);
+  });
+
+  it('input VAT only on tools and co-working; own-office rent is VAT-exempt (logic.md M6)', () => {
+    const vin = (office: string) => { const s = co({ profile: { name: 'T', office, ceo: 'dev' } }); payOperating(s, newClose(s)); return s.vatIn as number; };
+    expect(vin('cowork')).toBe(Math.round((35000 + 15000) * 0.07));
+    expect(vin('office')).toBe(Math.round(15000 * 0.07));
+    expect(vin('wfh')).toBe(Math.round(15000 * 0.07));
+  });
+
+  it('tax to date adds closed years as filed and this year on its own bands (logic.md M1)', () => {
+    const hist = Array.from({ length: 30 }, (_, i) => ({ m: i + 1, cash: 0, rev: 200000, cost: 100000, cin: 0, dc: 0 }));
+    const s = co({ month: 31, hist, years: [{ y: 1, tax: 135000 }, { y: 2, tax: 135000 }], whtCredit: 50000, whtUsed: 30000 } as never);
+    // 6 months of year 3: profit 600k -> (600k-300k)*15% = 45,000, not cit(3M) on the whole game
+    expect(taxToDate(s)).toEqual({ closed: 270000, open: 45000, credit: 20000, sme: true });
   });
 });

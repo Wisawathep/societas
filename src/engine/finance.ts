@@ -65,6 +65,21 @@ export const burn = (s: GameState): number =>
 /** Burn plus the family-loan instalment. */
 export const outflow = (s: GameState): number => burn(s) + (s.loan > 0 ? LOAN_PAY : 0);
 /** OD interest per month; a finance-background CEO pays half. */
+/**
+ * Corporate income tax for the whole game so far (review logic.md M1): closed years as filed,
+ * plus this open year's estimate on its own profit, each year on its own SME bands.
+ */
+export function taxToDate(s: GameState): { closed: number; open: number; credit: number; sme: boolean } {
+  const years = (s.years as YearRow[] | undefined) ?? [];
+  const closed = years.reduce((a, y) => a + y.tax, 0);
+  const hist = s.hist as HistRow[], last = hist[hist.length - 1];
+  const y = yr(last ? last.m : s.month), done = years.some((x) => x.y === y);
+  const H = hist.filter((h) => yr(h.m) === y);
+  const sme = smeFor(s, H.reduce((a, h) => a + h.rev, 0));
+  const open = done ? 0 : Math.round(cit(H.reduce((a, h) => a + h.rev - h.cost, 0), sme));
+  return { closed, open, credit: Math.max(0, num(s.whtCredit) - num(s.whtUsed)), sme };
+}
+
 /** Paid-up capital: the founder's money at setup (a family loan is debt, not capital) plus later raises. */
 export const paidUpCapital = (s: GameState): number => {
   const F = FUND[profileStr(s, 'fund') ?? ''];
@@ -172,10 +187,15 @@ export function payOperating(s: GameState, c: MonthClose) {
   expense(s, c, 'ประกันสังคมส่วนนายจ้าง', sso);
   expense(s, c, `ค่าออฟฟิศ (${officeOf(s)?.t ?? ''})`, officeCost(s));
   expense(s, c, 'ค่าเครื่องมือและ Cloud', toolsCost(s));
-  const vin = Math.round((officeCost(s) + toolsCost(s)) * CFG.VAT);
+  // Review logic.md M6: building rent is VAT-exempt (Revenue Code s.81(1)(ฑ)), so only tools and a
+  // co-working service carry input VAT; rent of an own office has 5% WHT withheld for the landlord.
+  const office = profileStr(s, 'office');
+  const vatBase = toolsCost(s) + (office === 'cowork' || !s.profile ? officeCost(s) : 0);
+  const vin = Math.round(vatBase * CFG.VAT);
   s.cash -= vin;
   s.vatIn = num(s.vatIn) + vin;
-  c.lines.push(['VAT ซื้อ 7% ของค่าออฟฟิศและเครื่องมือ (ใบกำกับภาษีเต็มรูป นำไปหัก VAT ขายได้)', -vin]);
+  c.lines.push([office === 'cowork' ? 'VAT ซื้อ 7% ของค่าบริการ Co-working และเครื่องมือ (ใบกำกับภาษีเต็มรูป นำไปหัก VAT ขายได้)' : 'VAT ซื้อ 7% ของค่าเครื่องมือ (ใบกำกับภาษีเต็มรูป นำไปหัก VAT ขายได้)', -vin]);
+  if (office === 'office') c.lines.push([`  ค่าเช่าอาคารได้รับยกเว้น VAT แต่ต้องหักภาษี ณ ที่จ่าย 5% (${baht(officeCost(s) * 0.05)}) ส่งสรรพากรแทนผู้ให้เช่าด้วย ภ.ง.ด.53`, 0]);
   c.learn.push('vatin');
   if (s.freeUsed) {
     expense(s, c, 'ค่าฟรีแลนซ์', CFG.FREELANCE);

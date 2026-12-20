@@ -62,7 +62,9 @@ describe('finance month close matches legacy endMonth', () => {
   for (const sc of scenarios) {
     it(sc.name, () => {
       L.seed(sc.seed);
-      L.setS(clone(start(sc.o)));
+      // review logic.md M6 changed input VAT for wfh and own-office rent on purpose; the month close
+      // is compared on co-working, where the rule is unchanged (other offices: tests/engine/finance.test.ts)
+      L.setS(clone(start({ ...sc.o, office: 'cowork' })));
       const r = mulberry32(sc.seed);
       let months = 0;
       for (let i = 0; i < 40; i++) {

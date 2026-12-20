@@ -377,3 +377,20 @@ test('OD secured by a fixed deposit can be closed to get the deposit back (logic
   await expect(page.locator('#log')).toContainText('ปิดวงเงิน OD');
   expect(errors).toEqual([]);
 });
+
+test('severance paid mid-month is booked as this month\'s expense (logic.md H3)', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await page.getByRole('button', { name: /^เริ่มเกม/ }).click();
+  await page.locator('#sName').fill('FireCo');
+  for (let i = 0; i < 3; i++) await page.locator('#mbox button.pri').last().click();
+  await page.evaluate(() => document.getElementById('modal')?.classList.remove('open'));
+  await page.locator('[data-act="fire"]').first().evaluate((b: HTMLElement) => b.click());
+  await page.locator('#fGo').evaluate((b: HTMLElement) => b.click());
+  await page.evaluate(() => document.getElementById('modal')?.classList.remove('open'));
+  await page.locator('#bEnd').evaluate((b: HTMLElement) => b.click());
+  await page.locator('#yEnd').evaluate((b: HTMLElement) => b.click());
+  await expect(page.locator('#mbox')).toContainText('จ่ายไประหว่างเดือน: ค่าชดเชย');
+  expect(errors).toEqual([]);
+});
