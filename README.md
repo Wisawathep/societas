@@ -79,7 +79,7 @@ testable requirements), an outcome score, a list of the facts you never dug up, 
 
 <p align="center"><img src="docs/side-story/chapter-result.png" alt="Chapter result: grade C with process and outcome scores" width="100%"></p>
 
-**Projects.** The BA also has a longer project played week by week, like a small version of the CEO game, with more roles to follow.
+**Projects.** The BA also has a longer project played week by week, like a small version of the CEO game.
 As the BA on a 10-week clinic booking system you spend working days on observation, workshops and prototypes,
 interview each stakeholder, write stories and acceptance criteria in the backlog, answer email, and keep the
 developers from running out of ready work.
