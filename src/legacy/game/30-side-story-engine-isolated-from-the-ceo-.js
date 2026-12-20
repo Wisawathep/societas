@@ -44,7 +44,7 @@ function ssSide(R,C){return `<section class="pan ssaside" aria-label="สถา�
  ${R.ph!=='res'?`<h3>สืบข้อมูลเพิ่ม</h3><div class="ssprobes">${C.probes.filter(p=>!R.f.includes(p.id)).map(p=>`<button data-ss="probe" data-id="${p.id}" ${R.t<p.c?'disabled':''}><b>${esc(p.l)}</b><small>${esc(p.tech)} · ใช้ ${p.c} ชม.</small></button>`).join('')||'<p class="note">สืบครบทุกเรื่องแล้ว</p>'}</div>`:''}</section>`}
 function ssPlay(){const R=SS.cur;if(!R){SSV={v:'home',r:null};return ssHome()}const C=SSCH[R.ch],RL=SSR[C.role];let main='';
  if(R.ph==='brief'){main=`<section class="pan"><h2><span class="ptitle">${esc(C.t)}</span></h2><p class="note">${esc(RL.n)} · บทที่ ${ssCh(C.role).indexOf(C)+1} · ${esc(C.client)}</p><p class="ssbrief">${esc(C.brief)}</p>
-  <div class="tip"><b>เคล็ดลับ</b><span>คุณมีเวลา ${C.time} ชั่วโมง แต่การสืบทุกเรื่องใช้ ${C.probes.reduce((a,p)=>a+p.c,0)} ชั่วโมง เลือกสิ่งที่คิดว่าจะเปลี่ยนการตัดสินใจได้มากที่สุด สืบเพิ่มระหว่างเรื่องได้ ตราบใดที่เวลายังเหลือ</span></div>
+  <div class="tip"><b>เคล็ดลับ</b><span>${(all=>all>C.time?`คุณมีเวลา ${C.time} ชั่วโมง แต่การสืบทุกเรื่องต้องใช้ ${all} ชั่วโมง เลือกสิ่งที่คิดว่าจะเปลี่ยนการตัดสินใจได้มากที่สุด`:`คุณมีเวลา ${C.time} ชั่วโมง พอสืบได้ทุกเรื่อง (${all} ชั่วโมง) แต่ลองคิดก่อนว่าเรื่องไหนจะเปลี่ยนการตัดสินใจ`)(C.probes.reduce((a,p)=>a+p.c,0))} สืบเพิ่มระหว่างเรื่องได้ ตราบใดที่เวลายังเหลือ</span></div>
   <div class="acts"><button class="pri" data-ss="go">เริ่มเรื่อง</button></div></section>`}
  else{const S0=C.sc[R.i],[nm,lk]=S0.who;
   main=`<section class="pan"><h2><span class="ptitle">${esc(S0.h)}</span> <span class="note">ฉาก ${R.i+1} จาก ${C.sc.length}</span></h2>

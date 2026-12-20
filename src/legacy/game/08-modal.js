@@ -1,5 +1,6 @@
 // ---------- modal ----------
-function modal(html){$('mbox').innerHTML=`<button class="mx" data-act="mx" aria-label="ปิดหน้าต่างนี้" title="ปิด (Esc)">✕</button>`+html;$('modal').classList.add('open');$('mbox').querySelector('button:not(.mx),input,textarea')?.focus()}
+let MFOCUS=null;
+function modal(html){if(!$('modal').classList.contains('open'))MFOCUS=document.activeElement;$('mbox').innerHTML=`<button class="mx" data-act="mx" aria-label="ปิดหน้าต่างนี้" title="ปิด (Esc)">✕</button>`+html;$('modal').classList.add('open');const h=$('mbox').querySelector('h2');if(h){h.id='mboxh';$('modal').setAttribute('aria-labelledby','mboxh')}else $('modal').removeAttribute('aria-labelledby');$('mbox').querySelector('button:not(.mx),input,textarea')?.focus()}
 let CHAIN=false;
 function close(){$('modal').classList.remove('open');render();save();setTimeout(CHAIN?afterMonth:showQueue,50)}
 // v7.4: close button (top-right). Decisions are postponed, never skipped: they wait on the Dashboard and must be made before the month ends.

@@ -24,7 +24,7 @@ function forecast(n=6){const est=[];
  // the month loop is ENGINE.forecast (src/engine/finance.ts); this side adds milestone estimates
  return ENGINE.forecast(S,n,est)}
 function fcHTML(){const F=forecast(),neg=F.find(r=>r.end<0),mx=Math.max(1,...F.map(r=>Math.abs(r.end)));
- return `<table><tr><td>เดือน</td><td>เงินเข้าที่แน่นอน</td><td>เงินเข้าที่คาดการณ์*</td><td>เงินออก</td><td>เงินสดปลายเดือน</td></tr>${F.map(r=>`<tr><td>${r.m}</td><td>${B(r.rin)}</td><td>${B(r.ein)}</td><td>${B(-r.out)}</td><td class="${r.end<0?'bad':''}"><b>${B(r.end)}</b><div class="bar"><i style="width:${Math.abs(r.end)/mx*100}%;background:${r.end<0?'var(--red)':'var(--grn)'}"></i></div></td></tr>`).join('')}</table>
+ return `<div class="scroll"><table class="fct"><tr><td>เดือน</td><td>เงินเข้าที่แน่นอน</td><td>เงินเข้าที่คาดการณ์*</td><td>เงินออก</td><td>เงินสดปลายเดือน</td></tr>${F.map(r=>`<tr><td>${r.m}</td><td>${B(r.rin)}</td><td>${B(r.ein)}</td><td>${B(-r.out)}</td><td class="${r.end<0?'bad':''}"><b>${B(r.end)}</b><div class="bar"><i style="width:${Math.abs(r.end)/mx*100}%;background:${r.end<0?'var(--red)':'var(--grn)'}"></i></div></td></tr>`).join('')}</table></div>
  <p class="note">* คาดการณ์จากความเร็วทีมตอนนี้ว่าจะส่งงวดได้เมื่อไหร่ บวกเวลาตรวจรับและจ่ายเงิน ถ้าตรวจรับไม่ผ่านหรือลูกค้าจ่ายช้า เงินจะเลื่อน · ยังไม่รวมงานใหม่ที่ยังไม่ได้เซ็น</p>
  ${neg?`<p class="bad"><b>คาดว่าเงินสดจะติดลบในเดือน ${neg.m}</b> ถ้าไม่มีเงินเข้าเพิ่มหรือลดค่าใช้จ่าย</p>`:'<p class="ok">6 เดือนข้างหน้าเงินสดไม่ติดลบตามสมมติฐานนี้</p>'}`}
 

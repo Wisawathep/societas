@@ -92,7 +92,8 @@ $('aOD').onclick=()=>{if(S.od&&S.odCollat>0)return odClose();if(S.ap<1)return to
 // Esc closes the pop-up wherever focus is, and the page behind it is inert while it is open, so
 // Tab cannot reach "end month" behind a month report (review flows #7)
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('modal').classList.contains('open')&&!e.defaultPrevented){e.preventDefault();mxDo()}});
-new MutationObserver(()=>{const op=$('modal').classList.contains('open');document.querySelectorAll('#v-title,#v-side,#game>.appbar,#game>header,#game>.shell,#advFab,#advChat').forEach(el=>{el.inert=op})}).observe($('modal'),{attributes:true,attributeFilter:['class']});
+new MutationObserver(()=>{const op=$('modal').classList.contains('open');document.querySelectorAll('#v-title,#v-side,#game>.appbar,#game>header,#game>.shell,#advFab,#advChat').forEach(el=>{el.inert=op});
+ if(!op&&MFOCUS){const f=MFOCUS;MFOCUS=null;setTimeout(()=>{if(!$('modal').classList.contains('open')&&f.isConnected&&!f.closest('[inert],[hidden]'))f.focus({preventScroll:true})},0)}}).observe($('modal'),{attributes:true,attributeFilter:['class']});
 addEventListener('beforeunload',e=>{if(BOOTED&&!db&&S.profile){e.preventDefault();e.returnValue=''}}); // review flows #18
 
 const migrate=x=>{(x.team||[]).forEach(p=>{if(p.r==='Mid Developer')p.r=p.k>=4?'Senior Developer':'Junior Developer';else if(ROLE_MAP[p.r])p.r=ROLE_MAP[p.r]});(x.market||[]).forEach(c=>{if(c.r==='Mid Developer')c.r=c.k>=4?'Senior Developer':'Junior Developer';else if(ROLE_MAP[c.r])c.r=ROLE_MAP[c.r]});return x};

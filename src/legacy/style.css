@@ -402,13 +402,13 @@ button.logtoast:hover:not(:disabled){background:#fff;color:#0a0a0a;box-shadow:8p
 #v-side .ssh{position:sticky;top:0;z-index:20;background:#0a0a0a;border-bottom:4px solid var(--acc)}
 #v-side .ssh-in{display:flex;align-items:center;gap:10px;min-height:56px}
 #v-side .sslogo{background:none;border:0;padding:4px 0;min-height:0;color:#fff;font-family:"Anton","Kanit",sans-serif;font-size:22px;letter-spacing:1px;font-style:italic;white-space:nowrap}
-#v-side .sslogo i{color:var(--acc);font-style:inherit;margin-left:6px;padding-right:6px}
+#v-side .sslogo i{color:var(--acct,var(--acc));font-style:inherit;margin-left:6px;padding-right:6px}
 #v-side .sschip{background:var(--acc);color:var(--acck);font-weight:800;font-style:italic;padding:2px 12px;transform:skew(-10deg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #v-side .sp{flex:1}
 #v-side main.ssmain{display:block;padding-top:22px;padding-bottom:60px}
 #v-side button.pri{color:var(--acck)}#v-side button.pri:hover:not(:disabled){background:#fff;color:#0a0a0a}
 #v-side .card{border-left-color:var(--acc);background:linear-gradient(90deg,color-mix(in srgb,var(--acc) 12%,transparent),transparent)}
-#v-side .card h4{color:var(--acc)}
+#v-side .card h4{color:var(--acct,var(--acc))}
 #v-side .opt:hover:not(:disabled),#v-side .opt:focus-visible{border-color:var(--acc)}
 .ssintro{margin-bottom:22px}.ssintro h1{background:#fff}.ssintro p{max-width:760px}
 .ssresume{margin-top:6px}
@@ -418,7 +418,7 @@ button.logtoast:hover:not(:disabled){background:#fff;color:#0a0a0a;box-shadow:8p
 .ssrole .ssband{position:absolute;inset:0 0 auto 0;height:58%;background:radial-gradient(circle,#00000030 1.3px,transparent 1.7px) 0 0/8px 8px,linear-gradient(160deg,var(--acc) 0 70%,color-mix(in srgb,var(--acc) 70%,#000) 70%)}
 .ssrole .sspor{position:relative;display:flex;justify-content:center;height:170px;margin-top:8px}.ssrole .sspor .por{height:100%;width:auto}
 .ssrole .sstx{position:relative;display:flex;flex-direction:column;gap:2px;padding:10px 14px 14px;background:#141414;border-top:3px solid #fff}
-.ssrole .sstx b{font-family:"Anton","Kanit",sans-serif;font-weight:400;font-size:26px;line-height:1.1;color:var(--acc)}
+.ssrole .sstx b{font-family:"Anton","Kanit",sans-serif;font-weight:400;font-size:26px;line-height:1.1;color:var(--acct,var(--acc))}
 .ssrole .ssn{font-weight:700}.ssrole small{color:#cfcfcf;font-size:13px;line-height:1.5}.ssrole .ssmeta{font-size:13px;color:#fff;margin-top:6px}.ssrole em{font-style:normal;background:var(--acc);color:var(--acck);padding:0 6px;font-weight:800}
 .ssrh{display:grid;grid-template-columns:220px 1fr;gap:20px;align-items:end;overflow:hidden}
 .ssrh .sspor.big{background:radial-gradient(circle,#00000030 1.3px,transparent 1.7px) 0 0/8px 8px,var(--acc);margin:-18px 0 -18px -18px;height:280px;display:flex;align-items:flex-end;justify-content:center}.ssrh .sspor.big .por{height:100%;width:auto}
@@ -429,7 +429,7 @@ button.logtoast:hover:not(:disabled){background:#fff;color:#0a0a0a;box-shadow:8p
 .ssaside{position:sticky;top:76px}.ssaside h3{margin:14px 0 6px;font-size:16px}.ssaside h3:first-child{margin-top:0}
 .sstime{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.sstime i{width:22px;height:22px;border:2px solid #fff;transform:skew(-10deg)}.sstime i.on{background:var(--acc)}.sstime span{margin-left:6px;font-size:14px}
 .ssm{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin:6px 0 10px;font-size:14px}.ssm b{font-family:"Anton","Kanit",sans-serif;font-weight:400;font-size:18px}.ssm i{grid-column:1/-1;height:8px;background:#2a2a2a;display:block}.ssm u{display:block;height:100%;text-decoration:none;transition:width .4s}
-.ssfact{font-size:14px;line-height:1.6;border-left:4px solid var(--acc);padding:4px 0 4px 10px;margin:8px 0;background:#ffffff08}.ssfact b{display:block;color:var(--acc);font-size:13px}.ssfact.new{animation:ssNew 1.2s ease-out}
+.ssfact{font-size:14px;line-height:1.6;border-left:4px solid var(--acc);padding:4px 0 4px 10px;margin:8px 0;background:#ffffff08}.ssfact b{display:block;color:var(--acct,var(--acc));font-size:13px}.ssfact.new{animation:ssNew 1.2s ease-out}
 @keyframes ssNew{from{background:color-mix(in srgb,var(--acc) 45%,transparent)}}
 .ssprobes{display:grid;gap:8px}.ssprobes button{text-align:start;min-height:0;padding:8px 12px;font-size:14px}.ssprobes small{display:block;font-weight:400;color:#bbb}
 .ssbrief{font-size:16px;line-height:1.8}
@@ -448,20 +448,51 @@ button.logtoast:hover:not(:disabled){background:#fff;color:#0a0a0a;box-shadow:8p
 #v-side .ok{color:#69f0ae}#v-side .warn{color:#ffd740}#v-side .bad{color:#ff6e6e}
 #v-side p.warn,#v-side p.bad{border-left:4px solid currentColor;padding:4px 10px;background:#ffffff0a;font-weight:600}
 .simtop{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:18px;align-items:center;border-top:6px solid var(--acc)}.simtop h2{margin:2px 0 0}
-.simwk{text-align:center}.simwk b{display:block;font-family:"Anton","Kanit",sans-serif;font-weight:400;font-size:40px;line-height:1;color:var(--acc)}.simwk small{font-size:18px;color:#bbb}
+.simwk{text-align:center}.simwk b{display:block;font-family:"Anton","Kanit",sans-serif;font-weight:400;font-size:40px;line-height:1;color:var(--acct,var(--acc))}.simwk small{font-size:18px;color:#bbb}
 .simap .sstime{margin-top:4px}
 .simend{white-space:nowrap}
 .simtabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}.simtabs button{min-height:40px;padding:6px 16px;background:#141414;color:#fff;border:2px solid #fff;font-style:italic;transform:skew(-8deg)}.simtabs button.cur{background:var(--acc);color:var(--acck);border-color:var(--acc)}.simtabs em{font-style:normal;background:#fff;color:#0a0a0a;padding:0 6px;margin-left:4px;font-weight:800}
-.simres{position:relative;border:2px solid var(--acc);box-shadow:6px 6px 0 var(--acc)}.simres h3{margin:0 36px 8px 0;color:var(--acc)}.simres ul{margin:6px 0 0;padding-left:20px;line-height:1.7}.simres .mx{position:absolute;top:8px;right:8px;float:none}
+.simres{position:relative;border:2px solid var(--acc);box-shadow:6px 6px 0 var(--acc)}.simres h3{margin:0 36px 8px 0;color:var(--acct,var(--acc))}.simres ul{margin:6px 0 0;padding-left:20px;line-height:1.7}.simres .mx{position:absolute;top:8px;right:8px;float:none}
 .simkv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}.simkv>div{display:flex;gap:10px;align-items:center;background:#ffffff08;border-left:4px solid var(--acc);padding:8px 10px}.simkv b{font-family:"Anton","Kanit",sans-serif;font-weight:400;font-size:30px;line-height:1;min-width:1.4em;text-align:center}.simkv span{font-size:14px;line-height:1.4}.simkv small{color:#bbb}
 .simacts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.simacts button{text-align:start;min-height:0;padding:8px 12px;font-size:14px}.simacts small{display:block;font-weight:400;color:#bbb}
 .simst{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}.simsc{display:grid;grid-template-columns:96px 1fr;gap:12px;border:2px solid #fff;background:#141414;padding:10px;align-items:start}.simsc>div:last-child{display:flex;flex-direction:column;gap:2px}.simsc .note{font-size:13px}.simsc p{margin:2px 0}.simsc button{margin-top:6px;align-self:flex-start}
 .simpor{height:118px;background:radial-gradient(circle,#00000030 1.3px,transparent 1.7px) 0 0/8px 8px,var(--acc);display:flex;align-items:flex-end;justify-content:center;overflow:hidden}.simpor .por{height:100%;width:auto}
 .simbi{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center;border-bottom:1px solid #2a2a2a;padding:10px 0}.simbi>div:first-child{display:flex;flex-direction:column;gap:2px}.simbi>div:first-child b{font-size:15px}.simbi .acts{grid-column:1/-1;margin:0}.simbi.cut{opacity:.55}
 .simtag{display:inline-block;align-self:flex-start;font-size:12px;font-weight:700;padding:0 8px;background:var(--acc);color:var(--acck);margin-right:6px}.simtag.w{background:#fff;color:#0a0a0a}.simtag.late{background:#ff6e6e;color:#0a0a0a}
-.simchips{display:flex;gap:4px;flex-wrap:wrap}.simchips span{font-size:12px;border:1px solid #666;color:#888;padding:0 6px}.simchips span.on{border-color:var(--acc);color:var(--acc);font-weight:700}
+.simchips{display:flex;gap:4px;flex-wrap:wrap}.simchips span{font-size:12px;border:1px solid #666;color:#888;padding:0 6px}.simchips span.on{border-color:var(--acc);color:var(--acct,var(--acc));font-weight:700}
 .simmail{border:2px solid #333;background:#141414;padding:12px 14px;margin-bottom:10px}.simmail.pend{border-color:var(--acc);box-shadow:4px 4px 0 var(--acc)}.simmail>b{display:block;font-size:16px;margin:2px 0 4px}
 @media(max-width:1000px){.simtop{grid-template-columns:1fr auto}.simtop>div:first-child{grid-column:1/-1}.simend{grid-column:1/-1}}
 @media(max-width:560px){.simkv,.simacts{grid-template-columns:1fr}.simst{grid-template-columns:1fr}.simsc{grid-template-columns:80px 1fr}.simpor{height:100px}.simbi{grid-template-columns:1fr}.simtabs button{padding:6px 10px;font-size:14px}.simwk b{font-size:32px}}
 #v-side .sslogo{flex-shrink:0}#v-side .sschip{min-width:0}
 @media(max-width:560px){.simtabs{gap:4px}.simtabs button{padding:5px 8px;font-size:13px;min-height:36px}}
+/* ---------- UX review fixes (reviews/ux.md) ---------- */
+/* #1 colour pickers stayed full width and pushed the setup pop-up off screen on phones */
+.colors label{position:relative}.colors input{inset:0;width:100%;height:100%;margin:0}#modal{overflow-x:hidden}
+/* #2 clip-path cut the outline off: draw the focus ring inside the button */
+button:focus-visible{outline:none;box-shadow:inset 0 0 0 3px var(--yel)}
+button.pri:focus-visible,button.on:focus-visible{box-shadow:inset 0 0 0 3px #0a0a0a,inset 0 0 0 6px var(--yel)}
+.choices label:has(input:focus-visible){outline:none;box-shadow:inset 0 0 0 3px var(--yel)}
+/* #3 status colours on the white stat cards */
+.kv div:nth-child(3n+2) .ok{color:#0a7a3a}.kv div:nth-child(3n+2) .warn{color:#8a6d00}.kv div:nth-child(3n+2) .bad{color:#c40018}
+/* #4 Side Story titles and tags use the role's contrast colour */
+#v-side .ptitle,#v-side .tag.st,#v-side .mtag{color:var(--acck)}
+#v-side{--acct:color-mix(in srgb,var(--acc),#fff 30%)} /* accent as text: SA violet was too dark on black */
+/* #6 mail pop-up fits phone screens */
+@media(max-width:560px){.mpop{position:fixed;left:12px;right:12px;width:auto;top:calc(var(--abh,63px) + 8px)}}
+/* #9 role cards keep their text white on hover */
+.ssrole:hover,.ssrole:focus-visible,.sscards button:hover:not(:disabled){color:#fff}
+/* #10 wide tables scroll inside their card, numbers stay on one line */
+.scroll{overflow-x:auto;background:linear-gradient(to left,#0a0a0a 0,transparent 24px) right/24px 100% no-repeat local,linear-gradient(to left,#ffffff22,transparent 14px) right/14px 100% no-repeat scroll}.fct td:not(:first-child){white-space:nowrap}
+/* #11 touch targets */
+@media(pointer:coarse){button.sm,.side button,.simtabs button,.ssprobes button,.simacts button{min-height:44px}.mx{width:44px;height:44px}button.ib{min-width:44px}}
+/* #15 locked cards readable */
+.tile:disabled{color:#8a8a8a}
+/* #16 white text on the bright red fails contrast: use the darker brand red */
+.risk.hi,.tag.bad{background:var(--hot)}.cbwho small{color:var(--txtRed)}
+/* #17 save status on the title stands on its own plate */
+.tsave{display:inline-block;background:#0a0a0a;padding:4px 10px;position:relative;z-index:2}.tsave.nodb{color:var(--yel)}.tkick{white-space:nowrap;font-size:clamp(12px,3.4vw,16px)}
+/* #18 mentor button covers less of the right column */
+@media(min-width:901px){.content{padding-right:76px}}
+.advfab{width:58px;height:58px}
+/* #23 chosen setup options are marked, not only coloured */
+.choices label:has(input:checked) b::before{content:"✓ "}

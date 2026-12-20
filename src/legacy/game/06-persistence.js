@@ -36,7 +36,7 @@ async function boot(){
  try{sample=await window.claude?.use?.('sample')}catch(e){sample=null}
  try{
   db=await window.claude?.use?.('db');
-  if(!db){note('เปิดนอก claude.ai: เล่นได้แต่ไม่บันทึก');return}
+  if(!db){note('เปิดนอก claude.ai: เล่นได้แต่ไม่บันทึก');$('tsave').classList.add('nodb');return}
   const t=setTimeout(()=>{note('ฐานข้อมูลตอบช้า เล่นต่อได้ จะบันทึกเมื่อเชื่อมต่อได้')},10000);
   try{const m=await db.doc('saves/meta').get();const c=m.exists?+m.data().cur:1;if(c>=1&&c<=NSLOT)SLOT=c}catch(e){}
   const snaps=await Promise.all(Array.from({length:NSLOT},(_,i)=>db.doc('saves/slot'+(i+1)).get().catch(()=>'err')));clearTimeout(t);
