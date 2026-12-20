@@ -358,3 +358,22 @@ test('a failed save is retried (review bugs #12)', async ({ page }) => {
   await expect.poll(() => page.evaluate(() => Object.keys((window as any).__docs).some((k) => k.startsWith('saves/slot'))), { timeout: 15000 }).toBe(true);
   expect(errors).toEqual([]);
 });
+
+test('OD secured by a fixed deposit can be closed to get the deposit back (logic.md M7)', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await page.getByRole('button', { name: /^เริ่มเกม/ }).click();
+  await page.locator('#sName').fill('OdCo');
+  for (let i = 0; i < 3; i++) await page.locator('#mbox button.pri').last().click();
+  await page.evaluate(() => document.getElementById('modal')?.classList.remove('open'));
+  await page.locator('#aOD').evaluate((b: HTMLElement) => b.click());
+  await page.locator('[data-act="odchoose"][data-v="fd"]').evaluate((b: HTMLElement) => b.click());
+  await expect(page.locator('#aOD')).toHaveText('ปิดวงเงิน OD รับเงินฝากค้ำคืน');
+  await expect(page.locator('#aOD')).toBeEnabled();
+  await page.locator('#aOD').evaluate((b: HTMLElement) => b.click());
+  await expect(page.locator('#aOD')).toHaveText('ขอวงเงิน OD (1)');
+  await page.locator('#nav [data-go="log"]').evaluate((b: HTMLElement) => b.click());
+  await expect(page.locator('#log')).toContainText('ปิดวงเงิน OD');
+  expect(errors).toEqual([]);
+});

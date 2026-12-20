@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { closeVat, debtService, newClose, outflow, runway, taxYear, collectReceivables } from '../../src/engine/finance';
+import { bankruptcyCheck, closeVat, debtService, newClose, outflow, paidUpCapital, runway, smeFor, taxYear, collectReceivables } from '../../src/engine/finance';
+import { cit } from '../../src/engine/tax';
 import { fresh, type GameState } from '../../src/engine/state';
 
 const co = (over: Partial<GameState> = {}): GameState => ({
@@ -50,5 +51,28 @@ describe('finance rules', () => {
     expect(s.citDue).toEqual({ a: 85000, m: 17 });
     expect(s.annual).toBe(true);
     expect((s.years as { tax: number }[])[0]!.tax).toBe(135000);
+  });
+
+  it('SME rates need paid-up capital ≤5M and revenue ≤30M, else 20% from the first baht (logic.md M5)', () => {
+    expect(cit(1_200_000, false)).toBe(240000);
+    const s = co({ profile: { name: 'T', fund: 'angel' }, capIn: 3_000_000 } as never);
+    expect(paidUpCapital(s)).toBe(5_500_000);
+    expect(smeFor(s, 1_000_000)).toBe(false);
+    const f = co({ profile: { name: 'T', fund: 'loan' } } as never);
+    expect(paidUpCapital(f)).toBe(1_000_000); // the family loan is debt, not capital
+    expect(smeFor(f, 29_000_000)).toBe(true);
+    expect(smeFor(f, 31_000_000)).toBe(false);
+    const y = co({ month: 12, profile: { name: 'T', fund: 'angel' }, capIn: 3_000_000, hist: Array.from({ length: 12 }, (_, i) => ({ m: i + 1, cash: 0, rev: 200000, cost: 100000, cin: 0, dc: 0 })) } as never);
+    taxYear(y, newClose(y), false);
+    expect((y.years as { tax: number }[])[0]!.tax).toBe(240000);
+  });
+
+  it('the fixed deposit pledged for OD is used before the company is declared bankrupt (logic.md M7)', () => {
+    const s = co({ cash: -100000, bonds: 250000, odCollat: 250000, od: true } as never), c = newClose(s);
+    expect(bankruptcyCheck(s, c)).toBe(false);
+    expect([s.cash, s.bonds, s.odCollat, s.over]).toEqual([150000, 0, 0, false]);
+    const t = co({ cash: -300000, bonds: 250000, odCollat: 250000 } as never);
+    expect(bankruptcyCheck(t)).toBe(true);
+    expect(t.cash).toBe(-50000);
   });
 });

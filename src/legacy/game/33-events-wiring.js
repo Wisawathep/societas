@@ -88,7 +88,7 @@ $('aLead').onclick=async()=>{if(S.prospect===S.month)return toast('เดือ�
 $('aLead2').onclick=()=>$('aLead').click();
 $('aMentor').onclick=()=>mentor();
 {const ab=document.querySelector('.appbar'),cb=$('ceoBar'),de=document.documentElement.style,f=()=>{de.setProperty('--abh',ab.offsetHeight+'px');de.setProperty('--cbh',(cb.offsetHeight||0)+'px')};try{const ro=new ResizeObserver(f);ro.observe(ab);ro.observe(cb)}catch(e){}addEventListener('resize',f);f()}
-$('aOD').onclick=()=>{if(S.ap<1)return toast('แต้มเวลาไม่พอเดือนนี้');if(S.profile.ceo==='fin'){if(!spend(1))return;S.od=true;log('ธนาคารที่รู้จักอนุมัติ OD จากประวัติของ CEO');render();save();return}odOffer()};
+$('aOD').onclick=()=>{if(S.od&&S.odCollat>0)return odClose();if(S.ap<1)return toast('แต้มเวลาไม่พอเดือนนี้');if(S.profile.ceo==='fin'){if(!spend(1))return;S.od=true;log('ธนาคารที่รู้จักอนุมัติ OD จากประวัติของ CEO');render();save();return}odOffer()};
 $('modal').addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();mxDo()}});
 
 const migrate=x=>{(x.team||[]).forEach(p=>{if(p.r==='Mid Developer')p.r=p.k>=4?'Senior Developer':'Junior Developer';else if(ROLE_MAP[p.r])p.r=ROLE_MAP[p.r]});(x.market||[]).forEach(c=>{if(c.r==='Mid Developer')c.r=c.k>=4?'Senior Developer':'Junior Developer';else if(ROLE_MAP[c.r])c.r=ROLE_MAP[c.r]});return x};

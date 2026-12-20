@@ -31,7 +31,7 @@ function endMonth(){
  {const o2=outflow(),rw2=o2?S.cash/o2:9;if(rw2<2)S.lowRw=(S.lowRw||0)+1;outc('fin',rw2>=3?80:rw2>=1.5?50:20);outc('ops',util>=60&&util<=90?80:util>=40?55:30);outc('people',avgM());const ng=forecast(3).find(r=>r.end<0);if(ng){S.fneg=(S.fneg||0)+1;mail('CFO','exec','เตือน: Cash Flow Forecast ติดลบ',`ถ้าเป็นไปตามแผน เงินสดจะติดลบในเดือน ${ng.m} ครับ\nควรเร่งเก็บเงิน ขอมัดจำงานใหม่ ชะลอการจ้าง หรือเตรียมวงเงิน OD`,{act:{l:'ดู Forecast',go:'finance'}})}if(ng)lines.push([`CFO เตือน: forecast บอกว่าเงินสดจะติดลบเดือน ${ng.m}`,0])}
  lst(S.hist).lg=lgScores();
  if(cal(S.month)%3===0&&S.okr&&S.okr.q===qid())okrScore(lines);
- if(ENGINE.bankruptcyCheck(S))log('จ่ายเงินเดือนไม่ได้ บริษัทต้องหยุดกิจการ')
+ if(ENGINE.bankruptcyCheck(S,{lines}))log('จ่ายเงินเดือนไม่ได้ บริษัทต้องหยุดกิจการ')
  const done=LEN()>0&&S.month>=LEN();
  EF(ENGINE.taxYear,done);
  if(S.month===1)learn('pnd');if(S.month===2)learn('company');if(S.month===13){learn('greiner');learn('okr')}if(S.team.length>=6)learn('oneonone');if(avgM()<55)learn('psysafe');if(act.length>=3)learn('kanban');if(act.some(d=>(d.proj.debt||0)>3))learn('techdebt');if(forecast(3).some(r=>r.end<0))learn('scenario');if(S.team.length>=4&&S.month>=5)learn('busfactor');if((S.vatDue||0)>0&&S.month>=3)learn('vatin');
@@ -68,7 +68,7 @@ function endMonth(){
  <p class="${util<50?'warn':''}">Utilization เดือนนี้ ${util}% (${busy} จาก ${S.team.length} คนทำงานที่เก็บเงินลูกค้าได้)</p>
  ${gov?`<p>${gov}</p>`:''}
  ${S.over?'<p class="bad big">เกมจบ: จ่ายเงินเดือนไม่ได้</p><p>ลองใหม่โดยดู Runway ก่อนรับงานที่เงินเข้าช้า ขอมัดจำ และเปิดวงเงิน OD ไว้ล่วงหน้า</p>':''}
- ${done&&!S.over?`<p class="ok big">ครบ ${LEN()} เดือน ${esc(S.profile.name)} อยู่รอด</p><p>เงินสด ${B(S.cash)} · กำไรสะสม ${B(S.fin.rev-S.fin.cost)} · หนังสือรับรองผลงาน ${portN()} ฉบับ · คุณถือหุ้น ${own}% · การ์ดความรู้ ${S.cards.length}/${Object.keys(CARDS).length}</p><p class="note">ภาษีเงินได้นิติบุคคลประมาณการ (อัตรา SME) ${B(cit(S.fin.rev-S.fin.cost))} หักเครดิตภาษีหัก ณ ที่จ่ายที่ลูกค้าหักไว้ ${B(S.whtCredit||0)} ${cit(S.fin.rev-S.fin.cost)>(S.whtCredit||0)?'ต้องจ่ายเพิ่ม '+B(cit(S.fin.rev-S.fin.cost)-(S.whtCredit||0)):'ขอคืนภาษีได้ '+B((S.whtCredit||0)-cit(S.fin.rev-S.fin.cost))}</p>`:''}
+ ${done&&!S.over?`<p class="ok big">ครบ ${LEN()} เดือน ${esc(S.profile.name)} อยู่รอด</p><p>เงินสด ${B(S.cash)} · กำไรสะสม ${B(S.fin.rev-S.fin.cost)} · หนังสือรับรองผลงาน ${portN()} ฉบับ · คุณถือหุ้น ${own}% · การ์ดความรู้ ${S.cards.length}/${Object.keys(CARDS).length}</p><p class="note">ภาษีเงินได้นิติบุคคลประมาณการ (${smeY()?'อัตรา SME':'ไม่เข้าเงื่อนไข SME อัตรา 20%'}) ${B(cit(S.fin.rev-S.fin.cost,smeY()))} หักเครดิตภาษีหัก ณ ที่จ่ายที่ลูกค้าหักไว้ ${B(S.whtCredit||0)} ${cit(S.fin.rev-S.fin.cost)>(S.whtCredit||0)?'ต้องจ่ายเพิ่ม '+B(cit(S.fin.rev-S.fin.cost)-(S.whtCredit||0)):'ขอคืนภาษีได้ '+B((S.whtCredit||0)-cit(S.fin.rev-S.fin.cost))}</p>`:''}
  <button class="pri" data-act="afterMonth">${S.over||done?'ดูผล':'เริ่มเดือน '+S.month}</button>`);
  if(done){S.over=true;learn('cit')}
  if(S.inbound&&!S.over){S.inbound=false;genClient(true)}
