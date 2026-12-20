@@ -1,5 +1,6 @@
 // Company profile screen (legacy renderCompany) and the role summary on the team screen
 // (legacy renderRoles). Reputation, competency and achievement cards are still legacy HTML.
+import { CompetencyBars } from './Panels';
 import { legacyHelpers, useGame } from '../store/bridge';
 import { CFG } from '../engine/config';
 import { gameLength } from '../engine/calendar';
@@ -88,7 +89,7 @@ export function Company() {
             )) : <p className="note">ไม่มีพนักงาน</p>}
             <p className="note">ทีม {s.team.length} คน · เงินเดือนรวม {baht(s.team.reduce((a, p) => a + p.s, 0))}</p>
           </section>
-          <section className="pan"><h2><span className="ptitle">ความสามารถ CEO</span></h2><Html html={H.compHTML()} /></section>
+          <section className="pan"><h2><span className="ptitle">ความสามารถ CEO</span></h2><CompetencyBars /></section>
         </div>
       </main>
     </>

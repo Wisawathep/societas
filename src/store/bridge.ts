@@ -38,12 +38,13 @@ export interface LegacyHelpers {
   color(id: string): string;
   /** Reputation panel, CEO competency bars, achievement card, achievement list and points. */
   repHTML(): string;
-  compHTML(): string;
   achCard(a: object): string;
   achs(): { id: string }[];
   achPts(): number;
-  /** Cash-flow forecast table (legacy `fcHTML`) and the current plan's GM target %. */
-  fcHTML(): string;
+  /** CEO competencies [key, label, score or null] (legacy COMP + compV). */
+  competencies(): [string, string, number | null][];
+  /** 6-month cash-flow forecast rows (legacy `forecast()`, ENGINE.forecast) and the current plan's GM target %. */
+  forecast(): { m: string; rin: number; ein: number; out: number; end: number }[];
   planGm(): number;
   /** Selected mail id on the inbox screen (legacy `MSEL`) and its PESTEL/Cynefin tags. */
   mailSel(): string | null;
@@ -93,8 +94,8 @@ export interface LegacyHelpers {
   execReports(): [string, string, string[]][];
   /** Executive portrait (legacy `execAv`). */
   execAv(role: string): string;
-  /** This month's executive directives panel (legacy `dirHTML`). */
-  dirHTML(): string;
+  /** Executive directives [role, label, hint, card] and this month's picks (legacy DIRS, dirSel). */
+  directives(): { dirs: Record<string, [string, string, string, string]>; sel: string[] };
   /** Ask an executive through the AI sample capability; writes the answer into #exa (legacy `askExec`). */
   askExec(role: string, q: string): Promise<void>;
   /** Whether the AI sample capability is available. */

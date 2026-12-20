@@ -5,7 +5,7 @@ const plan=()=>(S.plans&&S.plans[S.plans.length-1])||{strat:'diff',gm:40,rev:400
 const seg=c=>c.type.startsWith('gov')?'gov':c.type;
 const comp=(k,v)=>{S.comp=S.comp||{};const c=S.comp[k]||[0,0];S.comp[k]=[c[0]+clamp(v,0,100),c[1]+1]};
 const compV=k=>{const c=(S.comp||{})[k];return c&&c[1]?Math.round(c[0]/c[1]):null};
-function compHTML(){return Object.entries(COMP).map(([k,t])=>{const v=compV(k);return `<div class="rbar"><span>${t}</span><i style="width:${v||0}%;background:${v==null?'#444':v<50?'var(--red)':v<70?'var(--yel)':'var(--grn)'}"></i><span>${v==null?'-':v}</span></div>`}).join('')+'<p class="note">คะแนนมาจากกระบวนการตัดสินใจ ไม่ใช่ว่าได้งานหรือกำไรหรือไม่</p>'}
+// compHTML: src/ui/Panels.tsx (CompetencyBars)
 const DIMS=['เข้าใจปัญหา','หาข้อมูลพอ','ผลกระทบการเงิน','ประเมินความเสี่ยง','อธิบายเหตุผลได้'];
 function evalDec(kind,title,sc,why){const dims=DIMS.map((n,i)=>[n,sc[i][0],sc[i][1]]),score=Math.round(dims.reduce((a,x)=>a+x[1],0)/10*100);
  S.dlog=S.dlog||[];const e={m:S.month,kind,title,dims,why:String(why||'').slice(0,300),score};S.dlog.unshift(e);S.dlog=S.dlog.slice(0,60);comp('dec',score);learn('decision');return e}
@@ -23,8 +23,5 @@ function forecast(n=6){const est=[];
   (c.type==='gov'?[[.33,.3],[.66,.4],[1,.3]]:[[.5,t.m],[1,t.f]]).forEach(([th,pct],i)=>{if(!pct||(p.ms||[]).includes(i))return;const mo=Math.ceil(Math.max(0,th*p.effort-p.done)/v);est.push({m:S.month+Math.max(0,mo-1)+(c.pay||1),a:ENGINE.netPrice(d.price,c)*pct*(1-w+CFG.VAT)})})});
  // the month loop is ENGINE.forecast (src/engine/finance.ts); this side adds milestone estimates
  return ENGINE.forecast(S,n,est)}
-function fcHTML(){const F=forecast(),neg=F.find(r=>r.end<0),mx=Math.max(1,...F.map(r=>Math.abs(r.end)));
- return `<div class="scroll"><table class="fct"><tr><td>เดือน</td><td>เงินเข้าที่แน่นอน</td><td>เงินเข้าที่คาดการณ์*</td><td>เงินออก</td><td>เงินสดปลายเดือน</td></tr>${F.map(r=>`<tr><td>${r.m}</td><td>${B(r.rin)}</td><td>${B(r.ein)}</td><td>${B(-r.out)}</td><td class="${r.end<0?'bad':''}"><b>${B(r.end)}</b><div class="bar"><i style="width:${Math.abs(r.end)/mx*100}%;background:${r.end<0?'var(--red)':'var(--grn)'}"></i></div></td></tr>`).join('')}</table></div>
- <p class="note">* คาดการณ์จากความเร็วทีมตอนนี้ว่าจะส่งงวดได้เมื่อไหร่ บวกเวลาตรวจรับและจ่ายเงิน ถ้าตรวจรับไม่ผ่านหรือลูกค้าจ่ายช้า เงินจะเลื่อน · ยังไม่รวมงานใหม่ที่ยังไม่ได้เซ็น</p>
- ${neg?`<p class="bad"><b>คาดว่าเงินสดจะติดลบในเดือน ${neg.m}</b> ถ้าไม่มีเงินเข้าเพิ่มหรือลดค่าใช้จ่าย</p>`:'<p class="ok">6 เดือนข้างหน้าเงินสดไม่ติดลบตามสมมติฐานนี้</p>'}`}
+// fcHTML: src/ui/Panels.tsx (ForecastTable)
 
