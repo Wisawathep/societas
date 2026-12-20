@@ -62,6 +62,8 @@ export interface LegacyHelpers {
   modeLabel(): string;
   /** Learning mode id (legacy `mode()`), BI content tables and the VRIO panel. */
   mode(): string;
+  /** Whether the Cynefin "probe first" button shows for this choice set (legacy `probeBtn`). */
+  probeShown(k: string): boolean;
   bi(): { SEGN: Record<string, string>; RIVALS: object[]; FF: [string, string][]; GROWTH: Record<string, [string, string, string]> };
   vrioRows(): [string, boolean, boolean, boolean, boolean][];
   /** Balance sheet + cash conversion cycle (legacy `bsData`; unlocks the balance/CCC cards). */

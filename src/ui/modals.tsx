@@ -7,6 +7,9 @@
 import { createRoot, type Root } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import { CARDS } from '../content/cards';
+import { legacyHelpers, useLegacy } from '../store/bridge';
+import { baht } from './format';
+import { CFG } from '../engine/config';
 
 /** A learning card from the codex: theory, a real-life example with its source, and a takeaway. */
 export function LearningCard({ id }: { id: string }) {
@@ -25,14 +28,57 @@ export function LearningCard({ id }: { id: string }) {
   );
 }
 
+const RISK: Record<string, string> = { ต่ำ: 'lo', กลาง: 'md', สูง: 'hi' };
+const ACT: Record<string, string> = { ma: 'machoose', od: 'odchoose', qual: 'qualchoose' };
+/** One choice: value, label, risk level (ต่ำ/กลาง/สูง or ''), hint. */
+export type Opt = [v: string, l: string, r: string, h: string];
+
+/**
+ * Choice buttons with risk tags (guided mode, first 6 months) and hints (legacy optHTML),
+ * preceded by the Cynefin "probe first" button on Complex events (legacy probeBtn).
+ */
+export function Options({ k, opts }: { k: string; opts: Opt[] }) {
+  const H = legacyHelpers(), month = useLegacy.getState().s?.month ?? 0;
+  const g = H.mode() === 'guided', gr = g && month <= 6;
+  return (
+    <>
+      {H.probeShown(k) ? (
+        <button className="opt" data-act="probe" data-k={k}><b>ทดลองเล็กๆ ก่อนตัดสินใจ (1 แต้ม)</b><span className="hint">Cynefin: เรื่องนี้เป็นปัญหาแบบ Complex ไม่มีคำตอบตายตัว ลองก่อนแล้วดูผล</span></button>
+      ) : null}
+      {opts.map(([v, l, r, h]) => (
+        <button key={v} className="opt" data-act={ACT[k] ?? 'ev'} data-k={k} data-v={v}>
+          <b>{l}</b>
+          {r && gr ? <span className={`risk ${RISK[r]}`}>ความเสี่ยง{r}</span> : null}
+          {h && (g || k === 'od' || k === 'ma') ? <span className="hint">{h}</span> : null}
+        </button>
+      ))}
+    </>
+  );
+}
+
+/** The advisor's one-line tip with its card, guided mode only (legacy adv). */
+export function Advisor({ card }: { card: string }) {
+  const c = CARDS[card] as { t: string; use?: string } | undefined;
+  if (!c || legacyHelpers().mode() !== 'guided') return null;
+  return <div className="advice"><b>ที่ปรึกษา:</b> {c.use} <button className="sm" data-act="card" data-id={card}>หลักคิด: {c.t}</button></div>;
+}
+
 /**
  * Pop-up views legacy code can open:
  * - card: a card opened from a "หลักคิด" button or the codex.
  * - unlock: a newly unlocked card from the learning queue; `more` = cards still queued.
+ * - maOffer / maWon / maLost: maintenance contract offer after delivery and its result.
+ * - odOffer / odWon / odLost: bank overdraft request and the bank's answer.
  */
 export type ModalView =
   | { k: 'card'; id: string }
-  | { k: 'unlock'; id: string; more: number };
+  | { k: 'unlock'; id: string; more: number }
+  | { k: 'maOffer'; name: string; q: number; price: number }
+  | { k: 'maWon'; fee: number }
+  | { k: 'maLost' }
+  | { k: 'odOffer'; early: boolean }
+  | { k: 'odWon'; rate: number }
+  | { k: 'odLost' };
 
 export function View({ v }: { v: ModalView }) {
   switch (v.k) {
@@ -47,6 +93,68 @@ export function View({ v }: { v: ModalView }) {
             <button className="pri" data-act="close">เข้าใจแล้ว</button>
             {v.more ? <button data-act="qlater">เก็บอีก {v.more} ใบไว้อ่านในคลังความรู้</button> : null}
           </div>
+        </>
+      );
+    case 'maOffer':
+      return (
+        <>
+          <h2><span className="ptitle">เสนอสัญญาดูแลระบบ (MA)</span></h2>
+          <p>{v.name} ใช้ระบบจริงแล้ว คุณภาพงานตอนส่งมอบ {Math.round(v.q)}/100</p>
+          <Options k="ma" opts={[
+            ['basic', 'MA มาตรฐาน 15% ต่อปี (แก้บั๊กในเวลาทำการ)', 'ต่ำ', 'ได้ ' + baht(v.price * .15 / 12) + '/เดือน กันคน 1 แต้มงาน/เดือน'],
+            ['sla', 'MA พร้อม SLA 20% ต่อปี (ตอบภายใน 4 ชม.)', 'กลาง', 'ได้ ' + baht(v.price * .2 / 12) + '/เดือน กันคน 2 แต้มงาน ถ้าระบบล่มแล้วแก้ไม่ทันโดนหักเงิน (มี DevOps ช่วยได้)'],
+            ['none', 'ไม่เสนอ ปล่อยให้ลูกค้าดูแลเอง', 'ต่ำ', 'ไม่มีรายได้ประจำ ทีมว่างไปทำงานใหม่ได้เต็มที่'],
+          ]} />
+          <Advisor card="ma" />
+          <button data-act="close">ไว้ก่อน</button>
+        </>
+      );
+    case 'maWon':
+      return (
+        <>
+          <h2><span className="ptitle">ได้สัญญา MA</span></h2>
+          <p>รายได้ประจำ {baht(v.fee)} ต่อเดือน เป็นเวลา 12 เดือน</p>
+          <p className="note">บริษัทซอฟต์แวร์ที่อยู่รอดระยะยาวมักมีรายได้ประจำแบบนี้รองรับเงินเดือนส่วนหนึ่ง</p>
+          <button className="pri" data-act="close">ต่อ</button>
+        </>
+      );
+    case 'maLost':
+      return (
+        <>
+          <h2><span className="ptitle">ลูกค้ายังไม่ซื้อ MA</span></h2>
+          <p>"ระบบยังมีจุดที่ต้องแก้อยู่ ขอดูไปก่อนนะครับ"</p>
+          <p className="note">คุณภาพตอนส่งมอบมีผลมากต่อการขาย MA ทีม QA และ PM ช่วยเพิ่มคุณภาพได้</p>
+          <button className="pri" data-act="close">รับทราบ</button>
+        </>
+      );
+    case 'odOffer':
+      return (
+        <>
+          <h2><span className="ptitle">ขอวงเงินเบิกเกินบัญชี (OD)</span></h2>
+          <p className="note">ธนาคารไทยมักไม่ให้ OD กับบริษัทเปิดใหม่ที่ยังไม่มีงบการเงิน ถ้าไม่มีหลักทรัพย์ค้ำ</p>
+          <Options k="od" opts={[
+            ['fd', 'ใช้เงินฝากประจำค้ำ (ล็อกเงินสด 250,000 บาท)', 'ต่ำ', 'ได้วงเงิน 500,000 บาท ดอกเบี้ยต่ำ แต่เงินสดหายไปทันที 250,000 บาท'],
+            ['tcg', 'ให้ บสย. ค้ำประกัน (ค่าธรรมเนียม 1.75% ต่อปี)', v.early ? 'สูง' : 'กลาง', v.early ? 'ธนาคารอยากเห็นผลงาน 3 เดือนขึ้นไป มีโอกาสถูกปฏิเสธสูง' : 'จ่ายค่าธรรมเนียม ' + baht(CFG.OD_LIMIT * .0175) + ' โอกาสอนุมัติขึ้นกับชื่อเสียงบริษัท'],
+          ]} />
+          <Advisor card="cashcycle" />
+          <button data-act="close">ยกเลิก</button>
+        </>
+      );
+    case 'odWon':
+      return (
+        <>
+          <h2><span className="ptitle">ได้วงเงิน OD</span></h2>
+          <p>ดอกเบี้ยราว {(v.rate * 100).toFixed(1)}% ต่อเดือนของยอดที่ใช้</p>
+          <button className="pri" data-act="close">ต่อ</button>
+        </>
+      );
+    case 'odLost':
+      return (
+        <>
+          <h2><span className="ptitle">ธนาคารปฏิเสธ</span></h2>
+          <p>"บริษัทยังมีประวัติสั้นเกินไป ขอดูงบการเงินอย่างน้อย 1 ปีก่อนครับ" (บสย. เก็บค่าธรรมเนียมเฉพาะเมื่ออนุมัติ จึงยังไม่เสียเงิน)</p>
+          <p className="note">นี่คือเหตุผลที่ CEO ควรเตรียมแหล่งเงินสำรองตั้งแต่ก่อนเงินจะหมด</p>
+          <button className="pri" data-act="close">รับทราบ</button>
         </>
       );
   }
