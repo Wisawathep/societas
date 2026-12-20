@@ -2,14 +2,14 @@
 function save(){dirty=true;flush()}
 const note=t=>{$('saveNote').textContent=t;$('tsave').textContent=t};
 // v7.5 save slots: saves/slot1..slot5 (slot1 = the old single save), saves/meta {cur} = slot in use
-const NSLOT=5;let SLOT=1,SLOTS={},SLOTBACK=0;
+const NSLOT=5;let SLOT=1,SLOTS={},SLOTBACK=0,FLUSHWAIT=0,BOOTED=false;
 const slotSum=()=>{const P=S.profile||{};return {name:P.name||'',month:S.month,cash:Math.round(S.cash||0),over:!!S.over,len:P.len==null?null:P.len,color:P.color||'',at:Date.now()}};
 async function flush(){
  try{window.claude?.hot?.snapshot(()=>S)}catch(e){}
  if(!db||saving||!dirty)return;if(!S.profile){dirty=false;return}saving=true;dirty=false;
  try{const n=SLOT,sum=slotSum();await db.doc('saves/slot'+n).set({state:JSON.stringify(S),month:S.month,sum,at:sum.at});SLOTS[n]=sum;note('บันทึกลงสล็อต '+n+' แล้ว · เดือน '+S.month)}
- catch(e){note('บันทึกไม่สำเร็จ: '+(e.message||e))}
- saving=false;if(dirty)flush();
+ catch(e){note('บันทึกไม่สำเร็จ จะลองใหม่: '+(e.message||e));dirty=true;saving=false;FLUSHWAIT=Math.min(60000,(FLUSHWAIT||1500)*2);setTimeout(flush,FLUSHWAIT);return} // retry with backoff (review bugs #12)
+ FLUSHWAIT=0;saving=false;if(dirty)flush();
 }
 function slotRead(sn){if(sn==='err'||!sn)return {err:1};if(!sn.exists)return null;const d=sn.data();if(d.sum)return d.sum;
  try{const L=JSON.parse(d.state);return {name:L.profile?L.profile.name:'',month:L.month,cash:Math.round(L.cash||0),over:!!L.over,len:L.profile?L.profile.len:null,color:L.profile?L.profile.color:'',at:d.at||0}}catch(e){return {err:1}}}
@@ -41,9 +41,12 @@ async function boot(){
   snaps.forEach((sn,i)=>{SLOTS[i+1]=slotRead(sn)});
   const snap=snaps[SLOT-1];
   let L=null;if(snap&&snap!=='err'&&snap.exists){try{L=JSON.parse(snap.data().state)}catch(e){}}
-  if(L&&L.v===2&&L.profile){S=loadCustom(migrate(L));$('modal').classList.remove('open');note('โหลดสล็อต '+SLOT+' · เดือน '+S.month);if(!SSON)go(VIEW==='title'?'title':VIEW)}
+  // a company founded while the DB was still answering is kept, in a free slot if this one is taken (review bugs #6)
+  if(S.profile){if(L&&L.profile){const free=Array.from({length:NSLOT},(_,i)=>i+1).find(n=>!SLOTS[n]);if(free)SLOT=free}save()}
+  else if(L&&L.v===2&&L.profile){S=loadCustom(migrate(L));$('modal').classList.remove('open');note('โหลดสล็อต '+SLOT+' · เดือน '+S.month);if(!SSON)go(VIEW==='title'?'title':VIEW)}
   else note('เกมใหม่ บันทึกอัตโนมัติลงสล็อต '+SLOT+' ทุกครั้งที่ตัดสินใจ');
   if(VIEW==='title')renderTitle();
  }catch(e){note('เชื่อมฐานข้อมูลไม่ได้: '+(e.message||e))}
+ finally{BOOTED=true;if(VIEW==='title')renderTitle()} // title buttons wait for the save slots (review bugs #6)
 }
 

@@ -106,7 +106,7 @@ export interface LegacyHelpers {
   /** Office roster card with the animated portrait (legacy `pcard`). */
   pcard(p: object, i: number): string;
   /** Title menu facts: DB available, filled save slots, slot count, game length, card count. */
-  titleInfo(): { db: boolean; slots: number; nSlot: number; len: number; nCards: number };
+  titleInfo(): { booted: boolean; db: boolean; slots: number; nSlot: number; len: number; nCards: number };
   /** Client record incl. AI-made clients added at runtime (legacy `CLIENTS[id]`). */
   client(id: string): any; // eslint-disable-line @typescript-eslint/no-explicit-any
   /** Project as the CEO sees it: team-reported progress unless a PM or audit (legacy `viewP`). */

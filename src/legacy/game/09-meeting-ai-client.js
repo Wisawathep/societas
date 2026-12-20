@@ -18,11 +18,12 @@ function drawMeet(){
 async function ask(q){
  if(!q||!M||M.left<=0||M.busy)return;
  const d=deal(M.id),c=CLIENTS[M.id];M.busy=true;M.left--;M.turns.push({r:'me',t:q});M.turns.push({r:'sys',t:'ลูกค้ากำลังคิด...'});drawMeet();
- let res=null;
+ let res=null;const m=M,s0=S;
  if(sample){
   const facts=Object.entries(c.facts).map(([k,f])=>`${k}: ${f.v}`).join('\n');
   const prompt=`คุณเล่นเป็นลูกค้าในเกมจำลองธุรกิจ Software House ภาษาไทย\nบทบาท: ${c.persona}\nข้อมูลลับที่คุณรู้ (key: ข้อความ):\n${facts}\n\nกติกา:\n- ตอบเป็นภาษาไทยแบบคนจริง 1-3 ประโยค อยู่ในบทบาท\n- เปิดเผยข้อมูลลับข้อไหนก็ต่อเมื่อคำถามล่าสุดถามถึงเรื่องนั้นอย่างสมเหตุสมผล ห้ามเล่าเองโดยไม่มีใครถาม\n- ถ้าผู้เล่นรับปากราคาหรือเวลาเร็วเกินไป ให้ตอบรับอย่างพอใจ แต่ไม่ต้องเปิดข้อมูลลับ\n- จัดประเภทคำถามล่าสุดตาม SPIN: S, P, I, N หรือ X (ไม่ใช่คำถาม/คำถามชี้นำ/เสนอขาย)\n\nบทสนทนา:\n${M.turns.filter(t=>t.r!=='sys').map(t=>(t.r==='me'?'ผู้เล่น: ':'ลูกค้า: ')+t.t).join('\n')}\n\nตอบเป็น JSON เท่านั้น: {"reply":"...","revealed":["key"],"qtype":"S|P|I|N|X"}`;
   const a=await AI.askJson(sample,prompt);if(!a.ok&&a.revoked)sample=null;res=a.ok?AI.parseClientReply(a.data,Object.keys(c.facts)):null; // checked in src/ai
+  if(M!==m||S!==s0)return; // meeting closed or another company loaded while waiting (review bugs #4, #9)
  }
  if(!res){
   const hit=Object.entries(c.facts).find(([k,f])=>f.q===q);
@@ -34,16 +35,16 @@ async function ask(q){
  M.busy=false;drawMeet();save();
 }
 async function endMeet(){
- const d=deal(M.id),c=CLIENTS[M.id];if(d.stage==='lead'||d.stage==='qual')d.stage='met';
+ const m=M;if(!m)return;M=null; // once only, even if clicked twice while the transcript saves (review bugs #5)
+ const d=deal(m.id),c=CLIENTS[m.id];if(d.stage==='lead'||d.stage==='qual')d.stage='met';
  const all=Object.keys(c.facts),miss=all.filter(k=>!d.facts.includes(k));
- const cnt=t=>M.qt.filter(x=>x===t).length;
+ const cnt=t=>m.qt.filter(x=>x===t).length;
  log(`ประชุมกับ ${c.who}: รู้ข้อมูลแล้ว ${d.facts.length}/${all.length} ข้อ`);
- learn('spin');if(d.facts.includes('pain'))learn('jtbd');if(M.id==='district')learn('specific');if(M.id==='factory'&&d.facts.includes('quote'))learn('quote');if(d.facts.includes('pdpa'))learn('pdpa');
- if(db)try{await db.doc(`meetings/${M.id}-${S.month}-${Date.now()}`).set({client:M.id,month:S.month,turns:M.turns,qtypes:M.qt,at:Date.now(),run:S.run||0})}catch(e){}
+ learn('spin');if(d.facts.includes('pain'))learn('jtbd');if(m.id==='district')learn('specific');if(m.id==='factory'&&d.facts.includes('quote'))learn('quote');if(d.facts.includes('pdpa'))learn('pdpa');
+ if(db)try{await db.doc(`meetings/${m.id}-${S.month}-${Date.now()}`).set({client:m.id,month:S.month,turns:m.turns,qtypes:m.qt,at:Date.now(),run:S.run||0})}catch(e){}
  modal(`<h2><span class="ptitle">สรุปหลังประชุม</span></h2><p>คำถามของคุณตามกรอบ SPIN: S ${cnt('S')} · P ${cnt('P')} · I ${cnt('I')} · N ${cnt('N')} · อื่นๆ ${cnt('X')}</p>
  <p>${cnt('I')+cnt('N')===0?'ยังไม่ได้ถามผลกระทบ (I) และมูลค่า (N) ลูกค้าจึงยังไม่เห็นว่าทำไมต้องจ่ายแพง':'ดีมาก คุณถามถึงผลกระทบหรือมูลค่า ซึ่งช่วยให้ตั้งราคาตามมูลค่าได้'}</p>
  ${miss.length?`<p class="note">ยังไม่รู้ ${miss.length} เรื่อง เช่น: ${miss.slice(0,3).map(k=>esc(c.facts[k].k)).join(', ')} (นัดประชุมเพิ่มได้)</p>`:'<p class="ok">ได้ข้อมูลครบทุกเรื่องแล้ว</p>'}
  <button class="pri" data-act="close">กลับไปที่บริษัท</button>`);
- M=null;
 }
 

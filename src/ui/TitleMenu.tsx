@@ -11,6 +11,8 @@ export function TitleMenu() {
   const P = s.profile as { name: string } | null, month = s.month as number;
   const where = P ? `${P.name} · ${mLab(Math.min(month, T.len || month))} · เงินสด ${baht(s.cash as number)}` : '';
   const cards = (s.cards as unknown[]).length;
+  // until the save slots are read, starting or continuing could write over a save (review bugs #6)
+  if (!T.booted) return <button disabled>กำลังโหลดเซฟ...<span>รอสักครู่ ระบบกำลังอ่านสล็อตเซฟ</span></button>;
   return (
     <>
       {T.db && (P || T.slots) ? (

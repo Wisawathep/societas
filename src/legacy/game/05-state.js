@@ -39,5 +39,5 @@ const has=r=>S.team.some(p=>p.r===r);
 const cnt=t=>S.team.filter(p=>p.tr===t).length;
 const odRate=()=>ENGINE.odRate(S);
 const avgM=()=>ENGINE.avgMorale(S);
-const spend=n=>{if(S.ap<n){toast('แต้มเวลาไม่พอเดือนนี้');return false}S.ap-=n;return true};
+const spend=n=>{if(S.over){toast('เกมจบแล้ว ดูผลได้ที่หน้าบริษัท');return false}if(S.ap<n){toast('แต้มเวลาไม่พอเดือนนี้');return false}S.ap-=n;return true};
 
