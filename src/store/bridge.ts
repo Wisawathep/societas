@@ -71,8 +71,15 @@ export interface LegacyHelpers {
   wPipe(): number;
   /** Sum of a reputation signal over the last n months (legacy `sigSum`). */
   sigSum(k: string, n: number): number;
-  /** Full project card: burn chart, EVM, milestones, staff, CRs, actions (legacy `projCard`). */
-  projCard(d: object): string;
+  /** Project velocity with its current staff (legacy `projV`). */
+  projV(d: object): number;
+  /** True numbers known this month: a PM on the project or a deep audit (legacy `knownP`). */
+  knownP(d: object): boolean;
+  /** CPI and current gross margin when known, else null (legacy `cpiK`, `gmK`). */
+  cpiK(d: object): number | null;
+  gmK(d: object): number | null;
+  /** A QA engineer works on the project (legacy `hasQA`). */
+  hasQA(d: object): boolean;
   /** Team velocity in work points per month (legacy `teamV`). */
   teamV(): number;
   /** Direct cost per work point (legacy `costPt`). */

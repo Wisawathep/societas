@@ -1,9 +1,9 @@
 // Projects screen (legacy renderProjects): capacity overview, one card per active project and
-// the last delivered projects. The project card itself is still legacy HTML (projCard).
+// the last delivered projects.
 import { legacyHelpers, useGame } from '../store/bridge';
 import { mLab } from '../engine/calendar';
 import { baht } from './format';
-import { Html } from './Html';
+import { ProjectCard, type CardDeal } from './ProjectCard';
 
 interface Proj { effort: number; done: number; q: number }
 interface Deal { id: string; stage: string; proj?: Proj; doneM?: number; crs?: unknown[] }
@@ -34,7 +34,7 @@ export function ProjectsView() {
           <button className="sm" data-act="card" data-id="uat">UAT</button>
         </div>
       </section>
-      {act.length ? act.map((d, i) => <Html key={i} html={H.projCard(d)} />) : <section className="pan"><p className="note">ยังไม่มีโครงการที่กำลังทำ ไปหน้าขายและลูกค้าเพื่อปิดดีล</p></section>}
+      {act.length ? act.map((d) => <ProjectCard key={d.id} d={d as unknown as CardDeal} />) : <section className="pan"><p className="note">ยังไม่มีโครงการที่กำลังทำ ไปหน้าขายและลูกค้าเพื่อปิดดีล</p></section>}
       {done.length ? (
         <section className="pan">
           <h2><span className="ptitle">ส่งมอบแล้ว</span></h2>
