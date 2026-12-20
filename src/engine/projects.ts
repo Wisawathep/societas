@@ -163,7 +163,8 @@ export function runProjects(s: GameState, c: MonthClose, e: ProjectEnv): { act: 
     }
     p.done = Math.min(p.effort, p.done + add);
     if (p.ot) { otCost += mem.reduce((x, m) => x + m.s * 0.25, 0); learn('ot'); }
-    const r = Math.max(0, (d.price * p.done) / p.effort - (p.rec || 0));
+    // Change Requests add contract value (d.crV) that is earned with progress (review logic.md M2)
+    const r = Math.max(0, ((d.price + n(d.crV)) * p.done) / p.effort - (p.rec || 0));
     p.rec = (p.rec || 0) + r; c.rev += r;
     p.q = clamp(p.q + (isMgd ? 4 : 0) + (mem.some((x) => x.r === 'Project Manager (PM)') ? 3 : 0) + (mem.some((x) => x.r === 'Business Analyst (BA)') ? 2 : 0)
       + (mem.some((x) => x.r === 'System Analyst (SA)') ? 2 : 0) + mem.filter((x) => x.tr === 'ละเอียด').length * 2 - (p.ot ? 5 : 0)

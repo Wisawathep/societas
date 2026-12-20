@@ -65,9 +65,9 @@ function rrDo(t,c){const v=t.dataset.v,R=risks().find(r=>r.c===c);if(!R)return;l
   else if(c==='busfactor'){S.team.filter(p=>isDev(p.r)&&p.k<4).forEach(p=>p.xp=(p.xp||0)+2);msg='จับคู่ Code review และเขียนเอกสาร ความรู้กระจายไปทีม'}
   else msg='กันเงินและเวลาไว้รับมือเรื่องนี้'}
  else if(v==='transfer'){
-  if(['runway','forecast','aging'].includes(c)){const r=S.recv.filter(x=>x.id!=='startup').sort((a,b)=>b.a-a.a)[0];if(!r)return toast('ไม่มีลูกหนี้ที่น่าเชื่อถือให้ทำแฟกตอริ่ง');const fee=r.a*CFG.FACTOR;S.cash+=r.a-fee+(r.v||0);S.vatDue=(S.vatDue||0)+(r.v||0);S.whtCredit=(S.whtCredit||0)+(r.wht||0);S.fin.cost+=fee;invPaid(r);S.recv=S.recv.filter(x=>x!==r);msg=`ขายลูกหนี้ ${r.l} ให้บริษัทแฟกตอริ่ง ได้เงินทันที เสียค่าธรรมเนียม ${B(fee)}`;learn('factoring')}
-  else if((c==='evm'||c==='extension')&&late){const d=late[0],p=d.proj,part=Math.max(0,p.effort-p.done)*.1,fee=Math.round(part*costPt()*1.3/1000)*1000;S.cash-=fee;S.fin.cost+=fee;p.done=Math.min(p.effort,p.done+part);msg=`จ้างพาร์ทเนอร์ทำงานบางส่วนของ ${projName(d.id)} จ่าย ${B(fee)}`}
-  else if(c==='testpyr'){const d=actDeals().find(x=>!hasQA(x));if(d){S.cash-=40000;S.fin.cost+=40000;d.proj.debt=(d.proj.debt||0)*.5;msg=`จ้างทีมทดสอบภายนอกตรวจ ${projName(d.id)} 40,000 บาท`}}
+  if(['runway','forecast','aging'].includes(c)){const r=S.recv.filter(x=>x.id!=='startup').sort((a,b)=>b.a-a.a)[0];if(!r)return toast('ไม่มีลูกหนี้ที่น่าเชื่อถือให้ทำแฟกตอริ่ง');const fee=r.a*CFG.FACTOR;S.cash+=r.a-fee+(r.v||0);S.vatDue=(S.vatDue||0)+(r.v||0);S.whtCredit=(S.whtCredit||0)+(r.wht||0);xcost('ค่าธรรมเนียมขายลูกหนี้ (Factoring)',fee,1);invPaid(r);S.recv=S.recv.filter(x=>x!==r);msg=`ขายลูกหนี้ ${r.l} ให้บริษัทแฟกตอริ่ง ได้เงินทันที เสียค่าธรรมเนียม ${B(fee)}`;learn('factoring')}
+  else if((c==='evm'||c==='extension')&&late){const d=late[0],p=d.proj,part=Math.max(0,p.effort-p.done)*.1,fee=Math.round(part*costPt()*1.3/1000)*1000;xcost('จ้างพาร์ทเนอร์เร่งงาน',fee);p.done=Math.min(p.effort,p.done+part);msg=`จ้างพาร์ทเนอร์ทำงานบางส่วนของ ${projName(d.id)} จ่าย ${B(fee)}`}
+  else if(c==='testpyr'){const d=actDeals().find(x=>!hasQA(x));if(d){xcost('จ้างทีมทดสอบภายนอก',40000);d.proj.debt=(d.proj.debt||0)*.5;msg=`จ้างทีมทดสอบภายนอกตรวจ ${projName(d.id)} 40,000 บาท`}}
   else return}
  else msg='ยอมรับความเสี่ยงนี้ไว้ และติดตามต่อ';
  S.rr=S.rr||{};S.rr[c]={k:v,m:S.month};comp('risk',v==='accept'?(R.s>=6?25:R.s>=4?55:75):80);learn('riskresp');log(`รับมือความเสี่ยง "${R.t}": ${msg}`);render();save();showQueue()}
