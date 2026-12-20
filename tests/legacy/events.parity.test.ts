@@ -72,6 +72,7 @@ const snap = (L: BuildOracle) => JSON.parse(JSON.stringify({ S: L.getS(), modal:
 function play(L: BuildOracle, side: { runEvent(): void; evChoose(k: string, v: string): void }, s: any, ev: any, v: string, seed: number) {
   L.setS(JSON.parse(JSON.stringify(s)));
   L.getS().event = JSON.parse(JSON.stringify(ev));
+  L.ev("document.getElementById('mbox').innerHTML='';document.getElementById('modal').classList.remove('open')");
   L.seed(seed);
   side.runEvent();
   const shown = snap(L);
