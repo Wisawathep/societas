@@ -105,3 +105,15 @@ describe('weighted pipeline matches legacy wPipe', () => {
     }
   });
 });
+
+describe('Side Story content matches legacy', () => {
+  it('roles, chapters, project sims and actions in the same order', async () => {
+    const { content } = await import('../../src/content/side');
+    const c = content(), plain = (x: unknown) => JSON.parse(JSON.stringify(x));
+    for (const k of ['SSR', 'SSORDER', 'SSCH', 'SIMS', 'SACT'] as const) {
+      expect(c[k]).toEqual(plain(L[k]));
+      expect(Object.keys(c[k])).toEqual(Object.keys(L[k]));
+    }
+    expect(Object.keys(c.SSCH)).toHaveLength(8);
+  });
+});
