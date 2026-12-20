@@ -4,26 +4,22 @@ const ssCh=r=>Object.values(SSCH).filter(c=>c.role===r);
 const ssSims=r=>Object.values(typeof SIMS==='undefined'?{}:SIMS).filter(c=>c.role===r);
 const ssAll=r=>{const o={};ssSims(r).forEach(c=>Object.assign(o,c.cards));ssCh(r).forEach(c=>Object.assign(o,c.cards));return o};
 const ssCard=id=>{for(const c of Object.values(SSCH).concat(Object.values(typeof SIMS==='undefined'?{}:SIMS)))if(c.cards[id])return c.cards[id];return null};
-const ssGrade=s=>s>=85?'S':s>=70?'A':s>=50?'B':'C';
+const SR=ENGINE.side; // Side Story chapter rules live in src/engine/side.ts
+const ssGrade=SR.grade;
 function ssSave(){try{if(db)db.doc('saves/side').set({state:JSON.stringify(SS),at:Date.now()})}catch(e){}}
 async function ssLoad(){if(SSL||!db)return;SSL=true;try{const s=await db.doc('saves/side').get();if(s.exists){const L=JSON.parse(s.data().state);if(L&&L.v===1){SS=L;SS.cards=SS.cards||[];SS.best=SS.best||{}}}}catch(e){}if(SSON)ssRender()}
 function openSide(){SSON=true;$('v-title').hidden=true;$('game').hidden=true;$('v-side').hidden=false;SSV={v:'home',r:null};ssLoad();ssRender();scrollTo(0,0)}
 function exitSide(){SSON=false;SSOV=null;$('v-side').hidden=true;go('title')}
-function ssStart(id){const C=SSCH[id];const m={};C.m.forEach(([k,,v])=>m[k]=v);const d={};C.dims.forEach(([k])=>d[k]=[0,0]);
- SS.cur={ch:id,t:C.time,f:[],m,d,i:0,ph:'brief',picks:[],last:null};SS.runs=(SS.runs||0)+1;SSV={v:'play',r:C.role};ssSave();ssRender();scrollTo(0,0)}
-function ssProbe(pid){const R=SS.cur,C=SSCH[R.ch],p=C.probes.find(x=>x.id===pid);if(!p||R.f.includes(pid))return;if(R.t<p.c)return ssToast('เวลาสืบข้อมูลไม่พอ');R.t-=p.c;R.f.push(pid);R.newF=pid;ssSave();ssRender()}
-function ssPick(n){const R=SS.cur,C=SSCH[R.ch],S0=C.sc[R.i];const vis=ssOpts(S0,R);const o=vis[n];if(!o)return;
- const b=o.need?(R.f.includes(o.need)?o.y:o.n):{};const X=Object.assign({},o,b);
- const mx={};S0.o.forEach(q=>[q,q.y||{},q.n||{}].forEach(z=>Object.entries(z.d||{}).forEach(([k,v])=>mx[k]=Math.max(mx[k]||0,v))));
- Object.entries(mx).forEach(([k,v])=>{if(!v)return;if(!R.d[k])R.d[k]=[0,0];R.d[k][1]+=v;R.d[k][0]+=Math.min((X.d||{})[k]||0,v)});
- const dm={};Object.entries(X.m||{}).forEach(([k,v])=>{const b0=R.m[k];R.m[k]=Math.max(0,Math.min(100,b0+v));dm[k]=R.m[k]-b0});
- R.picks.push({i:R.i,l:o.l,r:X.r,used:o.need&&R.f.includes(o.need)?o.need:o.show||null});R.last={l:o.l,r:X.r,dm,k:X.k||null,kn:o.need?R.f.includes(o.need):null,sh:!!o.show};R.ph='res';
- if(X.k&&!SS.cards.includes(X.k))SS.cards.push(X.k);ssSave();ssRender()}
-function ssNext(){const R=SS.cur,C=SSCH[R.ch];R.i++;R.last=null;R.newF=null;if(R.i>=C.sc.length){ssFinish();return}R.ph='scene';ssSave();ssRender();scrollTo(0,0)}
-function ssOpts(S0,R){return S0.o.filter(o=>!o.show||R.f.includes(o.show))}
-function ssScore(R){const ds=Object.entries(R.d).filter(([,v])=>v[1]>0).map(([k,v])=>[k,Math.round(v[0]/v[1]*100)]);const proc=ds.length?Math.round(ds.reduce((a,[,v])=>a+v,0)/ds.length):0;const ms=Object.values(R.m);const out=Math.round(ms.reduce((a,v)=>a+v,0)/ms.length);return {ds,proc,out}}
-function ssFinish(){const R=SS.cur,C=SSCH[R.ch],sc=ssScore(R);R.ph='end';R.sc=sc;Object.keys(C.cards).forEach(k=>{if(!SS.cards.includes(k))SS.cards.push(k)});
- const b=SS.best[R.ch];if(!b||sc.proc>b.proc)SS.best[R.ch]={proc:sc.proc,out:sc.out,g:ssGrade(sc.proc),at:Date.now()};SS.last=JSON.parse(JSON.stringify(R));SS.cur=null;SSV={v:'end',r:C.role};ssSave();ssRender();scrollTo(0,0)}
+function ssStart(id){const C=SSCH[id];
+ SS.cur=SR.startRun(id,C);SS.runs=(SS.runs||0)+1;SSV={v:'play',r:C.role};ssSave();ssRender();scrollTo(0,0)}
+function ssProbe(pid){const R=SS.cur,r=SR.probe(R,SSCH[R.ch],pid);if(r==='skip')return;if(r==='time')return ssToast('เวลาสืบข้อมูลไม่พอ');ssSave();ssRender()}
+function ssPick(n){const R=SS.cur,r=SR.pick(R,SSCH[R.ch],n);if(!r.ok)return;
+ if(r.card&&!SS.cards.includes(r.card))SS.cards.push(r.card);ssSave();ssRender()}
+function ssNext(){const R=SS.cur;if(SR.next(R,SSCH[R.ch])==='end'){ssFinish();return}ssSave();ssRender();scrollTo(0,0)}
+const ssOpts=SR.visibleOptions;
+const ssScore=SR.score;
+function ssFinish(){const R=SS.cur,C=SSCH[R.ch];SR.finish(SS,C,Date.now());
+ SSV={v:'end',r:C.role};ssSave();ssRender();scrollTo(0,0)}
 function ssToast(t){const e=$('ssToast');if(!e)return;e.textContent=t;e.hidden=false;clearTimeout(e._t);e._t=setTimeout(()=>e.hidden=true,2600)}
 function ssPor(look,o){o=Object.assign({},o||{});const L=PLOOK[look]?PLOOK[look][o.alt?1:0]:CLOOK[look]?CLOOK[look][0]:EXL[look]||{hair:'short',bacc:['collar']};if(o.flip)o.flip=L.flip?0:1;return portrait(Object.assign({anim:'idle'},L,o))}
 function ssStyle(r){const R=SSR[r];return R?`--hot:${R.c};--acc:${R.c};--acck:${R.k}`:''}
