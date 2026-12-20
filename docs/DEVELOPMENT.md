@@ -89,7 +89,8 @@ bundle, so eval sees the engine version; `clashPrelude()` puts today's legacy de
     every answer, and the start of a won contract (`startContract`, legacy `win`).
 13. ✱ Remaining legacy HTML inside React: modals, project card, portraits, cut-ins, city.
     Done: project card + burn chart (`src/ui/ProjectCard.tsx`); forecast table, CEO competency bars,
-    directives (`src/ui/Panels.tsx`).
+    directives (`src/ui/Panels.tsx`); bottleneck, risk responses, VRIO, balance sheet + CCC,
+    business outcomes (`src/ui/KnowledgePanels.tsx`).
 14. ○ Side Story BA project sim (after James plays the prototype)
 
 Each step is a PR. The live artifact can be republished from `dist/index.html` at any step,

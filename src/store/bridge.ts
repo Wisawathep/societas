@@ -53,8 +53,8 @@ export interface LegacyHelpers {
   achFilter(): string;
   /** Learning-screen scores from legacy scoring (3 goals, acumen, financial literacy, blind spots, quiz %). */
   learnScores(): { lg: (number | null)[]; acumen: number | null; finlit: number | null; blind: [string, string, string][]; quizAcc: number | null };
-  /** Business-outcome bars and learning-progress chart (legacy HTML). */
-  outcHTML(): string;
+  /** Business-outcome score 0-100 or null (legacy `outcV`), and the learning-progress chart (legacy HTML). */
+  outcV(k: string): number | null;
   lgSVG(): string;
   /** Current strategic plan (legacy `plan()`), strategy names and the learning-mode label. */
   plan(): object;
@@ -63,9 +63,9 @@ export interface LegacyHelpers {
   /** Learning mode id (legacy `mode()`), BI content tables and the VRIO panel. */
   mode(): string;
   bi(): { SEGN: Record<string, string>; RIVALS: object[]; FF: [string, string][]; GROWTH: Record<string, [string, string, string]> };
-  vrioHTML(): string;
-  /** Balance-sheet panel on the finance screen (legacy HTML). */
-  bsHTML(): string;
+  vrioRows(): [string, boolean, boolean, boolean, boolean][];
+  /** Balance sheet + cash conversion cycle (legacy `bsData`; unlocks the balance/CCC cards). */
+  bsData(): { m: string; A: [string, number][]; L: [string, number][]; cap: number; tA: number; tL: number; eq: number; ccc: { dso: number; duo: number; ccc: number; need: number } | null };
   /** SPIN facts + MEDDPICC card for a deal in discovery (legacy `reqHTML`). */
   reqHTML(d: object): string;
   /** Weighted pipeline value (legacy `wPipe`, ENGINE.weightedPipeline). */
@@ -89,10 +89,11 @@ export interface LegacyHelpers {
   decisions(): [number, string, string, string, string, string][];
   /** Risk register rows, highest score first (legacy `risks`). */
   risks(): Risk[];
-  /** Theory-of-constraints bottleneck box (legacy `consHTML`). */
-  consHTML(): string;
-  /** Risk response buttons or the response already chosen (legacy `rrHTML`). */
-  rrHTML(r: Risk): string;
+  /** This month's bottleneck [score, label, why, loop, view, button label] (legacy `bottleneck`; unlocks the ToC cards). */
+  bottleneck(): [number, string, string, string[], string, string] | null;
+  /** Response chosen for a risk in the last 2 months, and whether it can be transferred (legacy `rrDone`, `RRT`). */
+  rrDone(c: string): { k: string; m: string } | null;
+  rrTransfer(c: string): boolean;
   /** Dashboard finance numbers (legacy `dashFinData`). */
   dashFin(): { last: { rev: number; cost: number; dc?: number }; yv: number; yc: number; ydc: number; ex: [string, number][]; rev: number };
   /** Whether a learning card id exists (legacy `CARDS[id]`, incl. cards added at runtime). */

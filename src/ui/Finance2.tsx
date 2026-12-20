@@ -7,6 +7,7 @@ import { THM, cal, mLab, yr } from '../engine/calendar';
 import { personalIncomeTax, ssoCap } from '../engine/tax';
 import { baht } from './format';
 import { Html } from './Html';
+import { BalanceSheet } from './KnowledgePanels';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 interface Hist { m: number; rev: number; cost: number; dc?: number }
@@ -99,7 +100,7 @@ export function Finance2() {
         <p className="note">ลูกหนี้รวม {baht(ar)}{dso != null ? ` · DSO ≈ ${dso} วัน (ลูกหนี้ ÷ รายได้เฉลี่ยต่อวันของ 3 เดือนล่าสุด)` : ''}</p>
         <button className="sm" data-act="card" data-id="aging">หลักคิด</button>
       </section>
-      <Html html={H.bsHTML()} />
+      <BalanceSheet />
     </>
   );
 }

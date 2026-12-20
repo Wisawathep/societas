@@ -7,6 +7,7 @@ import { yr } from '../engine/calendar';
 import { segment } from '../engine/projects';
 import { baht } from './format';
 import { Html } from './Html';
+import { Vrio } from './KnowledgePanels';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const SEGI: Record<string, [string, string, string, string]> = {
@@ -93,7 +94,7 @@ export function StrategyBi() {
         <textarea id="gwWhy" rows={2} placeholder="เช่น ตลาดองค์กรขยายตัว คู่แข่งรายใหญ่ไม่รับงานขนาดกลาง เรามี SA ที่ออกแบบระบบได้" />
         <div className="acts" style={{ marginTop: 10 }}><button className="pri" data-act="growth">กำหนดทิศทาง (2)</button><button className="sm" data-act="card" data-id="ansoff">หลักคิด</button></div>
       </section>
-      <Html html={H.vrioHTML()} />
+      <Vrio />
     </>
   );
 }
