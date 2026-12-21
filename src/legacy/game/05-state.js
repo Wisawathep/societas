@@ -17,17 +17,8 @@ const log=t=>{S.log.unshift({m:S.month,t});S.log=S.log.slice(0,80);try{logToast(
 // UI notices (not enough time points, game over...) show like the log toast but are not saved
 // in the event log (review flows #17)
 const uiToast=t=>{try{logToast(t,1)}catch(e){}};
-let LTQ=[],LTT=null,LTH=null;
-function logToast(t,ui){if(!S.profile||$('game').hidden||/^ปลดล็อกความสำเร็จ/.test(t))return;LTQ.push({t:String(t),m:S.month,ui:!!ui});if(!LTT)LTT=setTimeout(logToastShow,60)}
-function logToastShow(){LTT=null;
- // wait while a pop-up is open: the toast sat above it and its link left the pop-up open (review flows #12)
- if($('modal').classList.contains('open')&&LTQ.some(x=>!x.ui)){LTT=setTimeout(logToastShow,700);return}
- const q=LTQ;LTQ=[];if(!q.length)return;const el=$('logToast'),sh=q.slice(0,3),more=q.length-sh.length,ui=q.every(x=>x.ui);
- if(ui)el.removeAttribute('data-go');else el.setAttribute('data-go','log');
- el.innerHTML=`<span class="ltk">${ui?'แจ้งเตือน':'บันทึก'}<em>${esc(mLab(q[0].m))}</em></span><span class="ltb">${sh.map(x=>`<span>${esc(x.t)}</span>`).join('')}${more>0?`<small>และอีก ${more} รายการ</small>`:''}</span>${ui?'':'<span class="ltgo">ดูบันทึก</span>'}`;
- el.setAttribute('aria-label',(ui?'แจ้งเตือน: ':'บันทึกใหม่: ')+q.map(x=>x.t).join(' · ')+(ui?'':' (กดเพื่อดูบันทึก)'));el.hidden=false;el.classList.remove('out','in');void el.offsetWidth;el.classList.add('in');
- clearTimeout(LTH);LTH=setTimeout(()=>{el.classList.add('out');LTH=setTimeout(()=>{el.hidden=true;el.classList.remove('in','out')},320)},Math.min(7000,3600+q.length*700))}
-document.addEventListener('click',e=>{if(e.target.closest('#logToast')){clearTimeout(LTH);const el=$('logToast');el.hidden=true;el.classList.remove('in','out')}},true);
+// The log toast is React (src/ui/Toasts.tsx); achievement unlocks have their own toast.
+function logToast(t,ui){if(!S.profile||$('game').hidden||/^ปลดล็อกความสำเร็จ/.test(t))return;UI.logToast(String(t),S.month,!!ui)}
 const learn=id=>{if(!S.cards.includes(id)&&!S.queue.includes(id))S.queue.push(id)};
 const off=()=>ENGINE.officeCost(S);
 const tools=()=>ENGINE.toolsCost(S);

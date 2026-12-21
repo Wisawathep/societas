@@ -197,13 +197,10 @@ const ACH=[
  {id:'comp',g:'lrn',t:'CEO รอบด้าน',d:'สมรรถนะ CEO ครบ 8 ด้าน ทุกด้าน 60 ขึ้นไป',tr:'g',c:'acumen',f:()=>aN(Object.keys(COMP).filter(k=>(compV(k)||0)>=60).length,8)}
 ];
 const ARANK=[[0,'CEO ฝึกหัด'],[100,'CEO มือใหม่'],[300,'CEO มืออาชีพ'],[600,'CEO แถวหน้า'],[900,'CEO ระดับตำนาน']];
-let AFILT='all',ATQ=[],ATT=null;
+let AFILT='all';
 function achPts(){return ACH.filter(a=>(S.ach||{})[a.id]).reduce((x,a)=>x+ATIER[a.tr][1],0)}
 function checkAch(){if(!S.profile)return;const first=!S.ach;S.ach=S.ach||{};const nw=[];
  ACH.forEach(a=>{if(S.ach[a.id])return;let r;try{r=a.f()}catch(e){return}if(r[0]>=r[1]){S.ach[a.id]=S.month;if(!first)nw.push(a)}});
- nw.forEach(a=>{log(`ปลดล็อกความสำเร็จ: ${a.t} (+${ATIER[a.tr][1]} แต้ม)`);ATQ.push(a)});if(nw.length)showToast()}
-function showToast(){const el=$('achToast');if(!el||ATT||!ATQ.length)return;const a=ATQ.shift();
- el.innerHTML=`<span class="medal ${a.tr}" aria-hidden="true"></span><span><small>ปลดล็อกความสำเร็จ · ${ATIER[a.tr][0]} +${ATIER[a.tr][1]}</small><b>${esc(a.t)}</b></span>`;el.hidden=false;
- ATT=setTimeout(()=>{el.hidden=true;ATT=null;showToast()},4200)}
+ nw.forEach(a=>{log(`ปลดล็อกความสำเร็จ: ${a.t} (+${ATIER[a.tr][1]} แต้ม)`);UI.achToast({t:a.t,tr:a.tr,tier:ATIER[a.tr][0],pts:ATIER[a.tr][1]})})}
 // renderAch() is React now (src/ui/Achievements.tsx)
 // ---- rep.js ----

@@ -465,3 +465,25 @@ test('music follows the scene, the sound button saves its settings, effects play
   await expect.poll(track).toContain('Side Story');
   expect(errors).toEqual([]);
 });
+
+test('React toasts and CEO portrait: a log line shows, a click opens the log and hides it', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await page.getByRole('button', { name: /^เริ่มเกม/ }).click();
+  await page.locator('#sName').fill('ToastCo');
+  for (let i = 0; i < 3; i++) await page.locator('#mbox button.pri').last().click();
+  await expect(page.locator('#ceoPor svg.por')).toHaveCount(1);
+  for (let i = 0; i < 8 && await page.evaluate(() => document.getElementById('modal')!.classList.contains('open')); i++) {
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(300); // closing a pop-up can queue the next one (learning cards)
+  }
+  await expect(page.locator('#modal')).not.toHaveClass(/open/);
+  await page.locator('#market [data-act="hire"]').first().evaluate((b: HTMLElement) => b.click());
+  await expect(page.locator('#logToast')).toBeVisible();
+  await expect(page.locator('#logToast')).toContainText('จ้าง');
+  await page.locator('#logToast').click();
+  await expect(page.locator('#logToast')).toBeHidden();
+  await expect(page.locator('#v-log')).toBeVisible();
+  expect(errors).toEqual([]);
+});
