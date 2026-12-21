@@ -103,7 +103,8 @@ bundle, so eval sees the engine version; `clashPrelude()` puts today's legacy de
     `src/content/portraits.json`; legacy keeps thin `avatar`/`clientAv`/`cLook`/`ceoLook` wrappers
     (`tests/legacy/portraits.parity.test.ts`). React components in `src/ui/Portraits.tsx`: `Portrait`, `Avatar`,
     `ClientAvatar`, `ExecAvatar`, `PersonCard` (office), `MeetScene` (the meet pop-up gets scene data). Cut-ins: `src/ui/CutIn.tsx` (`cutDiff` + queue, mounted on #cutinR;
-    `tests/legacy/cutin.parity.test.ts`). Next: city.
+    `tests/legacy/cutin.parity.test.ts`). City backgrounds: `src/ui/City.tsx` (seeded skyline layers + React HQ
+    building, mounted on #city, #tcity, #hcity; `tests/legacy/city.parity.test.ts`). Next: repHTML, achCard, reqHTML, lgSVG.
 14. ○ Side Story BA project sim (after James plays the prototype)
 
 Each step is a PR. The live artifact can be republished from `dist/index.html` at any step,

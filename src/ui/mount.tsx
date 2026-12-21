@@ -21,6 +21,7 @@ import { Meeting } from './Meeting';
 import { Office } from './Office';
 import { TitleMenu } from './TitleMenu';
 import { CutIn } from './CutIn';
+import { City } from './City';
 import { MailPop, SbApN, SbCompany, SbMonth, SbPips, SbProgress, SbYearMonth } from './Chrome';
 import { DashDecisions, DashFinance, DashMail, DashRisks } from './Dash';
 import { LogMini, Market, Receivables, Stats, Team } from './Hq';
@@ -58,6 +59,9 @@ const SCREENS: [id: string, node: ReactNode][] = [
   ['office', <Office />],
   ['tmenu', <TitleMenu />],
   ['cutinR', <CutIn />],
+  ['city', <City t="game" />],
+  ['tcity', <City t="title" />],
+  ['hcity', <City t="head" />],
   ['mailPop', <MailPop />],
   ['cbCo', <SbCompany />],
   ['sbYM', <SbYearMonth />],
