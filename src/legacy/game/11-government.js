@@ -4,16 +4,12 @@ function readTor(id){
  const keys=Object.keys(c.tor),left=keys.filter(k=>!d.facts.includes(k));
  const got=left.filter(k=>k!=='mig'||rnd()<.5).slice(0,d.stage==='tor'?6:3);
  got.forEach(k=>d.facts.push(k));d.stage='prep';learn('ebid');
- modal(`<h2><span class="ptitle">อ่าน TOR</span></h2>${got.map(k=>`<p><b>${esc(c.tor[k].k)}:</b> ${esc(c.tor[k].v)}</p>`).join('')}${!d.facts.includes('mig')?'<p class="note">TOR ยาวมาก อาจยังมีรายละเอียดในภาคผนวกที่ยังไม่ได้อ่าน</p>':''}<button class="pri" data-act="close">ปิด</button>`);
+ modal('',{k:'tor',rows:got.map(k=>[c.tor[k].k,c.tor[k].v]),more:!d.facts.includes('mig')});
 }
 function bidPrep(id){
  const d=deal(id),c=CLIENTS[id];if(!d)return;if(S.ap<2)return toast('แต้มเวลาไม่พอเดือนนี้');if(blk())return toast('บริษัทอยู่ในบัญชีผู้ทิ้งงานถึง '+mLab(S.blk.until)+' ยื่นงานรัฐไม่ได้');const okRef=refMax()>=c.reqV;
- modal(`<h2><span class="ptitle">เตรียมยื่นซอง e-Bidding</span></h2><p class="note">${esc(c.name)} · วงเงินงบประมาณ ${B(c.budget)} · ${bidBond(c.budget)?'หลักประกันซอง '+B(bidBond(c.budget))+' (ถูกล็อกจนรู้ผล)':'วงเงินไม่เกิน 5 ล้านบาท ไม่ต้องวางหลักประกันซอง'} · ถ้าชนะต้องวางหลักประกันสัญญา 5%<br>สถานะ SME: ${smeGov(c.budget*.9)?'ใช้สิทธิ SME ได้ (งานรัฐปีนี้รวมกับงานนี้ไม่เกินรายได้ต่อปี)':'<b class="warn">ใช้สิทธิ SME ไม่ได้: งานรัฐปีนี้ '+B(govYear())+' รวมงานนี้จะเกินรายได้ต่อปี '+B(revRef())+'</b>'} · ข้อเสนอเทคนิคต้องได้ 70 คะแนนขึ้นไป</p>
- <label for="gWay">วิธียื่น</label><select id="gWay"><option value="jv">กิจการร่วมค้ากับบริษัทที่มีผลงานรัฐ (พาร์ทเนอร์รับส่วนแบ่ง 30%)</option><option value="self" ${okRef?'selected':''}>ยื่นเองในนามบริษัท ${okRef?'(หนังสือรับรองผลงานของคุณผ่านเกณฑ์)':'(ผลงานสัญญาเดียวสูงสุดของคุณ '+B(refMax())+' ยังไม่ถึง '+B(c.reqV)+' จะไม่ผ่านคุณสมบัติ)'}</option></select>
- <div class="grid2" style="margin-top:10px"><div><label for="gPrice">ราคาที่เสนอ (บาท รวม VAT และภาษีอื่น)</label><input id="gPrice" type="number" inputmode="numeric" step="10000" value="${Math.round(c.budget*.92/10000)*10000}"></div><div><label for="gQ">ทุ่มเวลาเขียนข้อเสนอเทคนิค</label><select id="gQ"><option value="0">ปกติ</option><option value="1">เต็มที่ (+1 แต้มเวลา)</option></select></div></div>
- <p class="note" id="gHint"></p><label for="gWhy">เหตุผลของราคาและวิธียื่นนี้</label><textarea id="gWhy" rows="2"></textarea><div class="acts"><button class="pri" data-act="bid" data-id="${d.id}">ยื่นซอง (2)</button><button data-act="close">ยกเลิก</button></div>`);
- const upd=()=>{const eff=c.eff+(d.facts.includes('mig')?c.hid:0),cost=eff*dcPt(),p=ENGINE.netPrice(+$('gPrice').value||0,c),net=$('gWay').value==='jv'?p*.7:p;$('gHint').textContent=`${c.w===1?'ตัดสินด้วยราคาต่ำสุด':'ราคา '+c.w*100+'% คุณภาพ '+Math.round(100-c.w*100)+'%'} · งานประมาณ ${eff} แต้มงาน${d.facts.includes('mig')?' (รวมขอบเขตแฝงในภาคผนวก)':''} · ต้นทุนตรง ≈ ${B(cost)} · รายได้ส่วนของคุณก่อน VAT ${B(net)} · กำไร ≈ ${B(net-cost)}`};
- ['gWay','gPrice'].forEach(i=>$(i).addEventListener('input',upd));upd();
+ modal('',{k:'bidPrep',id:d.id,name:c.name,type:c.type,budget:c.budget,bond:bidBond(c.budget),sme:smeGov(c.budget*.9),govYear:govYear(),revRef:revRef(),
+  okRef,refMax:refMax(),reqV:c.reqV,w:c.w,eff:c.eff+(d.facts.includes('mig')?c.hid:0),mig:d.facts.includes('mig'),cp:dcPt()});
 }
 function bid(id){
  const d=deal(id),c=CLIENTS[id],way=$('gWay').value,price=+$('gPrice').value||0,extra=+$('gQ').value;

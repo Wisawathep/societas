@@ -1,0 +1,85 @@
+// Reading the TOR and the e-Bidding form are React views now (src/ui/modals.tsx tor, bidPrep).
+// Today's readTor / bidPrep / bid with the new modal() run against the build before the port
+// (legacy/index.v10.html) in the same jsdom realm: same pop-ups, same live hint while the player
+// changes the way of bidding and the price, same state after bidding, and no React errors.
+import { describe, expect, it } from 'vitest';
+import { buildOracle, clashPrelude, fnSource, reactInRealm } from './oracle-build';
+import * as ENGINE from '../../src/engine';
+import { mulberry32, pick, type Rng } from '../../src/engine/rng';
+
+const G = '11-government.js';
+const NEW_SRC = [fnSource('08-modal.js', 'modal'), fnSource(G, 'readTor'), fnSource(G, 'bidPrep'), fnSource(G, 'bid')].join('\n');
+const NAMES = ['readTor', 'bidPrep', 'bid'] as const;
+type Side = Record<(typeof NAMES)[number], (...a: any[]) => any>;
+const ROLES = ['Project Manager (PM)', 'System Analyst (SA)', 'Junior Developer', 'Senior Developer', 'UX/UI Designer'];
+const TOR = ['req', 'crit', 'ref', 'pay', 'fine', 'bond', 'mig'];
+
+function company(r: Rng, base: any) {
+  const s = JSON.parse(JSON.stringify(base));
+  const ri = (a: number, b: number) => a + Math.floor(r() * (b - a + 1));
+  s.month = ri(1, 30); s.cash = ri(-100000, 3000000); s.ap = ri(1, 6);
+  s.profile = { name: 'ParityCo', color: '#e0001b', office: 'cowork', ceo: 'dev', fund: 'save', len: 0, focus: pick(r, ['gov', 'priv', 'st']), mode: pick(r, ['guided', 'real', 'blind']) };
+  s.plans = [{ strat: 'diff', gm: 40, rev: 400000, swot: {}, v: 1, m: 1 }];
+  s.team = Array.from({ length: ri(1, 6) }, (_, i) => ({ id: 'p' + i, n: 'คน' + i, r: pick(r, ROLES), k: ri(1, 5), s: ri(20, 90) * 1000, m: ri(30, 95), tr: '', h: 1, tm: 3, as: '' }));
+  s.govRef = pick(r, [0, 0, 500000, 1500000]);
+  s.hist = Array.from({ length: ri(0, 14) }, () => ({ rev: ri(0, 8) * 100000 }));
+  s.deals = [{ id: 'gov', stage: pick(r, ['tor', 'prep']), price: 0, facts: TOR.filter(() => r() < 0.4), qs: [], meet: 0 }];
+  if (r() < 0.4) s.deals.push({ id: 'district', stage: 'won', wonM: s.month, price: ri(5, 30) * 100000, facts: [] });
+  if (r() < 0.2) s.blk = { until: s.month + 2 };
+  s.brokerSeen = r() < 0.5 ? 1 : 0;
+  return s;
+}
+
+describe('TOR and e-Bidding pop-ups match the v10 build', async () => {
+  const L = await buildOracle('v10');
+  const realm = await reactInRealm(L);
+  Object.assign(L.ev('window'), { __E: ENGINE });
+  const NEW = L.ev<Side>(`(()=>{const ENGINE=window.__E,UI=window.__UI;${clashPrelude(Object.keys(ENGINE))}\n\n${NEW_SRC}\n;return {${NAMES.join(',')}}})()`);
+  const OLD = L.ev<Side>(`({${NAMES.join(',')}})`);
+  // set a form field the way a player does: React tracks values, so go through the prototype setter
+  const set = L.ev<(id: string, v: string) => void>(`(id,v)=>{const e=document.getElementById(id),P=Object.getPrototypeOf(e);Object.getOwnPropertyDescriptor(P,'value').set.call(e,v);
+    e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))}`);
+  const run = (side: Side, s: any, seed: number, f: (x: Side) => any) => {
+    L.setS(JSON.parse(JSON.stringify(s))); realm.sync();
+    L.ev('document.getElementById("modal").classList.remove("open");document.getElementById("mbox").innerHTML=""');
+    L.seed(seed); const out = f(side);
+    expect(realm.errors).toEqual([]);
+    return { out, html: realm.mbox(), S: JSON.parse(JSON.stringify(L.getS())) };
+  };
+  const base = L.getS();
+  const r = mulberry32(54);
+  const states = Array.from({ length: 50 }, () => company(r, base));
+
+  it('reading the TOR', () => {
+    for (const [i, s] of states.entries()) {
+      const a = run(OLD, s, i, (x) => x.readTor('gov')), b = run(NEW, s, i, (x) => x.readTor('gov'));
+      expect(b, `tor ${i}`).toEqual(a);
+    }
+  }, 60_000); // ~100 legacy renders: too slow for the 5 s default under load
+
+  it('the bid form, its live hint, then bidding', () => {
+    let shown = 0;
+    const w0 = L.ev<number>('CLIENTS.gov.w');
+    for (const [i, s] of states.entries()) {
+      const w = pick(r, [0.5, 0.7, 1]), way = pick(r, ['jv', 'self']), price = String(pick(r, [50000, 1800000, 2200000, 2600000]));
+      const q = pick(r, ['0', '1']), why = pick(r, ['', 'สั้น', 'ร่วมค้าเพื่อผ่านคุณสมบัติ ราคาต่ำกว่างบ 8% ยังมีกำไร']);
+      L.ev(`CLIENTS.gov.w=${w}`);
+      const f = (x: Side) => {
+        x.bidPrep('gov');
+        const out = [realm.mbox()];
+        if (!L.ev('document.getElementById("gWay")')) return out;
+        set('gWay', way); out.push(realm.mbox());
+        set('gPrice', price); out.push(realm.mbox());
+        set('gQ', q); set('gWhy', why);
+        x.bid('gov');
+        return out;
+      };
+      const a = run(OLD, s, i, f), b = run(NEW, s, i, f);
+      expect(b.out, `form ${i}`).toEqual(a.out);
+      expect(b, `bid ${i}`).toEqual(a);
+      if (a.out.length > 1) shown++;
+    }
+    L.ev(`CLIENTS.gov.w=${w0}`);
+    expect(shown).toBeGreaterThan(20);
+  }, 60_000);
+});

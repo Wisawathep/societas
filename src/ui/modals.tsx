@@ -105,6 +105,9 @@ const REFLECT = ['ทางนี้เสี่ยงหรือแก้ป�
  * - propLost: the client said no to the proposal, with what the winning rival bid.
  * - neg / negWalk / negLost / signed: the client's conditions (BATNA and ZOPA unless a startup) and
  *   the outcomes of the answer.
+ * - tor: what reading the TOR revealed; `more` = the annex (hidden scope) is still unread.
+ * - bidPrep: the e-Bidding form (JV or own name, price, effort on the technical proposal) with a
+ *   live hint; inputs stay uncontrolled (legacy bid reads them by id).
  * - event / evResult: a monthly event (arrives as a mail) and the result of the answer;
  *   `sc` = process score 0-2 shown as a reflection, null when hidden (blind mode).
  */
@@ -131,6 +134,8 @@ export type ModalView =
   | { k: 'negWalk'; lv: string; others: number; rw: number }
   | { k: 'negLost' }
   | { k: 'signed'; msg: string; price: number; term: string; wht: 'gov' | 'ewht' | 'priv' }
+  | { k: 'tor'; rows: [string, string][]; more: boolean }
+  | { k: 'bidPrep'; id: string; name: string; type: string; budget: number; bond: number; sme: boolean; govYear: number; revRef: number; okRef: boolean; refMax: number; reqV: number; w: number; eff: number; mig: boolean; cp: number }
   | { k: 'event'; ek: string; mail: EventMail; h: string; b: string; opts: Opt[]; card: string }
   | { k: 'evResult'; out: string; sc: number | null };
 
@@ -179,6 +184,35 @@ function Proposal({ v }: { v: Extract<ModalView, { k: 'proposal' }> }) {
       <p className="note" id="pHint">{hint}</p><div id="pWbs">{wbs}</div>
       <label htmlFor="pWhy">เหตุผลในการเลือกขอบเขตและราคานี้ (จะถูกใช้ประเมินการตัดสินใจ)</label><textarea id="pWhy" rows={2} placeholder="เช่น ลูกค้า no-show 25% แก้ได้เพิ่มรายได้เดือนละ 150,000 ราคานี้คืนทุนใน 5 เดือน และได้ GM ตามเป้า" />
       <div className="acts"><button className="pri" data-act="sendprop" data-id={v.id}>ส่ง Proposal (2)</button><button data-act="close">ยกเลิก</button></div>
+    </>
+  );
+}
+
+/** The e-Bidding form: the hint follows the way of bidding and the price (legacy bidPrep). */
+function BidPrep({ v }: { v: Extract<ModalView, { k: 'bidPrep' }> }) {
+  const [way, setWay] = useState(v.okRef ? 'self' : 'jv');
+  const price0 = String(Math.round(v.budget * .92 / 10000) * 10000), [price, setPrice] = useState(price0);
+  const cost = v.eff * v.cp, p = netPrice(+price || 0, { type: v.type }), net = way === 'jv' ? p * .7 : p;
+  const hint = `${v.w === 1 ? 'ตัดสินด้วยราคาต่ำสุด' : 'ราคา ' + v.w * 100 + '% คุณภาพ ' + Math.round(100 - v.w * 100) + '%'} · งานประมาณ ${v.eff} แต้มงาน${v.mig ? ' (รวมขอบเขตแฝงในภาคผนวก)' : ''} · ต้นทุนตรง ≈ ${baht(cost)} · รายได้ส่วนของคุณก่อน VAT ${baht(net)} · กำไร ≈ ${baht(net - cost)}`;
+  return (
+    <>
+      <h2><span className="ptitle">เตรียมยื่นซอง e-Bidding</span></h2>
+      <p className="note">
+        {v.name} · วงเงินงบประมาณ {baht(v.budget)} · {v.bond ? 'หลักประกันซอง ' + baht(v.bond) + ' (ถูกล็อกจนรู้ผล)' : 'วงเงินไม่เกิน 5 ล้านบาท ไม่ต้องวางหลักประกันซอง'} · ถ้าชนะต้องวางหลักประกันสัญญา 5%<br />
+        สถานะ SME: {v.sme ? 'ใช้สิทธิ SME ได้ (งานรัฐปีนี้รวมกับงานนี้ไม่เกินรายได้ต่อปี)' : <b className="warn">ใช้สิทธิ SME ไม่ได้: งานรัฐปีนี้ {baht(v.govYear)} รวมงานนี้จะเกินรายได้ต่อปี {baht(v.revRef)}</b>} · ข้อเสนอเทคนิคต้องได้ 70 คะแนนขึ้นไป
+      </p>
+      <label htmlFor="gWay">วิธียื่น</label>
+      <select id="gWay" defaultValue={v.okRef ? 'self' : undefined} onChange={(e) => setWay(e.target.value)}>
+        <option value="jv">กิจการร่วมค้ากับบริษัทที่มีผลงานรัฐ (พาร์ทเนอร์รับส่วนแบ่ง 30%)</option>
+        <option value="self">ยื่นเองในนามบริษัท {v.okRef ? '(หนังสือรับรองผลงานของคุณผ่านเกณฑ์)' : '(ผลงานสัญญาเดียวสูงสุดของคุณ ' + baht(v.refMax) + ' ยังไม่ถึง ' + baht(v.reqV) + ' จะไม่ผ่านคุณสมบัติ)'}</option>
+      </select>
+      <div className="grid2" style={{ marginTop: 10 }}>
+        <div><label htmlFor="gPrice">ราคาที่เสนอ (บาท รวม VAT และภาษีอื่น)</label><input id="gPrice" type="number" inputMode="numeric" step={10000} defaultValue={price0} onChange={(e) => setPrice(e.target.value)} /></div>
+        <div><label htmlFor="gQ">ทุ่มเวลาเขียนข้อเสนอเทคนิค</label><select id="gQ"><option value="0">ปกติ</option><option value="1">เต็มที่ (+1 แต้มเวลา)</option></select></div>
+      </div>
+      <p className="note" id="gHint">{hint}</p>
+      <label htmlFor="gWhy">เหตุผลของราคาและวิธียื่นนี้</label><textarea id="gWhy" rows={2} />
+      <div className="acts"><button className="pri" data-act="bid" data-id={v.id}>ยื่นซอง (2)</button><button data-act="close">ยกเลิก</button></div>
     </>
   );
 }
@@ -371,6 +405,17 @@ export function View({ v }: { v: ModalView }) {
       );
     case 'proposal':
       return <Proposal key={v.id} v={v} />;
+    case 'tor':
+      return (
+        <>
+          <h2><span className="ptitle">อ่าน TOR</span></h2>
+          {v.rows.map(([k, t], i) => <p key={i}><b>{k}:</b> {t}</p>)}
+          {v.more ? <p className="note">TOR ยาวมาก อาจยังมีรายละเอียดในภาคผนวกที่ยังไม่ได้อ่าน</p> : null}
+          <button className="pri" data-act="close">ปิด</button>
+        </>
+      );
+    case 'bidPrep':
+      return <BidPrep key={v.id} v={v} />;
     case 'propLost':
       return (
         <>
