@@ -90,6 +90,10 @@ const REFLECT = ['ทางนี้เสี่ยงหรือแก้ป�
  * - unlock: a newly unlocked card from the learning queue; `more` = cards still queued.
  * - maOffer / maWon / maLost: maintenance contract offer after delivery and its result.
  * - odOffer / odWon / odLost: bank overdraft request and the bank's answer.
+ * - gate: Go / No-Go decision on a new lead (BANT rows from legacy qualify).
+ * - kickoff: what to agree at the kick-off meeting; checkboxes stay uncontrolled (legacy kickDo
+ *   reads input[name=ko]:checked).
+ * - newClient: a client that just got in touch (AI-written or from templates).
  * - event / evResult: a monthly event (arrives as a mail) and the result of the answer;
  *   `sc` = process score 0-2 shown as a reflection, null when hidden (blind mode).
  */
@@ -102,6 +106,9 @@ export type ModalView =
   | { k: 'odOffer'; early: boolean }
   | { k: 'odWon'; rate: number }
   | { k: 'odLost' }
+  | { k: 'gate'; name: string; rows: [string, string][] }
+  | { k: 'kickoff'; id: string; name: string; items: [k: string, l: string, h: string][] }
+  | { k: 'newClient'; ai: boolean; name: string; opening: string; type: string; budget: number; rules: string[] }
   | { k: 'event'; ek: string; mail: EventMail; h: string; b: string; opts: Opt[]; card: string }
   | { k: 'evResult'; out: string; sc: number | null };
 
@@ -171,6 +178,48 @@ export function View({ v }: { v: ModalView }) {
           <h2><span className="ptitle">ได้วงเงิน OD</span></h2>
           <p>ดอกเบี้ยราว {(v.rate * 100).toFixed(1)}% ต่อเดือนของยอดที่ใช้</p>
           <button className="pri" data-act="close">ต่อ</button>
+        </>
+      );
+    case 'gate':
+      return (
+        <>
+          <p className="note">Decision Gate · {v.name}</p>
+          <h2><span className="ptitle">รับโอกาสนี้ไหม (Go / No-Go)</span></h2>
+          <table className="kvt"><tbody>{v.rows.map(([a, b]) => <tr key={a}><td><b>{a}</b></td><td>{b}</td></tr>)}</tbody></table>
+          <Options k="qual" opts={[
+            ['go', 'Go: เดินหน้าทำ Discovery กับลูกค้า', 'กลาง', 'ใช้แต้มเวลาประชุมและทำข้อเสนอต่ออีกอย่างน้อย 4 แต้ม'],
+            ['nogo', 'No-Go: ปฏิเสธอย่างสุภาพ', 'ต่ำ', 'เก็บเวลาไว้ทำงานที่ตรงกลยุทธ์กว่า การไม่รับงานก็เป็นการตัดสินใจที่ดีได้'],
+          ]} />
+          <Advisor card="qualify" />
+        </>
+      );
+    case 'kickoff': {
+      const guided = legacyHelpers().mode() === 'guided';
+      return (
+        <>
+          <h2><span className="ptitle">ประชุม Kick-off: {v.name}</span></h2>
+          <p className="note">เลือกเรื่องที่จะตกลงกับลูกค้าก่อนเริ่มงาน</p>
+          {v.items.map(([k, l, h]) => (
+            <label key={k} className="cand">
+              <input type="checkbox" name="ko" value={k} defaultChecked />
+              <div><b>{l}</b>{guided ? <><br /><span className="note">{h}</span></> : null}</div>
+            </label>
+          ))}
+          <Advisor card="kickoff" />
+          <div className="acts"><button className="pri" data-act="kodo" data-id={v.id}>จัดประชุม Kick-off (1)</button><button data-act="close">ไว้ก่อน</button></div>
+        </>
+      );
+    }
+    case 'newClient':
+      return (
+        <>
+          <p className="note">ลูกค้าใหม่{v.ai ? ' · สร้างโดย AI ตามกติกาจริง' : ''}</p>
+          <h2><span className="ptitle">{v.name}</span></h2>
+          <div className="msg them" style={{ maxWidth: '100%' }}>"{v.opening}"</div>
+          <p className="note">ประเภท: {v.type} · งบที่บอก {baht(v.budget)}</p>
+          <ul className="note">{v.rules.map((r, i) => <li key={i}>{r}</li>)}</ul>
+          <Advisor card="spin" />
+          <button className="pri" data-act="closego" data-id="sales">ไปที่ดีล</button>
         </>
       );
     case 'event':
