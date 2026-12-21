@@ -2,7 +2,6 @@
 // Actions that change the company; refused once the game is over (bankrupt or time is up).
 const OVER_BLOCK=new Set(['annualdo','audit','bid','bidprep','dir','drop','ev','fire','five','growth','hire','iv','kickoff','kodo','machoose','manage','maoffer','meet','neg','odchoose','okr','okrdo','oneone','oo','ot','pendannual','pendev','pendneg','probe','propose','qans','qualchoose','qualify','quiz','replan','replando','rr','sendprop','tor','uat','unassign']);
 document.addEventListener('click',e=>{
- if(e.target.closest('#cutin')){clearTimeout(CT);nextCut();return}
  if(!$('mailPop').hidden&&!e.target.closest('.mwrap'))mailPop(false);
  const gv=e.target.closest('[data-go]');if(gv){go(gv.dataset.go);return}
  const t=e.target.closest('[data-act]');if(!t)return;const a=t.dataset.act,id=t.dataset.id;
