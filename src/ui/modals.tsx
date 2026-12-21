@@ -19,6 +19,7 @@ import { DocPaper, type DocBlock } from './DocPaper';
 import { PlanForm, SetupPlan, SetupProfile, SetupTeam, type Plan, type Setup1, type Setup3 } from './Setup';
 
 export { govText } from './GovResult';
+export { hsh, portrait, PLOOK, CLOOK, CLAB, EXL, pLook, avatar, cKind, cLook, clientAv, ceoLook } from './portrait';
 
 /** A learning card from the codex: theory, a real-life example with its source, and a takeaway. */
 export function LearningCard({ id }: { id: string }) {

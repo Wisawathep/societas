@@ -1,0 +1,81 @@
+{
+ "role": {
+  "Junior Developer": [
+   {"hair":"spiky","bacc":["hoodie","phones"],"g":"peace","tilt":-4,"lean":2},
+   {"hair":"bob","bacc":["hoodie","phones"],"g":"laptop","tilt":3,"lean":-2,"flip":1}
+  ],
+  "Senior Developer": [
+   {"hair":"short","beard":1,"hacc":["glasses"],"bacc":["collar"],"g":"glasses","tilt":-3},
+   {"hair":"bun","hacc":["glasses"],"bacc":["turtle"],"g":"cross","tilt":-5,"lean":-3,"flip":1}
+  ],
+  "Project Manager (PM)": [
+   {"hair":"pony","hacc":["earpiece"],"bacc":["blazer"],"g":"tablet","tilt":-2},
+   {"hair":"short","hacc":["earpiece"],"bacc":["blazer"],"g":"idea","tilt":-6,"lean":3,"flip":1}
+  ],
+  "Business Analyst (BA)": [
+   {"hair":"long","hacc":["pen"],"bacc":["cardigan"],"g":"pen","tilt":5},
+   {"hair":"curly","hacc":["pen"],"bacc":["cardigan"],"g":"clipboard","tilt":-2,"flip":1}
+  ],
+  "System Analyst (SA)": [
+   {"hair":"slick","hacc":["glasses"],"bacc":["turtle"],"g":"chin","tilt":4},
+   {"hair":"bob","hacc":["glasses"],"bacc":["turtle"],"g":"blueprint","tilt":-4,"lean":-2,"flip":1}
+  ],
+  "DevOps Engineer": [
+   {"hair":"none","beard":1,"hacc":["beanie","earpiece"],"bacc":["hoodie"],"g":"mug","tilt":2},
+   {"hair":"long","hacc":["beanie"],"bacc":["hoodie"],"g":"ear","tilt":-3,"flip":1}
+  ],
+  "QA Engineer": [
+   {"hair":"bun","hacc":["glasses"],"bacc":["collar","lanyard"],"g":"magnifier","tilt":3},
+   {"hair":"short","hacc":["glasses"],"bacc":["collar","lanyard"],"g":"checklist","tilt":-2,"flip":1}
+  ],
+  "UX/UI Designer": [
+   {"hair":"bob","hacc":["beret"],"bacc":["turtle"],"g":"palette","tilt":-4,"lean":2},
+   {"hair":"curly","hacc":["beret"],"bacc":["turtle"],"g":"pen","tilt":4,"flip":1}
+  ],
+  "Account Manager": [
+   {"hair":"slick","hacc":["headset"],"bacc":["suit"],"g":"tie","tilt":-3},
+   {"hair":"pony","bacc":["suit"],"g":"phoneEar","tilt":4,"lean":-2,"flip":1}
+  ]
+ },
+ "client": {
+  "doctor": [
+   {"hair":"short","hacc":["glasses"],"bacc":["coat"],"g":"steth","tilt":-2},
+   {"hair":"bob","bacc":["coat"],"g":"clipboard","tilt":3}
+  ],
+  "factory": [
+   {"hair":"none","hacc":["hardhat"],"bacc":["collar","vest"],"g":"hat","tilt":-3},
+   {"hair":"none","beard":1,"hacc":["hardhat"],"bacc":["collar","vest"],"g":"cross","tilt":-5,"lean":-2}
+  ],
+  "founder": [
+   {"hair":"curly","hacc":["capback"],"bacc":["hoodie"],"g":"fist","tilt":-6,"lean":3},
+   {"hair":"long","hacc":["capback"],"bacc":["hoodie"],"g":"laptop","tilt":2}
+  ],
+  "officer": [
+   {"hair":"short","hacc":["glasses"],"bacc":["uniform","lanyard"],"g":"docs","tilt":2},
+   {"hair":"bun","bacc":["uniform","lanyard"],"g":"glasses","tilt":-2}
+  ],
+  "shop": [
+   {"hair":"long","hacc":["bandana"],"bacc":["apron"],"g":"wave","tilt":-4},
+   {"hair":"none","hacc":["bandana"],"bacc":["apron"],"g":"cross","tilt":-2}
+  ],
+  "exec": [
+   {"hair":"gray","hacc":["graystreak"],"bacc":["suit","pocketsq"],"g":"cuff","tilt":-3},
+   {"hair":"bob","hacc":["glasses"],"bacc":["suit","pocketsq"],"g":"chin","tilt":3}
+  ]
+ },
+ "clientLabel": {
+  "doctor": "เจ้าของคลินิก",
+  "factory": "ผู้จัดการโรงงาน",
+  "founder": "ผู้ก่อตั้งสตาร์ทอัพ",
+  "officer": "เจ้าหน้าที่รัฐ",
+  "shop": "เจ้าของกิจการ",
+  "exec": "ผู้บริหารองค์กร"
+ },
+ "exec": {
+  "CFO": {"hair":"bun","hacc":["glasses"],"bacc":["blazer"],"g":"calc","tilt":3},
+  "COO": {"hair":"short","hacc":["earpiece"],"bacc":["collar"],"g":"watch","tilt":-3},
+  "CTO": {"hair":"curly","beard":1,"hacc":["glasses"],"bacc":["hoodie"],"g":"laptop","tilt":2},
+  "Sales": {"hair":"slick","hacc":["headset"],"bacc":["suit"],"g":"thumb","tilt":-5,"lean":2},
+  "HR": {"hair":"long","bacc":["cardigan","lanyard"],"g":"palm","tilt":4}
+ }
+}
