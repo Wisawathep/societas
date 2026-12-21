@@ -1,39 +1,23 @@
 // ---------- company setup ----------
 let setupTeam=[];
+// the three setup steps are React views (src/ui/Setup.tsx)
 let SETUPP=null;function setup(){
  const used=[];const roles=['Senior Developer','Senior Developer','Junior Developer','Junior Developer','Junior Developer','Project Manager (PM)','Business Analyst (BA)','System Analyst (SA)','DevOps Engineer','QA Engineer','UX/UI Designer','Account Manager'];
  setupTeam=roles.map(r=>{let c;do{c=genCand(used)}while(c.r!==r&&used.pop());return c});
- const radio=(g,obj,def)=>`<div class="choices">${Object.entries(obj).map(([k,o])=>`<label><input type="radio" name="${g}" value="${k}" ${k===def?'checked':''}><b>${esc(o.t)}</b><span>${esc(o.d)}</span></label>`).join('')}</div>`;
- modal(`<p class="note">ขั้นที่ 1 จาก 3</p><h2><span class="ptitle">ก่อตั้งบริษัทของคุณ</span></h2>
- <label for="sName">ชื่อบริษัท</label><input id="sName" value="${esc(SETUPP&&SETUPP.name||'')}" maxlength="40" placeholder="พิมพ์ชื่อบริษัทของคุณ" aria-describedby="sNameErr" required><p class="bad" id="sNameErr" hidden>กรุณาตั้งชื่อบริษัทก่อน</p>
- <label style="margin-top:12px">สีประจำบริษัท</label><div class="colors">${Object.entries(COLORS).map(([k,c],i)=>`<label aria-label="สี ${k}"><input type="radio" name="sColor" value="${k}" ${i===0?'checked':''}><span style="background:${c}"></span></label>`).join('')}</div>
- <h3>คุณเคยทำงานด้านไหนมาก่อน</h3>${radio('sCeo',CEO_BG,'dev')}
- <h3>บริษัทจะเน้นลูกค้ากลุ่มไหน</h3>${radio('sFocus',FOCUS,'priv')}
- <h3>เงินทุนเริ่มต้นมาจากไหน</h3>${radio('sFund',FUND,'save')}
- <h3>ทำงานที่ไหน</h3>${radio('sOff',OFFICE,'cowork')}
- <label for="sVision" style="margin-top:12px">วิสัยทัศน์ของบริษัท</label><input id="sVision" maxlength="120" value="ช่วยธุรกิจไทยเลิกทำงานซ้ำด้วยซอฟต์แวร์ที่ใช้ได้จริง">
- <h3>ระยะเวลาเล่น</h3>${radio('sLen',LENS,'36')}
- <h3>โหมดการเรียน</h3>${radio('sMode',MODES,'guided')}
- <button class="pri" id="sNext">ต่อไป: แผนธุรกิจตั้งต้น</button>`);
- $('sNext').onclick=()=>{const g=n=>document.querySelector(`input[name=${n}]:checked`).value;if(!$('sName').value.trim()){$('sNameErr').hidden=false;$('sName').setAttribute('aria-invalid','true');$('sName').focus();$('sName').scrollIntoView({block:'center'});return}
+ const R=obj=>Object.entries(obj).map(([k,o])=>[k,o.t,o.d]);
+ modal('',{k:'setup1',name:SETUPP&&SETUPP.name||'',colors:Object.entries(COLORS),ceo:R(CEO_BG),focus:R(FOCUS),fund:R(FUND),office:R(OFFICE),lens:R(LENS),modes:R(MODES)});
+ $('sNext').onclick=()=>{const g=n=>document.querySelector(`input[name=${n}]:checked`).value;if(!$('sName').value.trim())return UI.setupNameMissing();
   SETUPP={name:$('sName').value.trim().slice(0,40),color:g('sColor'),ceo:g('sCeo'),focus:g('sFocus'),fund:g('sFund'),office:g('sOff'),mode:g('sMode'),len:+g('sLen'),vision:$('sVision').value.trim().slice(0,120)};planStep()};
 }
 function planStep(){const P=SETUPP,def=S.draftPlan||{strat:'diff',gm:40,rev:400000,swot:{}};learn('strategy');
- modal(`<p class="note">ขั้นที่ 2 จาก 3</p><h2><span class="ptitle">Initial Business Plan</span></h2><p class="note">แผนนี้จะถูกล็อกไว้เมื่อเปิดบริษัท และใช้เทียบกับผลจริงตลอดเกม ปรับแผนภายหลังได้ แต่ฉบับนี้จะไม่ถูกแก้</p>${planForm(def)}<div class="acts"><button data-act="setupBack">ย้อนกลับ</button><button class="pri" id="pNext">ต่อไป: เลือกทีมแรก</button></div>`);
+ modal('',{k:'setup2',plan:def,strats:Object.entries(STRAT).map(([k,o])=>[k,o.t,o.d])});
  $('pNext').onclick=()=>{S.draftPlan=readPlan();setupTeamStep()};
 }
 function setupTeamStep(){
  const P=SETUPP,F=FUND[P.fund];
- modal(`<p class="note">ขั้นที่ 3 จาก 3</p><h2><span class="ptitle">เลือกทีมแรกของ ${esc(P.name)}</span></h2><p class="note">ทักษะที่เห็นมาจากเรซูเม่ ยังไม่ได้สัมภาษณ์ ทักษะจริงอาจต่ำกว่านี้ · Developer เขียนงานได้เต็มที่ ตำแหน่งอื่นช่วยคนละด้าน ดูผลของแต่ละตำแหน่งได้ใต้ชื่อ</p>
- <div id="cands">${setupTeam.map(c=>`<label class="cand"><input type="checkbox" value="${c.id}" ${(c.r==='Senior Developer'||c.r==='Junior Developer')&&setupTeam.filter(x=>x.r===c.r).indexOf(c)===0?'checked':''}><div><b>${esc(c.n)}</b> · ${esc(c.r)}<br><span class="note">${c.yrs} ปี · เรซูเม่บอกทักษะ ${c.claim}/5 · ${esc(ROLES.find(r=>r.r===c.r).x)}</span></div><div>${B(c.s)}</div></label>`).join('')}</div>
- <p id="sSum" class="note"></p><div class="acts"><button data-act="planBack">ย้อนกลับ</button><button class="pri" id="sGo">เปิดบริษัท</button></div>`);
- const sum=()=>{const ids=[...document.querySelectorAll('#cands input:checked')].map(i=>i.value),t=setupTeam.filter(c=>ids.includes(c.id));
-  const pay=t.reduce((a,c)=>a+c.s+Math.min(c.s*CFG.SSO_RATE,ssoCap()),0)+OFFICE[P.office].c+CFG.TOOLS-(t.some(c=>c.r==='DevOps Engineer')?5000:0)+(F.pay||0);
-  const dev=t.filter(c=>/Developer/.test(c.r)).length;
-  $('sSum').innerHTML=`ทีม ${t.length} คน · เงินออกต่อเดือน ${B(pay)} · เงินทุน ${B(F.cash)} · Runway ≈ <b class="${F.cash/pay<3?'bad':F.cash/pay<5?'warn':'ok'}">${(F.cash/pay).toFixed(1)} เดือน</b>${dev<2?' · <span class="bad">ต้องมี Developer อย่างน้อย 2 คน</span>':''}`;
-  $('sGo').disabled=dev<2;return t};
- $('cands').addEventListener('change',sum);sum();
- $('sGo').onclick=()=>{const t=sum();if(t.filter(c=>/Developer/.test(c.r)).length<2)return;startCompany(t)};
+ modal('',{k:'setup3',name:P.name,cash:F.cash,office:OFFICE[P.office].c,tools:CFG.TOOLS,fundPay:F.pay||0,sso:[CFG.SSO_RATE,ssoCap()],
+  cands:setupTeam.map(c=>({id:c.id,n:c.n,r:c.r,yrs:c.yrs,claim:c.claim,x:ROLES.find(r=>r.r===c.r).x,s:c.s,on:(c.r==='Senior Developer'||c.r==='Junior Developer')&&setupTeam.filter(x=>x.r===c.r).indexOf(c)===0}))});
+ $('sGo').onclick=()=>{const ids=[...document.querySelectorAll('#cands input:checked')].map(i=>i.value),t=setupTeam.filter(c=>ids.includes(c.id));if(t.filter(c=>/Developer/.test(c.r)).length<2)return;startCompany(t)};
 }
 function startCompany(t){
  S.profile=SETUPP;SETUPP=null;S.over=false;S.broke=false;const P=S.profile,F=FUND[P.fund];
