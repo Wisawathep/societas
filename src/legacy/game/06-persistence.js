@@ -14,7 +14,7 @@ async function flush(){
 function slotRead(sn){if(sn==='err'||!sn)return {err:1};if(!sn.exists)return null;const d=sn.data();if(d.sum)return d.sum;
  try{const L=JSON.parse(d.state);return {name:L.profile?L.profile.name:'',month:L.month,cash:Math.round(L.cash||0),over:!!L.over,len:L.profile?L.profile.len:null,color:L.profile?L.profile.color:'',at:d.at||0}}catch(e){return {err:1}}}
 async function slotFlush(){while(saving)await new Promise(r=>setTimeout(r,60));if(S.profile&&db){dirty=true;await flush()}}
-function slotUse(n){SLOT=n;LSTG=null;ATQ.length=0;M=null;CHAIN=false;CONT=null;if(db)db.doc('saves/meta').set({cur:n,at:Date.now()}).catch(()=>{})}
+function slotUse(n){SLOT=n;UI.cutReset();ATQ.length=0;M=null;CHAIN=false;CONT=null;if(db)db.doc('saves/meta').set({cur:n,at:Date.now()}).catch(()=>{})}
 const slotTime=t=>{if(!t)return '';const d=new Date(t);return d.toLocaleDateString('th-TH',{day:'numeric',month:'short'})+' '+d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})};
 let SLM='load';
 function slotModal(mode){SLM=mode;
@@ -25,7 +25,7 @@ async function slotLoad(n,stay){if(!db)return;await slotFlush();let L=null;try{c
  if(!(L&&L.v===2&&L.profile)){note('โหลดสล็อต '+n+' ไม่สำเร็จ');return};slotUse(n);S=loadCustom(migrate(L));$('modal').classList.remove('open');note('โหลดสล็อต '+n+' · เดือน '+S.month);go(stay?'title':S.over?'company':'hq')}
 async function slotNew(n){await slotFlush();SLOTBACK=S.profile?SLOT:0;slotUse(n);S=fresh();dirty=false;$('modal').classList.remove('open');go('title');setup()}
 async function slotDel(n){if(!db)return;if(n===SLOT){while(saving)await new Promise(r=>setTimeout(r,60));dirty=false}
- try{await db.doc('saves/slot'+n).delete()}catch(e){{note('ลบไม่สำเร็จ: '+(e.message||e));return}}SLOTS[n]=null;const cur=n===SLOT;if(cur){S=fresh();LSTG=null}note('ลบสล็อต '+n+' แล้ว');if(cur&&VIEW!=='title')go('title');else if(VIEW==='title')renderTitle();slotModal(SLM)} // review flows #15
+ try{await db.doc('saves/slot'+n).delete()}catch(e){{note('ลบไม่สำเร็จ: '+(e.message||e));return}}SLOTS[n]=null;const cur=n===SLOT;if(cur){S=fresh();UI.cutReset()}note('ลบสล็อต '+n+' แล้ว');if(cur&&VIEW!=='title')go('title');else if(VIEW==='title')renderTitle();slotModal(SLM)} // review flows #15
 let WANT=''; // page in the address bar at load: reopened once the save is loaded (review flows #13)
 async function boot(){
  // AI first: the no-DB early return below used to skip it, so AI never worked without saves

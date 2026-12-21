@@ -20,6 +20,7 @@ import { ProjectsView } from './ProjectsView';
 import { Meeting } from './Meeting';
 import { Office } from './Office';
 import { TitleMenu } from './TitleMenu';
+import { CutIn } from './CutIn';
 import { MailPop, SbApN, SbCompany, SbMonth, SbPips, SbProgress, SbYearMonth } from './Chrome';
 import { DashDecisions, DashFinance, DashMail, DashRisks } from './Dash';
 import { SoundControl } from './SoundControl';
@@ -58,6 +59,7 @@ const SCREENS: [id: string, node: ReactNode][] = [
   ['meeting', <Meeting />],
   ['office', <Office />],
   ['tmenu', <TitleMenu />],
+  ['cutinR', <CutIn />],
   ['mailPop', <MailPop />],
   ['cbCo', <SbCompany />],
   ['sbYM', <SbYearMonth />],

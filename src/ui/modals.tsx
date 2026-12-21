@@ -20,6 +20,7 @@ import { onModal } from './audio/scene';
 import { PlanForm, SetupPlan, SetupProfile, SetupTeam, type Plan, type Setup1, type Setup3 } from './Setup';
 
 import { MeetScene, type MeetSceneData } from './Portraits';
+export { watchCut, cutReset } from './CutIn';
 export { govText } from './GovResult';
 export { hsh, portrait, PLOOK, CLOOK, CLAB, EXL, pLook, avatar, cKind, cLook, clientAv, ceoLook } from './portrait';
 
