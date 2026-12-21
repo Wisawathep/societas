@@ -40,7 +40,7 @@ const ACT: Record<string, string> = { ma: 'machoose', od: 'odchoose', qual: 'qua
 export type Opt = [v: string, l: string, r: string, h: string];
 
 /**
- * Choice buttons with risk tags (guided mode, first 6 months) and hints (legacy optHTML),
+ * Choice buttons with risk tags (guided mode, first 6 months) and hints (was legacy optHTML),
  * preceded by the Cynefin "probe first" button on Complex events (legacy probeBtn).
  */
 export function Options({ k, opts }: { k: string; opts: Opt[] }) {
@@ -64,7 +64,7 @@ export function Options({ k, opts }: { k: string; opts: Opt[] }) {
   );
 }
 
-/** The advisor's one-line tip with its card, guided mode only (legacy adv). */
+/** The advisor's one-line tip with its card, guided mode only (was legacy adv). */
 export function Advisor({ card }: { card: string }) {
   const c = CARDS[card] as { t: string; use?: string } | undefined;
   if (!c || legacyHelpers().mode() !== 'guided') return null;
@@ -113,6 +113,9 @@ const REFLECT = ['ทางนี้เสี่ยงหรือแก้ป�
  *   live hint; inputs stay uncontrolled (legacy bid reads them by id).
  * - month: the month-end summary (cash lines, P&L vs cash, utilization, e-Bidding results, game
  *   over or the end of a fixed-length game); its button continues the end-of-month chain.
+ * - reflect: the process reflection after a proposal, bid or event (5 dims, score, the player's
+ *   reason); its button runs legacy CONT.
+ * - five: Five Forces answers vs the expert view for one market.
  * - event / evResult: a monthly event (arrives as a mail) and the result of the answer;
  *   `sc` = process score 0-2 shown as a reflection, null when hidden (blind mode).
  */
@@ -142,6 +145,8 @@ export type ModalView =
   | { k: 'tor'; rows: [string, string][]; more: boolean }
   | { k: 'bidPrep'; id: string; name: string; type: string; budget: number; bond: number; sme: boolean; govYear: number; revRef: number; okRef: boolean; refMax: number; reqV: number; w: number; eff: number; mig: boolean; cp: number }
   | { k: 'month'; m: number; next: number; lines: [string, number][]; net: number; cash: number; rev: number; cost: number; util: number; busy: number; team: number; gov: GovResult[]; over: boolean; end: MonthEnd | null; done: boolean }
+  | { k: 'reflect'; title: string; dims: [n: string, v: number, t: string][]; score: number; why: string }
+  | { k: 'five'; seg: string; sc: number; attr: number; rows: [l: string, note: string, mine: string, expert: string, hit: boolean][] }
   | { k: 'event'; ek: string; mail: EventMail; h: string; b: string; opts: Opt[]; card: string }
   | { k: 'evResult'; out: string; sc: number | null };
 
@@ -439,6 +444,34 @@ export function View({ v }: { v: ModalView }) {
         </>
       );
     }
+    case 'reflect':
+      return (
+        <>
+          <p className="note">สะท้อนการตัดสินใจ · ประเมินจากกระบวนการคิด ไม่ใช่ผลลัพธ์</p>
+          <h2><span className="ptitle">{v.title}</span></h2>
+          <table><tbody>{v.dims.map(([n, x, t], i) => (
+            <tr key={i}><td><b>{n}</b><br /><span className="note">{t}</span></td><td style={{ whiteSpace: 'nowrap', color: x === 2 ? 'var(--grn)' : x === 1 ? 'var(--yel)' : 'var(--red)' }}>{'●'.repeat(x)}{'○'.repeat(2 - x)}</td></tr>
+          ))}</tbody></table>
+          <p>คะแนนกระบวนการ <b>{v.score}/100</b>{v.why ? ` · เหตุผลของคุณ: "${v.why}"` : ' · คุณไม่ได้เขียนเหตุผลไว้'}</p>
+          <p className="note">ผลที่จะออกมาต่อจากนี้มีโชคปนอยู่ การตัดสินใจที่ดีอาจออกผลร้ายได้ และกลับกัน</p>
+          <button className="pri" data-act="cont">ดูผลลัพธ์</button>
+        </>
+      );
+    case 'five':
+      return (
+        <>
+          <p className="note">Strategy &amp; BI · Five Forces</p>
+          <h2><span className="ptitle">{v.seg}: {v.sc}/100</span></h2>
+          <table><tbody>
+            <tr><td>แรง</td><td>คุณประเมิน</td><td>มุมมองผู้เชี่ยวชาญ</td></tr>
+            {v.rows.map(([l, n, m, x, hit]) => <tr key={l}><td><b>{l}</b><br /><span className="note">{n}</span></td><td>{m}</td><td className={hit ? 'ok' : 'warn'}>{x}</td></tr>)}
+          </tbody></table>
+          <p>ความน่าสนใจของตลาด: <b>{v.attr <= 10 ? 'ค่อนข้างดี' : v.attr <= 12 ? 'ปานกลาง' : 'แข่งขันหนัก กำไรบาง'}</b> (ยิ่งแรงกดดันรวมสูง กำไรเฉลี่ยของตลาดยิ่งต่ำ)</p>
+          <p className="note">มุมมองผู้เชี่ยวชาญเป็นการประเมินเชิงคุณภาพสำหรับ Software House ขนาดเล็กในไทย ใช้เทียบวิธีคิด ไม่ใช่คำตอบตายตัว</p>
+          <Advisor card="porter5" />
+          <button className="pri" data-act="close">ปิด</button>
+        </>
+      );
     case 'tor':
       return (
         <>

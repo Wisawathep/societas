@@ -9,9 +9,9 @@ const compV=k=>{const c=(S.comp||{})[k];return c&&c[1]?Math.round(c[0]/c[1]):nul
 const DIMS=['เข้าใจปัญหา','หาข้อมูลพอ','ผลกระทบการเงิน','ประเมินความเสี่ยง','อธิบายเหตุผลได้'];
 function evalDec(kind,title,sc,why){const dims=DIMS.map((n,i)=>[n,sc[i][0],sc[i][1]]),score=Math.round(dims.reduce((a,x)=>a+x[1],0)/10*100);
  S.dlog=S.dlog||[];const e={m:S.month,kind,title,dims,why:String(why||'').slice(0,300),score};S.dlog.unshift(e);S.dlog=S.dlog.slice(0,60);comp('dec',score);learn('decision');return e}
-function evalHTML(e){return `<p class="note">สะท้อนการตัดสินใจ · ประเมินจากกระบวนการคิด ไม่ใช่ผลลัพธ์</p><h2><span class="ptitle">${esc(e.title)}</span></h2><table>${e.dims.map(([n,v,t])=>`<tr><td><b>${n}</b><br><span class="note">${esc(t)}</span></td><td style="white-space:nowrap;color:${v===2?'var(--grn)':v===1?'var(--yel)':'var(--red)'}">${'●'.repeat(v)}${'○'.repeat(2-v)}</td></tr>`).join('')}</table><p>คะแนนกระบวนการ <b>${e.score}/100</b>${e.why?` · เหตุผลของคุณ: "${esc(e.why)}"`:' · คุณไม่ได้เขียนเหตุผลไว้'}</p><p class="note">ผลที่จะออกมาต่อจากนี้มีโชคปนอยู่ การตัดสินใจที่ดีอาจออกผลร้ายได้ และกลับกัน</p>`}
+// the reflection pop-up is a React view (src/ui/modals.tsx reflect)
 let CONT=null;
-function reflect(e,then){if(mode()==='blind'){then();return}CONT=then;modal(evalHTML(e)+`<button class="pri" data-act="cont">ดูผลลัพธ์</button>`)}
+function reflect(e,then){if(mode()==='blind'){then();return}CONT=then;modal('',{k:'reflect',title:e.title,dims:e.dims,score:e.score,why:e.why})}
 // project status (Earned Value)
 function pstat(d,truth){const p=d.proj;if(p.done>=p.effort)return{s:'Completed',c:'ok'};if(d.paused)return{s:'On Hold',c:'warn'};
  const el=S.month-(p.start||d.wonM||S.month),pv=Math.min(1,el/(p.planM||3))*p.effort;if(pv<=0)return{s:'Not Started',c:'',spi:null};

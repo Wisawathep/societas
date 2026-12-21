@@ -21,8 +21,6 @@ async function askExec(role,q){if(!q||!sample)return;const out=$('exa');out.inne
  if(!r){out.innerHTML='<p class="note">ตอบไม่ได้ตอนนี้ ลองอีกครั้ง</p>';return}
  out.innerHTML=`<div class="advice"><b>${role}:</b> ${esc(r.answer)}${r.numbers.length?`<p class="note">ตัวเลขที่ใช้: ${r.numbers.map(esc).join(' · ')}</p>`:''}${r.options.map(o=>`<p>• <b>${esc(o.name)}</b> <span class="risk ${RISK[o.risk]}">ความเสี่ยง${esc(o.risk)}</span><br><span class="note">${esc(o.why)}</span></p>`).join('')}</div>`}
 
-function optHTML(k,opts){const g=mode()==='guided',gr=g&&S.month<=6;return probeBtn(k)+opts.map(([v,l,r,h])=>`<button class="opt" data-act="${k==='ma'?'machoose':k==='od'?'odchoose':k==='qual'?'qualchoose':'ev'}" data-k="${k}" data-v="${v}"><b>${esc(l)}</b>${r&&gr?`<span class="risk ${RISK[r]}">ความเสี่ยง${r}</span>`:''}${h&&(g||k==='od'||k==='ma')?`<span class="hint">${esc(h)}</span>`:''}</button>`).join('')}
-function adv(card){const c=CARDS[card];return c&&mode()==='guided'?`<div class="advice"><b>ที่ปรึกษา:</b> ${esc(c.use)} <button class="sm" data-act="card" data-id="${card}">หลักคิด: ${esc(c.t)}</button></div>`:''}
 function advise(){
  const T=[],o=outflow(),rw=o?S.cash/o:9;
  if(rw<2)T.push([3,`เงินสดพอจ่ายอีกแค่ ${rw.toFixed(1)} เดือน`,'ทางเลือก: ขอมัดจำจากดีลถัดไป เร่งส่งงวดที่ใกล้เสร็จ ตามเงินที่ค้าง เปิด OD หรือลดค่าใช้จ่าย ยิ่งช้ายิ่งเหลือทางเลือกน้อย','runway']);
