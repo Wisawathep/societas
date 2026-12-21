@@ -6,6 +6,7 @@
 import { create } from 'zustand';
 import { flushSync } from 'react-dom';
 import type { GameState } from '../engine/state';
+import type { ExecAnswer } from '../ai';
 
 interface LegacyStore { s: GameState | null; v: number }
 
@@ -95,8 +96,15 @@ export interface LegacyHelpers {
   execReports(): [string, string, string[]][];
   /** Executive directives [role, label, hint, card] and this month's picks (legacy DIRS, dirSel). */
   directives(): { dirs: Record<string, [string, string, string, string]>; sel: string[] };
-  /** Ask an executive through the AI sample capability; writes the answer into #exa (legacy `askExec`). */
-  askExec(role: string, q: string): Promise<void>;
+  /** Ask an executive through the AI sample capability (legacy `askExec`): the checked answer, null
+   *  when the AI could not answer, 'gone' when another company was loaded meanwhile, undefined without AI. */
+  askExec(role: string, q: string): Promise<ExecAnswer | null | 'gone' | undefined>;
+  /** Mentor chat: this month's tips (legacy advise, filtered by mode), open it (marks tips seen),
+   *  ask the AI mentor, take the monthly lesson (1 time point). */
+  advTips(): [number, string, string, string][];
+  advOpen(): void;
+  askAdvisor(q: string): Promise<void>;
+  mentor(): void;
   /** Whether the AI sample capability is available. */
   ai(): boolean;
   /** Title menu facts: DB available, filled save slots, slot count, game length, card count. */

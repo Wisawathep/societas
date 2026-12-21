@@ -108,7 +108,8 @@ bundle, so eval sees the engine version; `clashPrelude()` puts today's legacy de
     (`tests/legacy/ach-learn.parity.test.ts`). The requirement card on the sales screen is React (`Requirement`) with MEDDPICC
     rules in `ENGINE.meddpicc` (`tests/legacy/requirement.parity.test.ts`). Reputation panels: `src/ui/Reputation.tsx`, texts in
     `src/content/reputation.json` (`tests/legacy/reputation-ui.parity.test.ts`). Toasts and the sidebar CEO portrait: `src/ui/Toasts.tsx`
-    (`tests/legacy/toasts.parity.test.ts`, e2e "React toasts").
+    (`tests/legacy/toasts.parity.test.ts`, e2e "React toasts"). Mentor chat: `src/ui/Advisor.tsx`
+    (`tests/legacy/advisor.parity.test.ts`, e2e "mentor chat"); the AI executive answer is React state in Meeting.tsx.
 14. ○ Side Story BA project sim (after James plays the prototype)
 
 Each step is a PR. The live artifact can be republished from `dist/index.html` at any step,

@@ -10,16 +10,14 @@ function execReports(){const F=forecast(),neg=F.find(r=>r.end<0),o=outflow(),rw=
  ['Sales','การขาย',[`ดีลที่เปิดอยู่ ${open.length} ดีล · มูลค่าถ่วงน้ำหนักตามโอกาสปิด ${B(wv)}`,`ชนะ ${won} แพ้ ${lost}${won+lost?` · อัตราชนะ ${Math.round(won/(won+lost)*100)}%`:''}`,`สัญญาณตลาด: ลูกค้าติดต่อเข้ามาเอง ${sigSum('inb',3)} ราย ใน 3 เดือน · ลูกค้าเดิมแนะนำต่อ ${sigSum('ref',12)} ครั้งในปีนี้`]],
  ['HR','บุคลากร',[`ทีม ${S.team.length} คน · ขวัญกำลังใจเฉลี่ย ${Math.round(avgM())}`,low.length?`เสี่ยงลาออก: ${low.map(p=>p.n).join(', ')}`:'ยังไม่มีใครเสี่ยงลาออกชัดเจน',`ผู้สมัครในตลาด ${S.market.length} คน`]],ctoRep()];
  return R}
-async function askExec(role,q){if(!q||!sample)return;const out=$('exa');out.innerHTML='<p class="note">กำลังเตรียมคำตอบ...</p>';
+async function askExec(role,q){if(!q||!sample)return null;
  const ctx={CFO:{เงินสด:Math.round(S.cash),เงินออกต่อเดือน:Math.round(outflow()),forecast:forecast().map(r=>({เดือน:r.m,เงินเข้าแน่นอน:Math.round(r.rin),เงินเข้าคาดการณ์:Math.round(r.ein),เงินออก:Math.round(r.out),ปลายเดือน:Math.round(r.end)})),ลูกหนี้:S.recv.map(r=>({รายการ:r.l,ยอด:Math.round(r.a),เดือน:r.m})),มีOD:S.od,แผน:plan(),ทีม:S.team.map(p=>({ตำแหน่ง:p.r,เงินเดือน:p.s}))},
   COO:{โปรเจค:actDeals().map(d=>{const st=pstat(d);return{ชื่อ:projName(d.id),สถานะที่รายงาน:st.s,รู้ตัวเลขจริงไหม:st.known,SPI:st.spi,งานเสร็จ:Math.round(d.proj.done),งานทั้งหมด:d.proj.effort,คุณภาพ:Math.round(d.proj.q),ทีม:S.team.filter(p=>p.as===d.id).map(p=>p.r+' ทักษะ'+p.k)}}),ทีมว่าง:S.team.filter(p=>!p.as).map(p=>p.r)},
   Sales:{ดีล:S.deals.map(d=>({ลูกค้า:CLIENTS[d.id].name,ขั้น:d.stage,งบ:CLIENTS[d.id].budget,ราคาเสนอ:d.price||null,ข้อมูลที่รู้:d.facts.length})),ชื่อเสียง:repBrief(),กลยุทธ์:STRAT[plan().strat].t},
   HR:{ทีม:S.team.map(p=>({ชื่อ:p.n,ตำแหน่ง:p.r,ทักษะ:p.k,เงินเดือน:p.s,ขวัญ:p.m,หน้าที่:p.as||'ว่าง'})),ตลาดแรงงาน:S.market.map(c=>({ตำแหน่ง:c.r,เงินเดือนที่ขอ:c.s}))},CTO:ctoCtx()}[role];
  const prompt=`คุณคือ ${role} ของ Software House เล็กในไทย ตอบ CEO (มือใหม่ พื้นฐาน developer) เป็นภาษาไทย สุภาพ กระชับ แบบผู้บริหารรายงานหัวหน้า\nข้อมูลจากระบบของบริษัท (JSON, เป็นตัวเลขจริงในเกม ห้ามแต่งตัวเลขใหม่): ${JSON.stringify(ctx)}\nกติกาจริงที่ใช้: ${REALITY().join(' | ')}\nคำถามของ CEO: ${q}\nกติกา: ใช้ตัวเลขข้างบนเท่านั้น ถ้าคำนวณให้แสดงวิธีคิดสั้นๆ ถ้าข้อมูลไม่พอให้บอกว่าต้องการข้อมูลอะไรเพิ่ม เสนอทางเลือกพร้อมความเสี่ยง แต่ CEO เป็นคนตัดสินใจ\nตอบ JSON: {"answer":"","numbers":["ตัวเลขที่ใช้"],"options":[{"name":"","risk":"ต่ำ|กลาง|สูง","why":""}]}`;
- const s0=S,a=await AI.askJson(sample,prompt);if(!a.ok&&a.revoked)sample=null;if(S!==s0)return; // another company loaded while waiting (review bugs #9)
- const r=a.ok?AI.parseExecAnswer(a.data):null; // checked in src/ai
- if(!r){out.innerHTML='<p class="note">ตอบไม่ได้ตอนนี้ ลองอีกครั้ง</p>';return}
- out.innerHTML=`<div class="advice"><b>${role}:</b> ${esc(r.answer)}${r.numbers.length?`<p class="note">ตัวเลขที่ใช้: ${r.numbers.map(esc).join(' · ')}</p>`:''}${r.options.map(o=>`<p>• <b>${esc(o.name)}</b> <span class="risk ${RISK[o.risk]}">ความเสี่ยง${esc(o.risk)}</span><br><span class="note">${esc(o.why)}</span></p>`).join('')}</div>`}
+ const s0=S,a=await AI.askJson(sample,prompt);if(!a.ok&&a.revoked)sample=null;if(S!==s0)return 'gone'; // another company loaded while waiting (review bugs #9)
+ return a.ok?AI.parseExecAnswer(a.data):null} // checked in src/ai; the meeting room shows it
 
 function advise(){
  const T=[],o=outflow(),rw=o?S.cash/o:9;
@@ -46,63 +44,20 @@ function advise(){
  if(avgM()<55)T.push([2,'ทีมเริ่มหมดไฟ','ขวัญกำลังใจต่ำทำให้งานช้าและคนลาออก ใช้แต้มดูแลทีม หรือลด OT','herzberg']);
  return T.sort((a,b)=>b[0]-a[0]).slice(0,5);
 }
-function renderAdvisorOld(){const el=$('advisor');if(!el||!S.profile)return;if(mode()==='blind'){el.innerHTML='<p class="note">โหมด Blind CEO: ไม่มีที่ปรึกษา ดูรายงานได้ที่ห้องประชุม</p>';return}const T=mode()==='real'?advise().filter(x=>x[0]>=3):advise();
- el.innerHTML=(T.length?T.map(([l,t,w,c])=>`<div class="tip l${l}"><b>${esc(t)}</b><span>${esc(w)}</span>${c&&CARDS[c]?`<button class="sm" data-act="card" data-id="${c}">หลักคิด</button>`:''}</div>`).join(''):'<p class="note">ตอนนี้ไม่มีเรื่องเร่งด่วน</p>')+
- `<form id="advf" class="row" style="margin-top:8px"><input id="advq" placeholder="${sample?'ถามที่ปรึกษา เช่น ควรรับงานโรงงานไหม':'ถามที่ปรึกษา AI ได้เมื่อเปิดใน claude.ai'}" autocomplete="off" ${sample?'':'disabled'}><button class="pri" style="flex:none" ${sample?'':'disabled'}>ถาม</button></form><div id="advAns"></div>`;
- $('advf').addEventListener('submit',e=>{e.preventDefault();askAdvisor($('advq').value.trim())});
-}
 const REALITY=()=>[`ประกันสังคมนายจ้าง 5% สูงสุด ${ssoCap()} บาท/คน/เดือน`,'หัก ณ ที่จ่ายค่าบริการ: เอกชน 3% รัฐ 1% และเก็บ VAT 7% นำส่งเดือนถัดไป','วิธีเฉพาะเจาะจงใช้ได้เมื่อวงเงินไม่เกิน 500,000 บาท ไม่มีมัดจำ จ่ายหลังตรวจรับ','e-Bidding หลักประกันซอง 5% เฉพาะวงเงินเกิน 5 ล้านบาท หลักประกันสัญญา 5% ค่าปรับส่งช้า 0.01-0.10% ต่อวัน','ค่าชดเชยเลิกจ้างตาม ม.118 และ OT 1.5 เท่า ม.61','ภาษีนิติบุคคล SME: 300,000 แรกยกเว้น ถึง 3 ล้าน 15% เกินนั้น 20%','MA ตลาดราว 15-20% ของค่าระบบต่อปี'];
 // ----- v7.5 advisor chat: the advisor panel and the monthly mentor are one character (คุณอรุณี) in a chat opened from a floating button -----
-const MLOOK={hair:'bob',hacc:['glasses','graystreak'],bacc:['blazer','pocketsq'],g:'mug',tilt:-3};
-let ADVO=false,ADVBUSY=false,ADVSIG='';
+// The mentor chat is React (src/ui/Advisor.tsx); tips, the monthly lesson and the AI answer stay here.
 const advLog=()=>(S.advLog=S.advLog||[]);
 function advPush(o){const L=advLog();L.push(Object.assign({m:S.month},o));if(L.length>40)L.splice(0,L.length-40)}
 function advTips(){if(!S.profile||mode()==='blind')return [];return mode()==='real'?advise().filter(x=>x[0]>=3):advise()}
-function advFab(){const f=$('advFab');if(!f)return;f.hidden=!S.profile;if(!S.profile){if(ADVO)closeAdv();return}
- if(!f.dataset.p){f.querySelector('.advfp').innerHTML=portrait(Object.assign({anim:'idle',d:'-1.3s'},MLOOK));f.dataset.p=1}
- const n=S.advSeen===S.month?0:advTips().length;$('advNb').textContent=n||'';$('advNb').hidden=!n;
- f.setAttribute('aria-label','แชทกับเมนเทอร์'+(n?` มี ${n} เรื่องที่ควรคิดเดือนนี้`:''));f.classList.toggle('ping',!!n&&!ADVO)}
-function renderAdvisor(){advFab();if(ADVO)renderAdvChat()}
-function advMsg(x){if(x.r==='me')return `<div class="advm me"><p>${esc(x.t)}</p></div>`;
- let h=`<p>${esc(x.t)}</p>`;
- if(x.k&&CARDS[x.k])h+=`<div class="advcard"><small>บทเรียนเดือนนี้</small><b>${esc(CARDS[x.k].t)}</b><span>${esc(CARDS[x.k].use||'')}</span><button class="sm" data-act="card" data-id="${x.k}">อ่านการ์ดเต็ม</button></div><p class="note">ลองคิดต่อ: เรื่องนี้ใช้กับบริษัทของคุณเดือนนี้ได้ตรงไหน</p>`;
- if(Array.isArray(x.opts)&&x.opts.length)h+=x.opts.map(o=>`<p class="advopt">• <b>${esc(o.name||'')}</b> <span class="risk ${RISK[o.risk]||'md'}">ความเสี่ยง${esc(o.risk||'กลาง')}</span><br><span class="note">${esc(o.why||'')}</span></p>`).join('');
- if(x.pick)h+=`<p><b>ถ้าเป็นฉัน:</b> ${esc(x.pick)}</p>`;
- if(Array.isArray(x.cards)&&x.cards.length)h+=`<div class="advbtns">${x.cards.filter(k=>CARDS[k]).map(k=>`<button class="sm" data-act="card" data-id="${k}">${esc(CARDS[k].t)}</button>`).join('')}</div>`;
- if(x.ai)h+='<p class="note">คำแนะนำจาก AI อิงข้อมูลบริษัทและกติกาในเกม ตรวจสอบกับผู้เชี่ยวชาญก่อนใช้กับธุรกิจจริง</p>';
- return `<div class="advm her">${h}</div>`}
-function renderAdvChat(force){const box=$('advMsgs');if(!box||!S.profile)return;const L=advLog(),T=advTips(),bl=mode()==='blind';
- const sig=JSON.stringify([S.month,L.length,ADVBUSY,T.map(x=>x[1]),S.mentorM,S.ap,mode(),!!sample]);if(!force&&sig===ADVSIG)return;ADVSIG=sig;
- const near=box.scrollHeight-box.scrollTop-box.clientHeight<80;
- const old=L.filter(x=>x.m<S.month),now=L.filter(x=>x.m===S.month);let h='',lm=null;
- old.forEach(x=>{if(x.m!==lm){h+=`<p class="advday">${esc(mLab(x.m))}</p>`;lm=x.m}h+=advMsg(x)});
- h+=`<p class="advday">${esc(mLab(S.month))} · เดือนนี้</p>`;
- if(bl)h+=`<div class="advm her"><p>โหมด Blind CEO: ฉันจะไม่เตือนหรือตอบคำถามล่วงหน้า คุณต้องตัดสินใจเอง แต่ยังมาเรียนกับฉันได้เดือนละครั้งนะ</p></div>`;
- else if(T.length)h+=`<div class="advm her"><p>เรื่องที่ฉันว่าควรคิดเดือนนี้${mode()==='real'?' (โหมด Realistic ฉันบอกเฉพาะเรื่องใหญ่)':''}</p>${T.map(([l,t,w,c])=>`<div class="advtip l${l}"><b>${esc(t)}</b><span>${esc(w)}</span>${c&&CARDS[c]?`<button class="sm" data-act="card" data-id="${c}">หลักคิด</button>`:''}</div>`).join('')}</div>`;
- else h+=`<div class="advm her"><p>เดือนนี้ยังไม่เห็นเรื่องเร่งด่วน มีอะไรอยากปรึกษาก็พิมพ์มาได้เลย</p></div>`;
- now.forEach(x=>h+=advMsg(x));
- if(ADVBUSY)h+=`<div class="advm her typing" aria-label="กำลังพิมพ์"><i></i><i></i><i></i></div>`;
- box.innerHTML=h;
- const can=!bl&&!!sample&&!ADVBUSY,mDone=S.mentorM===S.month||S.over;
- $('advChips').innerHTML=`<button class="sm" data-act="advmentor" ${mDone||S.ap<1?'disabled':''}>${mDone?'เดือนนี้เรียนแล้ว':'ขอบทเรียนเดือนนี้ (1 แต้ม)'}</button>`+(can?['เดือนนี้ควรโฟกัสอะไร','เงินสดของเราพอไหม','ควรจ้างคนเพิ่มไหม'].map(q=>`<button class="sm" data-act="advq" data-v="${esc(q)}">${esc(q)}</button>`).join(''):'');
- const q=$('advQ');q.disabled=!can;$('advSend').disabled=!can;q.placeholder=bl?'โหมด Blind ถามที่ปรึกษาไม่ได้':!sample?'ถามได้เมื่อเปิดเกมใน claude.ai':ADVBUSY?'กำลังพิมพ์ตอบ...':'พิมพ์คำถาม เช่น ควรรับงานโรงงานไหม';
- if(force||near)box.scrollTop=box.scrollHeight}
-function openAdv(){if(!S.profile)return;ADVO=true;S.advSeen=S.month;const c=$('advChat');c.hidden=false;$('advFab').setAttribute('aria-expanded','true');
- if(!c.dataset.p){c.querySelector('.advhp').innerHTML=portrait(Object.assign({anim:'idle'},MLOOK));c.dataset.p=1}
- advFab();renderAdvChat(1);if(matchMedia('(min-width:561px)').matches&&!$('advQ').disabled)$('advQ').focus();else c.querySelector('#advX').focus();save()}
-function closeAdv(){ADVO=false;const c=$('advChat');if(c)c.hidden=true;const f=$('advFab');if(f){f.setAttribute('aria-expanded','false');if(!f.hidden)f.focus()}advFab()}
-document.addEventListener('click',e=>{const t=e.target.closest('#advFab,#advX,[data-act=advmentor],[data-act=advq]');if(!t)return;
- if(t.id==='advFab')return ADVO?closeAdv():openAdv();if(t.id==='advX')return closeAdv();
- if(t.dataset.act==='advmentor')return mentor();if(t.dataset.act==='advq')return askAdvisor(t.dataset.v)});
-document.addEventListener('submit',e=>{if(e.target.id!=='advForm')return;e.preventDefault();const q=$('advQ').value.trim();if(!q)return;$('advQ').value='';askAdvisor(q)});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ADVO&&!e.defaultPrevented&&!$('modal').classList.contains('open'))closeAdv()});
+function openAdv(){if(!S.profile)return;S.advSeen=S.month;UI.advOpen();save();BRIDGE.publish(S)}
 
-async function askAdvisor(q){if(!q||!sample)return;if(ADVBUSY)return;advPush({r:'me',t:q.slice(0,300)});ADVBUSY=true;renderAdvChat(1);
+async function askAdvisor(q){if(!q||!sample)return;if(UI.advIsBusy())return;advPush({r:'me',t:q.slice(0,300)});UI.advBusy(true);BRIDGE.publish(S);
  const st={เดือน:S.month,เงินสด:Math.round(S.cash),ค่าใช้จ่ายต่อเดือน:Math.round(outflow()),ชื่อเสียง:repBrief(),มีOD:S.od,ทีม:S.team.map(p=>`${p.n} ${p.r} ทักษะ${p.k} เงินเดือน${p.s} งาน:${p.as||'ว่าง'}`),ดีล:S.deals.map(d=>({ลูกค้า:CLIENTS[d.id].name,ขั้น:d.stage,ราคา:d.price||null,สิ่งที่รู้:d.facts.map(k=>((CLIENTS[d.id].facts||CLIENTS[d.id].tor)[k]||{}).k),ความคืบหน้า:d.proj?Math.round(d.proj.done/d.proj.effort*100)+'%':null})),เงินรอรับ:S.recv.map(r=>`${r.l} ${Math.round(r.a)} เดือน${r.m}`)};
  const hist=advLog().slice(-6).map(x=>(x.r==='me'?'ผู้เล่น: ':'คุณอรุณี: ')+x.t).join('\n');
  const prompt=`คุณคือคุณอรุณี เมนเทอร์และที่ปรึกษา อดีต CEO Software House ในไทย 15 ปี (ตัวละครสมมติ) คุยในแชทแบบเป็นกันเอง ช่วยผู้เล่นเกมจำลองที่เป็น CEO มือใหม่ (พื้นฐาน developer) ตอบเป็นภาษาไทย กระชับ เป็นกันเอง\nข้อมูลบริษัทตอนนี้ (JSON): ${JSON.stringify(st)}\nกติกาจริงที่เกมใช้:\n- ${REALITY().join('\n- ')}\nหลักคิดที่มีในคลังความรู้ (id: ชื่อ): ${Object.entries(CARDS).map(([k,c])=>k+': '+c.t).join(' | ')}\n\nบทสนทนาล่าสุด:\n${hist}\n\nคำถามของผู้เล่น: ${q}\n\nกติกา: ให้ทางเลือก 2-3 ทางพร้อมความเสี่ยงของแต่ละทาง และบอกว่าคุณจะเลือกทางไหนเพราะอะไร ใช้เฉพาะข้อมูลข้างบน ถ้าเป็นเรื่องนอกเหนือข้อมูลให้บอกตรงๆ ว่าไม่แน่ใจ ห้ามแต่งตัวเลขกฎหมายใหม่\nตอบเป็น JSON: {"answer":"สรุป 1-2 ประโยค","options":[{"name":"","risk":"ต่ำ|กลาง|สูง","why":""}],"pick":"","cards":["id ของการ์ดที่เกี่ยวข้อง"]}`;
- const s0=S,a=await AI.askJson(sample,prompt);if(!a.ok&&a.revoked)sample=null;if(S!==s0){ADVBUSY=false;return} // another company loaded while waiting (review bugs #9)
+ const s0=S,a=await AI.askJson(sample,prompt);if(!a.ok&&a.revoked)sample=null;if(S!==s0){UI.advBusy(false);return} // another company loaded while waiting (review bugs #9)
  const r=a.ok?AI.parseAdvisor(a.data,k=>!!CARDS[k]):null; // checked in src/ai
- ADVBUSY=false;if(!r){advPush({r:'her',t:'ตอนนี้ฉันตอบไม่ได้ ลองถามใหม่อีกครั้งนะ ระหว่างนี้ดูเรื่องที่ควรคิดเดือนนี้ด้านบนไปก่อน'});renderAdvChat(1);return}
- advPush({r:'her',t:r.answer,ai:1,opts:r.options,pick:r.pick,cards:r.cards});renderAdvChat(1);save()}
+ if(!r){advPush({r:'her',t:'ตอนนี้ฉันตอบไม่ได้ ลองถามใหม่อีกครั้งนะ ระหว่างนี้ดูเรื่องที่ควรคิดเดือนนี้ด้านบนไปก่อน'});UI.advBusy(false);BRIDGE.publish(S);return}
+ advPush({r:'her',t:r.answer,ai:1,opts:r.options,pick:r.pick,cards:r.cards});UI.advBusy(false);BRIDGE.publish(S);save()}
 
