@@ -22,7 +22,7 @@ function endMonth(){
  const {busy,util}=ENGINE.teamMonth(S,act);if(util<50||util===100)learn('util');
  ENGINE.releaseFinished(S,act);
  // gov result
- let gov=ENGINE.bidsDecided(S,ME).map(govResult).join('<br>');if(gov)mail('ระบบ e-GP','gov','ประกาศผลการพิจารณา e-Bidding',gov.replace(/<br>/g,'\n').replace(/<[^>]+>/g,''));
+ const gov=ENGINE.bidsDecided(S,ME).map(govResult);if(gov.length)mail('ระบบ e-GP','gov','ประกาศผลการพิจารณา e-Bidding',UI.govText(gov));
  ENGINE.missedDeadlines(S,lines,ME,projName);
  ENGINE.startupBust(S,rnd);
  const idle=busy===0;
@@ -54,13 +54,8 @@ function endMonth(){
  ENGINE.drawEvent(S,ME,XEV);
  const net=S.cash-b0,own=Math.round((1-S.equity)*100);
  
- CHAIN=true;modal(`<h2><span class="ptitle">ปิดเดือน ${S.month-1}</span></h2><table>${lines.map(([l,a])=>`<tr><td>${esc(l)}</td><td class="${a<0?'bad':a>0?'ok':''}">${a?B(a):''}</td></tr>`).join('')}<tr><td><b>เงินสดเปลี่ยนแปลง</b></td><td><b class="${net<0?'bad':'ok'}">${B(net)}</b></td></tr><tr><td><b>เงินสดคงเหลือ</b></td><td><b>${B(S.cash)}</b></td></tr></table>
- <p class="note">งบกำไรขาดทุนเดือนนี้: รายได้ตามงานที่ทำเสร็จ ${B(mRev)} − ค่าใช้จ่าย ${B(mCost)} = <b class="${mRev-mCost<0?'bad':'ok'}">${B(mRev-mCost)}</b> (ต่างจากเงินสดที่เปลี่ยนแปลง ${B(net)})</p>
- <p class="${util<50?'warn':''}">Utilization เดือนนี้ ${util}% (${busy} จาก ${S.team.length} คนทำงานที่เก็บเงินลูกค้าได้)</p>
- ${gov?`<p>${gov}</p>`:''}
- ${S.over?'<p class="bad big">เกมจบ: จ่ายเงินเดือนไม่ได้</p><p>ลองใหม่โดยดู Runway ก่อนรับงานที่เงินเข้าช้า ขอมัดจำ และเปิดวงเงิน OD ไว้ล่วงหน้า</p>':''}
- ${done&&!S.over?`<p class="ok big">ครบ ${LEN()} เดือน ${esc(S.profile.name)} อยู่รอด</p><p>เงินสด ${B(S.cash)} · กำไรสะสม ${B(S.fin.rev-S.fin.cost)} · หนังสือรับรองผลงาน ${portN()} ฉบับ · คุณถือหุ้น ${own}% · การ์ดความรู้ ${S.cards.length}/${Object.keys(CARDS).length}</p><p class="note">${(T=>`ภาษีเงินได้นิติบุคคล (คิดทีละปีตามขั้นบันได): ปีที่ปิดบัญชีแล้วรวม ${B(T.closed)}${T.open?` + ปีล่าสุดที่ยังไม่ปิด ประมาณ ${B(T.open)}`:''} · เครดิตภาษีหัก ณ ที่จ่ายที่ยังไม่ได้ใช้ ${B(T.credit)}`)(ENGINE.taxToDate(S))}</p>`:''}
- <button class="pri" data-act="afterMonth">${S.over||done?'ดูผล':'เริ่มเดือน '+S.month}</button>`);
+ CHAIN=true;modal('',{k:'month',m:S.month-1,next:S.month,lines,net,cash:S.cash,rev:mRev,cost:mCost,util,busy,team:S.team.length,gov,over:!!S.over,
+  end:done&&!S.over?{len:LEN(),name:S.profile.name,profit:S.fin.rev-S.fin.cost,refs:portN(),own,cards:S.cards.length,allCards:Object.keys(CARDS).length,tax:ENGINE.taxToDate(S)}:null,done});
  if(done){S.over=true;learn('cit')}
  if(S.inbound&&!S.over){S.inbound=false;genClient(true)}
  save();

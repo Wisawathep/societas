@@ -22,23 +22,22 @@ function bid(id){
  log(`ยื่นซอง e-Bidding ${projName(id)} ราคา ${B(price)}${bond?' วางหลักประกันซอง '+B(bond):' (ไม่ต้องวางหลักประกันซอง)'}`);
  if(!S.brokerSeen||rnd()<.3){S.brokerSeen=1;S.brokerId=id;S.event={k:'broker'}}render();save();reflect(d.bidEval,()=>runEvent());
 }
+// one e-Bidding result for the month summary and the e-GP mail (src/ui/GovResult.tsx draws it)
 function govResult(d){
  const c=CLIENTS[d.id],bond=bidBond(c.budget);S.bonds-=bond;S.cash+=bond;
- if(blk()){d.stage='lost';return `${esc(projName(d.id))}: บริษัทของคุณ <b>ไม่ผ่านคุณสมบัติ</b> เพราะอยู่ในบัญชีผู้ทิ้งงาน`}if(d.way==='self'&&refMax()<c.reqV){d.stage='lost';learn('appeal');learn('reflet');return `${esc(projName(d.id))}: บริษัทของคุณ <b>ไม่ผ่านคุณสมบัติ</b> เพราะไม่มีหนังสือรับรองผลงานสัญญาเดียวถึง ${B(c.reqV)} ตาม TOR`}
+ if(blk()){d.stage='lost';return {k:'blk',name:projName(d.id)}}if(d.way==='self'&&refMax()<c.reqV){d.stage='lost';learn('appeal');learn('reflet');return {k:'noref',name:projName(d.id),reqV:c.reqV}}
  // e-Bidding evaluation runs in the TS engine (src/engine/sales.ts)
  const q0=ENGINE.govQuality({qual:d.qual,facts:d.facts.length,govFocus:S.profile.focus==='gov',sa:has('System Analyst (SA)'),pm:has('Project Manager (PM)'),ux:has('UX/UI Designer'),hasReference:refMax()>0});
  const EB=ENGINE.evaluateBids({price:d.price,budget:c.budget,nComp:c.nComp||3,w:c.w||.5,q0,cheat:!!d.cheat,sme:smeGov(d.price)},rnd);
  const {all,big,qual,pass,score,bi,W}=EB;
- if(!pass[0]){d.stage='lost';learn('techpass');return `${esc(projName(d.id))}: <b class="bad">ไม่ผ่านเกณฑ์เทคนิค</b> ข้อเสนอได้ ${qual[0].toFixed(0)} คะแนน ต่ำกว่าขั้นต่ำ ${CFG.TECH_PASS} จึงไม่ถูกนำราคามาพิจารณา (อ่าน TOR ให้ครบ ทุ่มเวลาเขียนข้อเสนอ และมี SA/PM ช่วย)`}
+ if(!pass[0]){d.stage='lost';learn('techpass');return {k:'tech',name:projName(d.id),q:qual[0]}}
  let won=EB.won,smeWin=EB.smeWin;if(smeWin)learn('smepref');
  if(EB.smeMissed)learn('smepref');
  if(won){
   d.effort=c.eff+c.hid;d.mig=!d.facts.includes('mig');d.due=S.month+(c.months||6)+1;d.price=d.price;d.term='gov';
   const share=d.way==='jv'?.7:1;d.price*=share;
   win(d);const pb=d.price/share*CFG.PERF_BOND;S.cash-=pb;S.bonds+=pb;d.pbond=pb;
-  return `${esc(projName(d.id))}: <b class="ok">ชนะ</b> ${smeWin?'ด้วยสิทธิ SME (ราคาสูงกว่ารายใหญ่ไม่เกิน 10%)':'คะแนนคุณ '+score[0].toFixed(1)+' สูงสุดจาก '+all.length+' ราย'} · วางหลักประกันสัญญา ${B(pb)} ${d.way==='jv'?' · ส่วนของคุณหลังแบ่งพาร์ทเนอร์ '+B(d.price):' · ยื่นเองในนามบริษัท ได้เต็มมูลค่า'}${d.mig?'<br><span class="warn">หมายเหตุ: ภาคผนวกที่คุณไม่ได้อ่านกำหนดให้ย้ายเอกสารเก่า 10 ปี งานเพิ่มอีก ${c.hid} แต้มงาน</span>':''}`;
+  return {k:'won',name:projName(d.id),sme:!!smeWin,score:score[0],n:all.length,pb,jv:d.way==='jv',price:d.price,mig:!!d.mig,hid:c.hid};
  }
- d.stage='lost';learn('appeal');return `${esc(projName(d.id))}: <b class="bad">ไม่ชนะ</b> คะแนนคุณ ${score[0].toFixed(1)} ผู้ชนะได้ ${Math.max(...score.slice(1)).toFixed(1)} (${esc(rival('govs').n)}) · ผ่านเกณฑ์เทคนิค ${pass.filter(Boolean).length}/${all.length} ราย${W===1&&big[bi-1]&&!smeGov(d.price)&&d.price<=all[bi]*(1+CFG.SME_PREF)?' · <span class="warn">ราคาคุณอยู่ในช่วงสิทธิ SME แต่ใช้สิทธิไม่ได้ เพราะงานรัฐปีนี้รวมจะเกินรายได้ต่อปี</span>':''}`;
+ d.stage='lost';learn('appeal');return {k:'lost',name:projName(d.id),score:score[0],best:Math.max(...score.slice(1)),rival:rival('govs').n,pass:pass.filter(Boolean).length,n:all.length,smeMiss:!!(W===1&&big[bi-1]&&!smeGov(d.price)&&d.price<=all[bi]*(1+CFG.SME_PREF))};
 }
-
-

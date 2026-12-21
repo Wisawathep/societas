@@ -13,6 +13,9 @@ import { CFG } from '../engine/config';
 import { netPrice, vatIncluded } from '../engine/projects';
 import { useRef, useState } from 'react';
 import TAGS from '../content/tags.json';
+import { GovResults, type GovResult } from './GovResult';
+
+export { govText } from './GovResult';
 
 /** A learning card from the codex: theory, a real-life example with its source, and a takeaway. */
 export function LearningCard({ id }: { id: string }) {
@@ -108,6 +111,8 @@ const REFLECT = ['ทางนี้เสี่ยงหรือแก้ป�
  * - tor: what reading the TOR revealed; `more` = the annex (hidden scope) is still unread.
  * - bidPrep: the e-Bidding form (JV or own name, price, effort on the technical proposal) with a
  *   live hint; inputs stay uncontrolled (legacy bid reads them by id).
+ * - month: the month-end summary (cash lines, P&L vs cash, utilization, e-Bidding results, game
+ *   over or the end of a fixed-length game); its button continues the end-of-month chain.
  * - event / evResult: a monthly event (arrives as a mail) and the result of the answer;
  *   `sc` = process score 0-2 shown as a reflection, null when hidden (blind mode).
  */
@@ -136,6 +141,7 @@ export type ModalView =
   | { k: 'signed'; msg: string; price: number; term: string; wht: 'gov' | 'ewht' | 'priv' }
   | { k: 'tor'; rows: [string, string][]; more: boolean }
   | { k: 'bidPrep'; id: string; name: string; type: string; budget: number; bond: number; sme: boolean; govYear: number; revRef: number; okRef: boolean; refMax: number; reqV: number; w: number; eff: number; mig: boolean; cp: number }
+  | { k: 'month'; m: number; next: number; lines: [string, number][]; net: number; cash: number; rev: number; cost: number; util: number; busy: number; team: number; gov: GovResult[]; over: boolean; end: MonthEnd | null; done: boolean }
   | { k: 'event'; ek: string; mail: EventMail; h: string; b: string; opts: Opt[]; card: string }
   | { k: 'evResult'; out: string; sc: number | null };
 
@@ -216,6 +222,9 @@ function BidPrep({ v }: { v: Extract<ModalView, { k: 'bidPrep' }> }) {
     </>
   );
 }
+
+/** What a fixed-length game ends with (shown in the last month summary). */
+export interface MonthEnd { len: number; name: string; profit: number; refs: number; own: number; cards: number; allCards: number; tax: { closed: number; open: number; credit: number } }
 
 const WHT = {
   gov: 'หน่วยงานรัฐหักภาษี ณ ที่จ่าย 1%',
@@ -405,6 +414,31 @@ export function View({ v }: { v: ModalView }) {
       );
     case 'proposal':
       return <Proposal key={v.id} v={v} />;
+    case 'month': {
+      const pl = v.rev - v.cost, t = v.end?.tax;
+      return (
+        <>
+          <h2><span className="ptitle">ปิดเดือน {v.m}</span></h2>
+          <table><tbody>
+            {v.lines.map(([l, a], i) => <tr key={i}><td>{l}</td><td className={a < 0 ? 'bad' : a > 0 ? 'ok' : ''}>{a ? baht(a) : ''}</td></tr>)}
+            <tr><td><b>เงินสดเปลี่ยนแปลง</b></td><td><b className={v.net < 0 ? 'bad' : 'ok'}>{baht(v.net)}</b></td></tr>
+            <tr><td><b>เงินสดคงเหลือ</b></td><td><b>{baht(v.cash)}</b></td></tr>
+          </tbody></table>
+          <p className="note">งบกำไรขาดทุนเดือนนี้: รายได้ตามงานที่ทำเสร็จ {baht(v.rev)} − ค่าใช้จ่าย {baht(v.cost)} = <b className={pl < 0 ? 'bad' : 'ok'}>{baht(pl)}</b> (ต่างจากเงินสดที่เปลี่ยนแปลง {baht(v.net)})</p>
+          <p className={v.util < 50 ? 'warn' : ''}>Utilization เดือนนี้ {v.util}% ({v.busy} จาก {v.team} คนทำงานที่เก็บเงินลูกค้าได้)</p>
+          {v.gov.length ? <p><GovResults rs={v.gov} /></p> : null}
+          {v.over ? <><p className="bad big">เกมจบ: จ่ายเงินเดือนไม่ได้</p><p>ลองใหม่โดยดู Runway ก่อนรับงานที่เงินเข้าช้า ขอมัดจำ และเปิดวงเงิน OD ไว้ล่วงหน้า</p></> : null}
+          {v.end && t ? (
+            <>
+              <p className="ok big">ครบ {v.end.len} เดือน {v.end.name} อยู่รอด</p>
+              <p>เงินสด {baht(v.cash)} · กำไรสะสม {baht(v.end.profit)} · หนังสือรับรองผลงาน {v.end.refs} ฉบับ · คุณถือหุ้น {v.end.own}% · การ์ดความรู้ {v.end.cards}/{v.end.allCards}</p>
+              <p className="note">ภาษีเงินได้นิติบุคคล (คิดทีละปีตามขั้นบันได): ปีที่ปิดบัญชีแล้วรวม {baht(t.closed)}{t.open ? ` + ปีล่าสุดที่ยังไม่ปิด ประมาณ ${baht(t.open)}` : ''} · เครดิตภาษีหัก ณ ที่จ่ายที่ยังไม่ได้ใช้ {baht(t.credit)}</p>
+            </>
+          ) : null}
+          <button className="pri" data-act="afterMonth">{v.over || v.done ? 'ดูผล' : 'เริ่มเดือน ' + v.next}</button>
+        </>
+      );
+    }
     case 'tor':
       return (
         <>
