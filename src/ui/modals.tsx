@@ -10,6 +10,8 @@ import { CARDS } from '../content/cards';
 import { legacyHelpers, useLegacy } from '../store/bridge';
 import { baht } from './format';
 import { CFG } from '../engine/config';
+import { netPrice, vatIncluded } from '../engine/projects';
+import { useRef, useState } from 'react';
 import TAGS from '../content/tags.json';
 
 /** A learning card from the codex: theory, a real-life example with its source, and a takeaway. */
@@ -98,6 +100,11 @@ const REFLECT = ['ทางนี้เสี่ยงหรือแก้ป�
  * - fire: confirm a dismissal; legacy fire() sets #fGo's onclick right after.
  * - annual / annualDone: the year-end review (results vs last year, Balanced Scorecard, raise and
  *   bonus as uncontrolled radios that legacy annualDo reads) and the new year's budget.
+ * - proposal: the proposal form (scope, price, payment terms, contract type, IP, rationale) with
+ *   live margin hint and WBS; inputs stay uncontrolled (legacy sendProp reads them by id).
+ * - propLost: the client said no to the proposal, with what the winning rival bid.
+ * - neg / negWalk / negLost / signed: the client's conditions (BATNA and ZOPA unless a startup) and
+ *   the outcomes of the answer.
  * - event / evResult: a monthly event (arrives as a mail) and the result of the answer;
  *   `sc` = process score 0-2 shown as a reflection, null when hidden (blind mode).
  */
@@ -118,8 +125,69 @@ export type ModalView =
   | { k: 'fire'; name: string; ten: number; sev: number; tot: number }
   | { k: 'annual'; y: number; pf: number; rows: [l: string, v: string, pv?: string | number | false | null][]; bsc: [string, string][]; planRev: number; avgRev: number; pay: number; raise: [number, string, string][]; bonus: [number, string, string][]; bonusDefault: number }
   | { k: 'annualDone'; y: number; r: number; b: number; bonusAmt: number; newPay: number; lossBonus: boolean }
+  | { k: 'proposal'; id: string; name: string; type: string; budget: number; cp: number; oh: number; tv: number; gm: number; opts: { id: string; name: string; effort: number }[] }
+  | { k: 'propLost'; who: string; known: number; total: number; rival: string; compWin: number; price: number }
+  | { k: 'neg'; who: string; disc: string; price: number; term: string; batna: Batna | null; opts: Opt[] }
+  | { k: 'negWalk'; lv: string; others: number; rw: number }
+  | { k: 'negLost' }
+  | { k: 'signed'; msg: string; price: number; term: string; wht: 'gov' | 'ewht' | 'priv' }
   | { k: 'event'; ek: string; mail: EventMail; h: string; b: string; opts: Opt[]; card: string }
   | { k: 'evResult'; out: string; sc: number | null };
+
+/** Bargaining power on a deal (legacy batnaData): level, fallback work, runway and the ZOPA floor. */
+export interface Batna { lv: string; others: number; rw: number; cost: number; res: number; g15: number; gm: string; gm15: string }
+
+const WBS: [string, number][] = [['วิเคราะห์ Requirement (BA/SA)', .15], ['ออกแบบ UX/UI', .1], ['พัฒนาระบบ (Developer)', .5], ['ทดสอบและ UAT (QA)', .15], ['บริหารโครงการ (PM)', .1]];
+
+/** The proposal form: margin hint and man-day WBS follow the chosen scope and price (legacy propose). */
+function Proposal({ v }: { v: Extract<ModalView, { k: 'proposal' }> }) {
+  const [oid, setOid] = useState(v.opts[0]?.id ?? '');
+  const [price, setPrice] = useState(String(v.budget));
+  const priceEl = useRef<HTMLInputElement>(null);
+  const c = { type: v.type }, gov = v.type === 'govs', o = v.opts.find((x) => x.id === oid);
+  let hint = '', wbs = null;
+  if (o) {
+    const cost = o.effort * v.cp, p = netPrice(+price || 0, c), tv = Math.max(1, v.tv);
+    hint = `ต้นทุนตรง ${baht(cost)} · กำไรขั้นต้น ${baht(p - cost)} (${p ? Math.round((p - cost) / p * 100) : 0}%) · หลังหักค่าใช้จ่ายส่วนกลาง ${p ? Math.round((p - cost - o.effort * v.oh) / p * 100) : 0}% · ระยะเวลา ≈ ${(o.effort / tv).toFixed(1)} เดือนถ้าลงทั้งทีม · ${(o.effort / Math.max(1, v.tv / 2)).toFixed(1)} เดือนถ้าลงครึ่งทีม`;
+    const md = o.effort * 5, cpd = v.cp / 5, gm = v.gm / 100;
+    const rec = Math.ceil(cost / (1 - gm) * (vatIncluded(c) ? 1 + CFG.VAT : 1) / 10000) * 10000;
+    const useRec = () => { if (priceEl.current) priceEl.current.value = String(rec); setPrice(String(rec)); };
+    wbs = (
+      <>
+        <table><tbody>
+          <tr><td>งาน (WBS)</td><td>Man-day</td><td>ต้นทุน</td></tr>
+          {WBS.map(([n, f]) => <tr key={n}><td>{n}</td><td>{Math.round(md * f)}</td><td>{baht(md * f * cpd)}</td></tr>)}
+          <tr><td><b>รวม</b></td><td><b>{md}</b></td><td><b>{baht(cost)}</b></td></tr>
+        </tbody></table>
+        <p className="note">ต้นทุนตรงต่อ Man-day ≈ {baht(cpd)} (เงินเดือนและประกันสังคมของทีม ÷ กำลังทีม × Utilization เป้า {Math.round(CFG.UTIL_T * 100)}% เพราะไม่มีใครทำงานเก็บเงินได้ 100%) · ค่าใช้จ่ายส่วนกลาง (ออฟฟิศ เครื่องมือ) อีก ≈ {baht(v.oh / 5)}/Man-day · ราคา = ต้นทุนตรง ÷ (1 − GM เป้า {v.gm}%) = <b>{baht(rec)}</b> · หักส่วนกลางแล้วเหลือกำไร ≈ {rec ? Math.round((rec - cost - o.effort * v.oh) / rec * 100) : 0}% <button className="sm" type="button" id="pRec" onClick={useRec}>ใช้ราคานี้</button></p>
+      </>
+    );
+  }
+  return (
+    <>
+      <h2><span className="ptitle">ทำ Proposal: {v.name}</span></h2>
+      <label htmlFor="pOpt">ขอบเขตงาน</label>
+      <select id="pOpt" onChange={(e) => setOid(e.target.value)}>{v.opts.map((x) => <option key={x.id} value={x.id}>{x.name} · {x.effort} แต้มงาน · ต้นทุนตรง ≈ {baht(x.effort * v.cp)}</option>)}</select>
+      <div className="grid2" style={{ marginTop: 10 }}>
+        <div><label htmlFor="pPrice">ราคา (บาท {vatIncluded(c) ? 'รวม VAT ตามระเบียบรัฐ' : 'ไม่รวม VAT'})</label><input id="pPrice" ref={priceEl} type="number" inputMode="numeric" step={10000} defaultValue={v.budget} onChange={(e) => setPrice(e.target.value)} /></div>
+        <div><label htmlFor="pTerm">งวดเงิน</label><select id="pTerm">{gov
+          ? <option value="0/50/50">ไม่มีมัดจำ: จ่ายหลังตรวจรับ 2 งวด (ตามระเบียบรัฐ)</option>
+          : <><option value="30/40/30">มัดจำ 30 / ครึ่งทาง 40 / ส่งมอบ 30</option><option value="50/50">มัดจำ 50 / ส่งมอบ 50</option><option value="0/50/50">ไม่มีมัดจำ / ครึ่งทาง 50 / ส่งมอบ 50</option></>}</select></div>
+      </div>
+      <div style={{ marginTop: 10 }}><label htmlFor="pType">รูปแบบสัญญา</label><select id="pType"><option value="fixed">Fixed Price</option><option value="tm">Time &amp; Material (มีเพดานงบ)</option></select></div>
+      <div style={{ marginTop: 10 }}><label htmlFor="pIP">ลิขสิทธิ์ซอร์สโค้ด</label><select id="pIP"><option value="client">ยกลิขสิทธิ์ให้ลูกค้า (ปกติในงานจ้างทำ)</option>{gov ? null : <option value="keep">บริษัทเก็บลิขสิทธิ์ ลูกค้าได้สิทธิใช้งาน (นำโค้ดไปใช้ซ้ำได้ แต่ลูกค้าบางรายไม่ชอบ)</option>}</select></div>
+      <p className="note" id="pHint">{hint}</p><div id="pWbs">{wbs}</div>
+      <label htmlFor="pWhy">เหตุผลในการเลือกขอบเขตและราคานี้ (จะถูกใช้ประเมินการตัดสินใจ)</label><textarea id="pWhy" rows={2} placeholder="เช่น ลูกค้า no-show 25% แก้ได้เพิ่มรายได้เดือนละ 150,000 ราคานี้คืนทุนใน 5 เดือน และได้ GM ตามเป้า" />
+      <div className="acts"><button className="pri" data-act="sendprop" data-id={v.id}>ส่ง Proposal (2)</button><button data-act="close">ยกเลิก</button></div>
+    </>
+  );
+}
+
+const WHT = {
+  gov: 'หน่วยงานรัฐหักภาษี ณ ที่จ่าย 1%',
+  ewht: 'ลูกค้าจ่ายผ่านระบบ e-Withholding Tax หักภาษี ณ ที่จ่ายเพียง 1% (มาตรการถึงสิ้นปี 2570)',
+  priv: 'ลูกค้าเอกชนหักภาษี ณ ที่จ่าย 3%',
+};
 
 export function View({ v }: { v: ModalView }) {
   switch (v.k) {
@@ -299,6 +367,66 @@ export function View({ v }: { v: ModalView }) {
           {v.r === 0 ? <p className="warn">ไม่ขึ้นเงินเดือนเลย ขวัญกำลังใจลดลง และคนเก่งมีโอกาสถูกดึงตัวเร็วขึ้น</p> : null}
           <p className="note">ไปที่หน้ากลยุทธ์เพื่อทบทวนแผนปีหน้าได้เลย เดือนนี้ปรับแผนฟรี</p>
           <button className="pri" data-act="afterMonth">ต่อ</button>
+        </>
+      );
+    case 'proposal':
+      return <Proposal key={v.id} v={v} />;
+    case 'propLost':
+      return (
+        <>
+          <h2><span className="ptitle">ดีลหลุด</span></h2>
+          <p>{v.who} ตัดสินใจไม่จ้าง</p>
+          <p className="note">สาเหตุที่เป็นไปได้: ขอบเขตไม่ตรง Pain จริง ราคาเกินงบโดยลูกค้ายังไม่เห็นมูลค่า หรือรู้ข้อมูลลูกค้าน้อยเกินไป (รู้ {v.known}/{v.total} เรื่อง)</p>
+          <p>ข้อมูลภายหลัง: คู่แข่งที่ได้งาน ({v.rival}) เสนอราว {baht(v.compWin)}{v.price > v.compWin * 1.2 ? ' ต่ำกว่าคุณมาก ลูกค้ายังไม่เห็นว่าทำไมของคุณคุ้มกว่า' : v.price < v.compWin ? ' แพงกว่าคุณ แสดงว่าลูกค้าเลือกจากความมั่นใจหรือความเข้าใจปัญหา ไม่ใช่ราคา' : ''}</p>
+          <button className="pri" data-act="close">รับทราบ</button>
+        </>
+      );
+    case 'neg': {
+      const g = legacyHelpers().mode() === 'guided', b = v.batna;
+      return (
+        <>
+          <h2><span className="ptitle">{v.who} สนใจ แต่มีเงื่อนไข</span></h2>
+          <div className="msg them">"{v.disc}"</div>
+          <p className="note">ราคาที่เสนอ {baht(v.price)} · งวดเงิน {v.term}</p>
+          {b ? (
+            <div className="advice">
+              <b>อำนาจต่อรองของคุณ (BATNA): <span className={b.lv === 'แข็ง' ? 'ok' : b.lv === 'อ่อน' ? 'bad' : 'warn'}>{b.lv}</span></b><br />
+              ทางเลือกสำรองถ้าดีลนี้ไม่เกิด: งานอื่นในมือ (ถ่วงน้ำหนัก) {baht(b.others)} · Runway {b.rw.toFixed(1)} เดือน
+              {b.cost ? <><br />ZOPA: ราคาต่ำสุดที่ไม่ขาดทุน (ต้นทุนตรง + ค่าใช้จ่ายส่วนกลาง) ≈ <b>{baht(b.res)}</b> · ราคาเสนอ {baht(v.price)} (GM {b.gm}) · ถ้าลด 15% เหลือ {baht(b.g15)} (GM {b.gm15}){b.g15 < b.res ? <> <b className="bad">ต่ำกว่าราคาต่ำสุด</b></> : null}</> : null}
+            </div>
+          ) : null}
+          {v.opts.map(([o, l, r, h]) => (
+            <button key={o} className="opt" data-act="neg" data-v={o}><b>{l}</b>{g ? <><span className={`risk ${RISK[r]}`}>ความเสี่ยง{r}</span><span className="hint">{h}</span></> : null}</button>
+          ))}
+          <Advisor card="batna" />
+        </>
+      );
+    }
+    case 'negWalk':
+      return (
+        <>
+          <h2><span className="ptitle">ไม่รับงานที่ราคานี้</span></h2>
+          <p>{v.lv === 'อ่อน' ? 'คุณถอยออกมาทั้งที่งานในมือน้อยและเงินสดบาง ต้องรีบหางานใหม่' : 'คุณรักษาราคาและเวลาของทีมไว้ให้งานที่คุ้มกว่า'}</p>
+          <p className="note">BATNA {v.lv}: งานอื่นในมือ {baht(v.others)} · Runway {v.rw.toFixed(1)} เดือน</p>
+          <button className="pri" data-act="close">รับทราบ</button>
+        </>
+      );
+    case 'negLost':
+      return (
+        <>
+          <h2><span className="ptitle">ดีลหลุด</span></h2>
+          <p>ลูกค้ายังไม่เห็นว่าทำไมต้องจ่ายเท่านี้ เพราะคุณยังไม่ได้ทำให้เขาพูดถึงมูลค่าที่จะได้ (คำถามแบบ N)</p>
+          <button className="pri" data-act="close">รับทราบ</button>
+        </>
+      );
+    case 'signed':
+      return (
+        <>
+          <h2><span className="ptitle">เซ็นสัญญาแล้ว</span></h2>
+          <p>{v.msg}</p>
+          <p>มูลค่าสัญญา {baht(v.price)} · งวดเงิน {v.term}</p>
+          <p className="note">{WHT[v.wht]} ทุกครั้งที่จ่าย</p>
+          <button className="pri" data-act="close">เริ่มงาน</button>
         </>
       );
     case 'event':

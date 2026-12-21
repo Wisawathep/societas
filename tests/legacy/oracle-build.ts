@@ -104,7 +104,7 @@ export async function reactInRealm(L: BuildOracle) {
     /**
      * #mbox markup with React's #mboxR wrapper unwrapped. Legacy templates had line breaks next
      * to block parts (option buttons are display:block, advice/messages are divs), where
-     * whitespace renders as nothing: whitespace-only text next to a block element is dropped.
+     * whitespace renders as nothing: whitespace-only text next to a block element is dropped (at any depth).
      */
     mbox: () => {
       const d = W.document.createElement('div');
@@ -117,9 +117,13 @@ export async function reactInRealm(L: BuildOracle) {
         for (const [n, v] of at) e.setAttribute(n, v);
       }
       const block = (n: any) => n?.nodeType === 1 && n.matches('.opt,div,p,h2,h3,table');
-      for (const t of [...d.childNodes] as any[]) {
-        if (t.nodeType === 3 && !t.textContent.trim() && (block(t.nextSibling) || block(t.previousSibling))) t.remove();
-      }
+      const walk = (e: any) => {
+        for (const t of [...e.childNodes] as any[]) {
+          if (t.nodeType === 3 && !t.textContent.trim() && (block(t.nextSibling) || block(t.previousSibling))) t.remove();
+          else if (t.nodeType === 1) walk(t);
+        }
+      };
+      walk(d);
       return d.innerHTML as string;
     },
   };
