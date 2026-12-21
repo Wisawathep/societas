@@ -14,6 +14,7 @@ import { netPrice, vatIncluded } from '../engine/projects';
 import { useRef, useState } from 'react';
 import TAGS from '../content/tags.json';
 import { GovResults, type GovResult } from './GovResult';
+import { PlanForm, SetupPlan, SetupProfile, SetupTeam, type Plan, type Setup1, type Setup3 } from './Setup';
 
 export { govText } from './GovResult';
 
@@ -120,6 +121,8 @@ const REFLECT = ['ทางนี้เสี่ยงหรือแก้ป�
  *   (legacy readPlan / replanDo read them by name and id).
  * - okr: set this quarter's OKR (objective, 2-3 key results with own targets) next to the health
  *   KPIs; inputs stay uncontrolled (legacy okrDo reads them).
+ * - setup1 / setup2 / setup3: founding a company (src/ui/Setup.tsx); setupNameMissing() shows
+ *   the missing-name error on step 1.
  * - event / evResult: a monthly event (arrives as a mail) and the result of the answer;
  *   `sc` = process score 0-2 shown as a reflection, null when hidden (blind mode).
  */
@@ -153,6 +156,9 @@ export type ModalView =
   | { k: 'five'; seg: string; sc: number; attr: number; rows: [l: string, note: string, mine: string, expert: string, hit: boolean][] }
   | { k: 'replan'; v: number; plan: Plan; strats: [k: string, t: string, d: string][] }
   | { k: 'okr'; q: string; objs: string[]; kpi: [l: string, v: number, c: string][]; krs: { k: string; l: string; now: string; rec: string; val: number; step: number }[] }
+  | ({ k: 'setup1' } & Setup1)
+  | { k: 'setup2'; plan: Plan; strats: [k: string, t: string, d: string][] }
+  | ({ k: 'setup3' } & Setup3)
   | { k: 'event'; ek: string; mail: EventMail; h: string; b: string; opts: Opt[]; card: string }
   | { k: 'evResult'; out: string; sc: number | null };
 
@@ -236,27 +242,6 @@ function BidPrep({ v }: { v: Extract<ModalView, { k: 'bidPrep' }> }) {
 
 /** What a fixed-length game ends with (shown in the last month summary). */
 export interface MonthEnd { len: number; name: string; profit: number; refs: number; own: number; cards: number; allCards: number; tax: { closed: number; open: number; credit: number } }
-
-/** A strategy plan as legacy stores it in S.plans. */
-export interface Plan { strat: string; gm: number; rev: number; swot?: Record<string, string> }
-
-const SWOT: [k: string, n: string, ph: string][] = [['s', 'จุดแข็ง (Strengths)', 'เช่น ทีมเขียนระบบเร็ว'], ['w', 'จุดอ่อน (Weaknesses)', 'เช่น ยังไม่มีผลงานรัฐ'], ['o', 'โอกาส (Opportunities)', 'เช่น SME ย้ายจาก Excel'], ['t', 'อุปสรรค (Threats)', 'เช่น คู่แข่งตัดราคา']];
-
-/** Strategy, GM and revenue targets and SWOT, prefilled from `x` (legacy planForm). */
-export function PlanForm({ x, strats }: { x: Plan; strats: [string, string, string][] }) {
-  return (
-    <>
-      <h3>กลยุทธ์การแข่งขัน</h3>
-      <div className="choices">{strats.map(([k, t, d]) => <label key={k}><input type="radio" name="pStrat" value={k} defaultChecked={k === x.strat} /><b>{t}</b><span>{d}</span></label>)}</div>
-      <div className="grid2">
-        <div><label htmlFor="pGm">เป้ากำไรขั้นต้น (%) <span className="note">คิดจากต้นทุนตรงของโครงการ ต้องพอจ่ายค่าออฟฟิศ คนว่าง และเหลือกำไร บริษัทบริการไอทีส่วนใหญ่อยู่ราว 30-50%</span></label><input id="pGm" type="number" min={0} max={80} defaultValue={x.gm} /></div>
-        <div><label htmlFor="pRev">เป้ารายได้ต่อเดือน (บาท)</label><input id="pRev" type="number" step={50000} defaultValue={x.rev} /></div>
-      </div>
-      <h3>SWOT</h3>
-      <div className="grid2">{SWOT.map(([k, n, ph]) => <div key={k}><label htmlFor={'sw' + k}>{n}</label><textarea id={'sw' + k} rows={2} placeholder={ph} defaultValue={x.swot?.[k] || ''} /></div>)}</div>
-    </>
-  );
-}
 
 const WHT = {
   gov: 'หน่วยงานรัฐหักภาษี ณ ที่จ่าย 1%',
@@ -525,6 +510,12 @@ export function View({ v }: { v: ModalView }) {
           <div className="acts"><button className="pri" data-act="okrdo">ตั้ง OKR</button><button data-act="close">ไว้ก่อน</button></div>
         </>
       );
+    case 'setup1':
+      return <SetupProfile v={v} nameMissing={nameMissing} />;
+    case 'setup2':
+      return <SetupPlan plan={v.plan} strats={v.strats} />;
+    case 'setup3':
+      return <SetupTeam v={v} />;
     case 'tor':
       return (
         <>
@@ -630,11 +621,13 @@ export function View({ v }: { v: ModalView }) {
 let root: Root | null = null, cur: ModalView | null = null;
 /** Result of the Cynefin probe on the open pop-up: shown in place of the probe button. */
 let probeNote: { k: string; label: string } | null = null;
+/** Setup step 1 was sent on without a company name. */
+let nameMissing = false;
 
 /** Called by legacy modal() on every pop-up: drops the previous React view, then draws `v` in `el`. */
 export function modal(el: HTMLElement | null, v?: ModalView) {
   root?.unmount();
-  root = null; cur = null; probeNote = null;
+  root = null; cur = null; probeNote = null; nameMissing = false;
   if (!el || !v) return;
   root = createRoot(el); cur = v;
   const r = root;
@@ -647,4 +640,14 @@ export function probeResult(k: string, label: string) {
   probeNote = { k, label };
   const r = root, v = cur;
   flushSync(() => r.render(<View v={v} />));
+}
+
+/** Legacy setup step 1 without a name: show the error, then focus the name field. */
+export function setupNameMissing() {
+  if (!root || !cur) return;
+  nameMissing = true;
+  const r = root, v = cur;
+  flushSync(() => r.render(<View v={v} />));
+  const el = document.getElementById('sName');
+  el?.focus(); el?.scrollIntoView?.({ block: 'center' });
 }
