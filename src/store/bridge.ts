@@ -35,8 +35,7 @@ export interface LegacyHelpers {
   /** Profile option labels and company colours (legacy `FOCUS`, `COLORS`). */
   focus(id: string): { t: string };
   color(id: string): string;
-  /** Reputation panel, CEO competency bars, achievement card, achievement list and points. */
-  repHTML(): string;
+  /** Achievement rules (legacy ACH) and points. */
   achs(): AchDef[];
   achPts(): number;
   /** CEO competencies [key, label, score or null] (legacy COMP + compV). */
@@ -66,8 +65,6 @@ export interface LegacyHelpers {
   bsData(): { m: string; A: [string, number][]; L: [string, number][]; cap: number; tA: number; tL: number; eq: number; ccc: { dso: number; duo: number; ccc: number; need: number } | null };
   /** Weighted pipeline value (legacy `wPipe`, ENGINE.weightedPipeline). */
   wPipe(): number;
-  /** Sum of a reputation signal over the last n months (legacy `sigSum`). */
-  sigSum(k: string, n: number): number;
   /** Project velocity with its current staff (legacy `projV`). */
   projV(d: object): number;
   /** True numbers known this month: a PM on the project or a deep audit (legacy `knownP`). */

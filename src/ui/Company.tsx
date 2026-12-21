@@ -6,7 +6,7 @@ import { CFG } from '../engine/config';
 import { gameLength } from '../engine/calendar';
 import { portfolioCount, repOverall } from '../engine/reputation';
 import { CARDS } from '../content/cards';
-import { Html } from './Html';
+import { Reputation } from './Reputation';
 import { ClientAvatar } from './Portraits';
 import { AchCard } from './Achievements';
 import { baht } from './format';
@@ -25,9 +25,8 @@ export function Company() {
   const s = useGame();
   const H = legacyHelpers();
   const P = s?.profile as any;
-  // repHTML() initialises reputation state, so draw only while the screen is shown, as legacy did
+  // reading reputation initialises its state (repInit), so draw only while the screen is shown, as legacy did
   if (!s || !P || H.view() !== 'company') return null;
-  const rep = H.repHTML(); // first: legacy called repInit() before reading reputation
   const rank = RANKS.filter((r) => repOverall(s) >= r[0]).pop()![1];
   const deals = s.deals as any[];
   const won = deals.filter((d) => d.stage === 'won').length, lost = deals.filter((d) => d.stage === 'lost').length;
@@ -62,7 +61,7 @@ export function Company() {
           </div>
         </section>
       </div>
-      <Html html={rep} />
+      <Reputation s={s} blind={H.mode() === 'blind'} />
       <main className="cmain" style={{ padding: 0 }}>
         <div>
           <section className="pan">
