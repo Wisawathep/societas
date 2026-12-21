@@ -16,6 +16,7 @@ import TAGS from '../content/tags.json';
 import { GovResults, type GovResult } from './GovResult';
 import { Html } from './Html';
 import { DocPaper, type DocBlock } from './DocPaper';
+import { onModal } from './audio/scene';
 import { PlanForm, SetupPlan, SetupProfile, SetupTeam, type Plan, type Setup1, type Setup3 } from './Setup';
 
 import { MeetScene, type MeetSceneData } from './Portraits';
@@ -762,6 +763,7 @@ let nameMissing = false;
 export function modal(el: HTMLElement | null, v?: ModalView) {
   root?.unmount();
   root = null; cur = null; probeNote = null; nameMissing = false;
+  onModal(el && v ? v.k : null, v?.k === 'quizAns' ? v.ok : undefined);
   if (!el || !v) return;
   root = createRoot(el); cur = v;
   const r = root;

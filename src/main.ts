@@ -3,8 +3,9 @@
 import './legacy/style.css';
 import './index.css';
 import body from './legacy/body.html?raw';
-import { mountScreens } from './ui/mount';
+import { mountScreens, mountSound } from './ui/mount';
 
 document.body.insertAdjacentHTML('afterbegin', body);
 mountScreens();
+mountSound();
 await import('virtual:legacy-game');

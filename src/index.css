@@ -15,3 +15,16 @@
   --font-sans: "Kanit", system-ui, sans-serif;
   --font-display: "Anton", "Kanit", sans-serif;
 }
+
+/* Sound button and its settings (src/ui/SoundControl.tsx), bottom-left on every screen and
+   above pop-ups (z 10), so the sound can be turned off at any moment. */
+.sndw{position:fixed;left:18px;bottom:18px;z-index:11;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+#game:not(.noco):not([hidden])~.sndw{bottom:calc(var(--cbh,65px) + 14px)}
+.sndw .sndfab{width:48px;height:48px;min-height:0;padding:0;display:grid;place-items:center;background:#000;border:2px solid #fff;border-radius:50%;box-shadow:3px 3px 0 var(--hot);clip-path:none;transform:none}
+.sndw .sndfab svg{width:24px;height:24px}
+.sndpop{background:var(--panel);border:2px solid #fff;box-shadow:4px 4px 0 var(--hot);padding:12px 14px;min-width:230px;display:grid;gap:10px}
+.sndrow{display:grid;grid-template-columns:72px 1fr;align-items:center;gap:10px;font-size:14px}
+.sndrow:first-child{grid-template-columns:auto 1fr}
+.sndrow input[type=range]{width:100%;accent-color:var(--hot)}
+.sndnow{margin:0;font-size:12px;color:var(--mute)}
+@media(max-width:560px){.sndw{left:12px;bottom:12px}.sndw .sndfab{width:42px;height:42px}}

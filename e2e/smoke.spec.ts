@@ -436,3 +436,32 @@ test('pop-ups: Esc works wherever focus is and the page behind is inert (flows #
   await expect(page.locator('#v-finance')).toHaveClass(/on/);
   expect(errors).toEqual([]);
 });
+
+test('music follows the scene, the sound button saves its settings, effects play without errors', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  const track = async () => {
+    await page.locator('#bSound').click();
+    const t = await page.locator('#sndPop .sndnow').textContent();
+    await page.locator('#bSound').click();
+    return t;
+  };
+  await expect.poll(track).toContain('Night City Plaza');
+  await page.getByRole('button', { name: /^เริ่มเกม/ }).click();
+  await page.locator('#sName').fill('SoundCo');
+  for (let i = 0; i < 3; i++) await page.locator('#mbox button.pri').last().click();
+  // the sound button sits above pop-ups, so the learning cards can stay open
+  await expect.poll(track).toContain('Open Office');
+  await page.evaluate(() => { location.hash = 'finance'; });
+  await expect.poll(track).toContain('Balance Sheet');
+  // turning the sound off is kept for the next visit
+  await page.locator('#bSound').click();
+  await page.locator('#sndPop input[type=checkbox]').uncheck();
+  await page.reload();
+  await expect(page.locator('#bSound')).toHaveAttribute('aria-label', /ปิดอยู่/);
+  await page.locator('#tmenu [data-ss="open"]').click();
+  await page.locator('#v-side [data-ss="role"][data-r="qa"]').first().click();
+  await expect.poll(track).toContain('Side Story');
+  expect(errors).toEqual([]);
+});

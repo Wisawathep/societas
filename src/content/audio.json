@@ -1,0 +1,355 @@
+{
+ "_doc": "Background music per scene and sound effects. A scene plays `file` (a CC0/licensed track shipped next to index.html, e.g. audio/office.mp3) when set and it loads; otherwise it plays its synth theme. Chords: [root semitone above key, quality]. Patterns are 16 steps per bar: x = hit, o = soft hit, . = rest. Arp steps are chord-tone indexes (0-3, + = octave up) or . for rest.",
+ "scenes": {
+  "title": {
+   "name": "Night City Plaza",
+   "file": "",
+   "bpm": 92,
+   "key": 57,
+   "swing": 0.12,
+   "chords": [
+    [
+     0,
+     "m9"
+    ],
+    [
+     8,
+     "maj7"
+    ],
+    [
+     10,
+     "6"
+    ],
+    [
+     7,
+     "m7"
+    ]
+   ],
+   "pad": 0.5,
+   "bass": "x.....x...x.....",
+   "keys": "x...x...x...x...",
+   "arp": "0.1.2.3+2.1.0...",
+   "lead": "saw",
+   "kick": "x.......x.x.....",
+   "snare": "....x.......x...",
+   "hat": "o.x.o.x.o.x.o.xo"
+  },
+  "office": {
+   "name": "Open Office",
+   "file": "",
+   "bpm": 78,
+   "key": 60,
+   "swing": 0.18,
+   "chords": [
+    [
+     0,
+     "maj7"
+    ],
+    [
+     9,
+     "m7"
+    ],
+    [
+     2,
+     "m7"
+    ],
+    [
+     7,
+     "7"
+    ]
+   ],
+   "pad": 0.25,
+   "bass": "x.......x..x....",
+   "keys": "x..x..x...x..x..",
+   "arp": "",
+   "lead": "",
+   "kick": "x.........x.....",
+   "snare": "....x.......x...",
+   "hat": "o.o.o.o.o.o.o.o."
+  },
+  "sales": {
+   "name": "Deal Flow",
+   "file": "",
+   "bpm": 104,
+   "key": 62,
+   "swing": 0.1,
+   "chords": [
+    [
+     0,
+     "maj7"
+    ],
+    [
+     9,
+     "m7"
+    ],
+    [
+     4,
+     "m7"
+    ],
+    [
+     7,
+     "7"
+    ]
+   ],
+   "pad": 0.2,
+   "bass": "x..x..x.x..x.x..",
+   "keys": "..x...x...x...x.",
+   "arp": "0.2.1.3.0.2.1.3+",
+   "lead": "square",
+   "kick": "x.....x...x.....",
+   "snare": "....x.......x..o",
+   "hat": "x.x.x.x.x.x.x.x."
+  },
+  "meeting": {
+   "name": "Across the Table",
+   "file": "",
+   "bpm": 88,
+   "key": 60,
+   "swing": 0,
+   "chords": [
+    [
+     0,
+     "m9"
+    ],
+    [
+     8,
+     "maj7"
+    ],
+    [
+     3,
+     "maj7"
+    ],
+    [
+     10,
+     "6"
+    ]
+   ],
+   "pad": 0.45,
+   "bass": "x.x.x.x.x.x.x.x.",
+   "keys": "",
+   "arp": "0...2...1...3...",
+   "lead": "triangle",
+   "kick": "x...............",
+   "snare": "",
+   "hat": "....x.......x..."
+  },
+  "bidding": {
+   "name": "e-Bidding Countdown",
+   "file": "",
+   "bpm": 118,
+   "key": 52,
+   "swing": 0,
+   "chords": [
+    [
+     0,
+     "m7"
+    ],
+    [
+     0,
+     "m7"
+    ],
+    [
+     8,
+     "maj7"
+    ],
+    [
+     10,
+     "6"
+    ]
+   ],
+   "pad": 0.3,
+   "bass": "x.xxx.xxx.xxx.xx",
+   "keys": "",
+   "arp": "0123+3210123+321",
+   "lead": "saw",
+   "kick": "x...x...x...x...",
+   "snare": "....x.......x...",
+   "hat": "..x...x...x...x."
+  },
+  "finance": {
+   "name": "Balance Sheet",
+   "file": "",
+   "bpm": 74,
+   "key": 63,
+   "swing": 0.15,
+   "chords": [
+    [
+     0,
+     "maj7"
+    ],
+    [
+     9,
+     "m7"
+    ],
+    [
+     2,
+     "m7"
+    ],
+    [
+     7,
+     "7"
+    ]
+   ],
+   "pad": 0.35,
+   "bass": "x.......x.......",
+   "keys": "x...x..x..x.x...",
+   "arp": "",
+   "lead": "",
+   "kick": "x.......x.......",
+   "snare": "....x.......x...",
+   "hat": "..o...o...o...o."
+  },
+  "learn": {
+   "name": "Library",
+   "file": "",
+   "bpm": 66,
+   "key": 65,
+   "swing": 0,
+   "chords": [
+    [
+     0,
+     "maj7"
+    ],
+    [
+     7,
+     "6"
+    ],
+    [
+     2,
+     "m7"
+    ],
+    [
+     10,
+     "maj7"
+    ]
+   ],
+   "pad": 0.55,
+   "bass": "x...............",
+   "keys": "",
+   "arp": "0...1...2...3...",
+   "lead": "bell",
+   "kick": "",
+   "snare": "",
+   "hat": ""
+  },
+  "side": {
+   "name": "Side Story",
+   "file": "",
+   "bpm": 96,
+   "key": 60,
+   "swing": 0.08,
+   "chords": [
+    [
+     0,
+     "maj7"
+    ],
+    [
+     5,
+     "maj7"
+    ],
+    [
+     9,
+     "m7"
+    ],
+    [
+     7,
+     "6"
+    ]
+   ],
+   "pad": 0.35,
+   "bass": "x...x.x.x...x.x.",
+   "keys": "",
+   "arp": "0.1.2.1.3.2.1.2.",
+   "lead": "triangle",
+   "kick": "x.......x.......",
+   "snare": "....x.......x...",
+   "hat": "x.o.x.o.x.o.x.o."
+  }
+ },
+ "_sideRoles": "Side Story keeps one theme; each role shifts its key and lead sound so the role's colour has its own sound.",
+ "sideRoles": {
+  "ba": {
+   "shift": 0,
+   "lead": "triangle"
+  },
+  "sa": {
+   "shift": 2,
+   "lead": "bell"
+  },
+  "dev": {
+   "shift": 4,
+   "lead": "square"
+  },
+  "ops": {
+   "shift": -3,
+   "lead": "saw"
+  },
+  "qa": {
+   "shift": 5,
+   "lead": "bell"
+  },
+  "ux": {
+   "shift": 7,
+   "lead": "triangle"
+  },
+  "am": {
+   "shift": -2,
+   "lead": "square"
+  },
+  "pm": {
+   "shift": -5,
+   "lead": "saw"
+  }
+ },
+ "views": {
+  "hq": "office",
+  "inbox": "office",
+  "docs": "office",
+  "team": "office",
+  "company": "office",
+  "log": "office",
+  "achieve": "office",
+  "sales": "sales",
+  "projects": "sales",
+  "meeting": "meeting",
+  "finance": "finance",
+  "strategy": "finance",
+  "learn": "learn",
+  "codex": "learn",
+  "howto": "learn"
+ },
+ "_modals": "Pop-ups that change the music while open (by React view key).",
+ "modalScenes": {
+  "meet": "meeting",
+  "meetEnd": "meeting",
+  "neg": "meeting",
+  "proposal": "meeting",
+  "tor": "bidding",
+  "bidPrep": "bidding"
+ },
+ "_modalSfx": "Sound when a pop-up opens (by React view key). Missing keys play `open`. The quiz answer plays correct or wrong (src/ui/audio/scene.ts).",
+ "modalSfx": {
+  "signed": "win",
+  "maWon": "win",
+  "odWon": "win",
+  "annualDone": "win",
+  "propLost": "reject",
+  "negLost": "reject",
+  "negWalk": "reject",
+  "maLost": "reject",
+  "odLost": "reject",
+  "card": "card",
+  "unlock": "unlock",
+  "month": "month",
+  "fire": "reject",
+  "evResult": "notify"
+ },
+ "cutinSfx": {
+  "win": "win",
+  "gov": "gov",
+  "lose": "lose",
+  "broke": "broke",
+  "deliver": "deliver",
+  "hire": "hire"
+ }
+}
