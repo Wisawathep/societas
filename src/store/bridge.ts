@@ -24,6 +24,9 @@ export function publish(s: GameState) {
 /** One risk register row: likelihood, impact, score, title, detail, mitigation, card id. */
 export interface Risk { l: number; i: number; s: number; t: string; d: string; m: string; c: string }
 
+/** An achievement rule (legacy ACH): progress f() returns [have, need]. */
+export interface AchDef { id: string; g: string; tr: string; t: string; d: string; c: string; sec?: string; f(): [number, number] }
+
 export interface LegacyHelpers {
   /** Short client name for a deal id (legacy `projName`). */
   projName(id: string): string;
@@ -34,8 +37,7 @@ export interface LegacyHelpers {
   color(id: string): string;
   /** Reputation panel, CEO competency bars, achievement card, achievement list and points. */
   repHTML(): string;
-  achCard(a: object): string;
-  achs(): { id: string }[];
+  achs(): AchDef[];
   achPts(): number;
   /** CEO competencies [key, label, score or null] (legacy COMP + compV). */
   competencies(): [string, string, number | null][];
@@ -50,7 +52,6 @@ export interface LegacyHelpers {
   learnScores(): { lg: (number | null)[]; acumen: number | null; finlit: number | null; blind: [string, string, string][]; quizAcc: number | null };
   /** Business-outcome score 0-100 or null (legacy `outcV`), and the learning-progress chart (legacy HTML). */
   outcV(k: string): number | null;
-  lgSVG(): string;
   /** Current strategic plan (legacy `plan()`), strategy names and the learning-mode label. */
   plan(): object;
   strat(id: string): string;

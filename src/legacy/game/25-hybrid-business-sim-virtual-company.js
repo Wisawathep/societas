@@ -184,8 +184,6 @@ function blindSpots(){const R=[],dl=S.dlog||[];
  [['fin','การเงิน','finlit'],['biz','ธุรกิจ','acumen'],['sys','ระบบ','systems']].forEach(([c,l,k])=>{const q=(S.quiz||[]).filter(x=>x.c===c);if(q.length>=3&&qAcc(c)<50)R.push([`ความเข้าใจด้าน${l}ยังไม่แน่น`,`ตอบถูก ${qAcc(c)}% จาก ${q.length} ข้อ`,k])});
  const rv=S.deals.filter(d=>d.proj&&d.proj.rec),tot=rv.reduce((a,d)=>a+d.proj.rec,0),mx=rv.slice().sort((a,b)=>b.proj.rec-a.proj.rec)[0];if(S.month>=9&&mx&&tot&&mx.proj.rec/tot>.6)R.push(['รายได้กระจุกที่ลูกค้ารายเดียว',`${projName(mx.id)} ${pct(mx.proj.rec,tot)}%`,'kam']);
  return R}
-function lgSVG(){const H=S.hist.filter(h=>h.lg);if(H.length<2)return '<p class="note">จะเห็นกราฟหลังจบเดือนอย่างน้อย 2 เดือน</p>';const W=560,Hh=170,x=i=>40+i*(W-60)/(H.length-1),y=v=>Hh-24-(v||0)/100*(Hh-40),col=['var(--hot)','var(--yel)','#3fe0d0'];
- return `<svg viewBox="0 0 ${W} ${Hh}" width="100%" role="img" aria-label="พัฒนาการคะแนน 3 เป้าหมายการเรียนรู้">${[0,50,100].map(v=>`<line x1="40" x2="${W-20}" y1="${y(v)}" y2="${y(v)}" stroke="#333"/><text x="34" y="${y(v)+4}" text-anchor="end">${v}</text>`).join('')}${LG.map((g,j)=>{const pts=H.map((h,i)=>h.lg[j]==null?'':x(i)+','+y(h.lg[j])).filter(Boolean);return pts.length?`<polyline fill="none" stroke="${col[j]}" stroke-width="3" points="${pts.join(' ')}"/>`:''}).join('')}<text x="40" y="${Hh-4}">เดือน ${H[0].m}</text><text x="${W-20}" y="${Hh-4}" text-anchor="end">เดือน ${lst(H).m}</text></svg><p class="note">${LG.map((g,j)=>`<span style="color:${col[j]}">■</span> ${g[0]}`).join(' · ')}</p>`}
 // renderLearn() is React now (src/ui/Learn.tsx)
 let QZ=null;
 function quizQ(){const o=outflow(),rw=o?S.cash/o:0,cp=Math.max(10000,Math.round(costPt()/1000)*1000),gm=plan().gm/100,r=n=>Math.round(n/1000)*1000,f=burn();
