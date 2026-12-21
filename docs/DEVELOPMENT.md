@@ -101,7 +101,8 @@ bundle, so eval sees the engine version; `clashPrelude()` puts today's legacy de
     helpers, `mbox()` to compare pop-ups, `errors` = React errors, expect none).
     Portraits: `src/ui/portrait.ts` (SVG string builders, exported through `UI`) with looks in
     `src/content/portraits.json`; legacy keeps thin `avatar`/`clientAv`/`cLook`/`ceoLook` wrappers
-    (`tests/legacy/portraits.parity.test.ts`). Next: React portrait components, cut-ins, city.
+    (`tests/legacy/portraits.parity.test.ts`). React components in `src/ui/Portraits.tsx`: `Portrait`, `Avatar`,
+    `ClientAvatar`, `ExecAvatar`, `PersonCard` (office), `MeetScene` (the meet pop-up gets scene data). Next: cut-ins, city.
 14. ○ Side Story BA project sim (after James plays the prototype)
 
 Each step is a PR. The live artifact can be republished from `dist/index.html` at any step,

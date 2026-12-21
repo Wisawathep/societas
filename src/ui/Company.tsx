@@ -7,6 +7,7 @@ import { gameLength } from '../engine/calendar';
 import { portfolioCount, repOverall } from '../engine/reputation';
 import { CARDS } from '../content/cards';
 import { Html } from './Html';
+import { ClientAvatar } from './Portraits';
 import { baht } from './format';
 import rolesJson from '../content/legacy/ROLES.json';
 import ceoJson from '../content/legacy/CEO_BG.json';
@@ -69,7 +70,7 @@ export function Company() {
               const c = H.client(d.id);
               return (
                 <div className="person hasav" key={d.id}>
-                  <Html html={H.clientAv(d.id, 60, 72)} />
+                  <ClientAvatar c={c} id={d.id} w={60} h={72} />
                   <div><b>{c.name}</b><br /><span className="note">{c.who}</span></div>
                   <div className="note">{STAGE[d.stage] || ''}{d.price && d.stage === 'won' ? <><br />{baht(d.price)}</> : null}</div>
                 </div>

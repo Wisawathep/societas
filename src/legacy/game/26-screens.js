@@ -11,28 +11,14 @@ function go(v){
  render();window.scrollTo(0,0);if(v==='finance')learn('pnl');if(v==='log')loadMeets();if(v!=='title')showQueue();
 }
 addEventListener('hashchange',()=>go(location.hash.slice(1)));
-function renderView(){if(VIEW==='meeting'&&$('execx')&&!$('execx').innerHTML)$('execx').innerHTML=execScene();if(VIEW==='achieve')checkAch();if(VIEW==='sales'&&S.profile)syncV6();if(VIEW==='docs'&&S.profile)syncV6();if(VIEW==='finance'&&S.profile)syncV6();if(VIEW==='strategy'&&S.profile)syncV6();if(VIEW==='finance'&&S.profile)learn('forecast');}
+function renderView(){if(VIEW==='achieve')checkAch();if(VIEW==='sales'&&S.profile)syncV6();if(VIEW==='docs'&&S.profile)syncV6();if(VIEW==='finance'&&S.profile)syncV6();if(VIEW==='strategy'&&S.profile)syncV6();if(VIEW==='finance'&&S.profile)learn('forecast');}
 // The title menu is React now (src/ui/TitleMenu.tsx). Callers outside render() (slot load/delete) publish so it redraws.
 function renderTitle(){BRIDGE.publish(S)}
 // Portraits (bust silhouettes, looks per role/client/executive) are src/ui/portrait.ts + src/content/portraits.json.
-const {hsh,portrait,PLOOK,CLOOK,EXL,pLook}=UI;
-function avatar(p,w,h){return UI.avatar(p,w,h)}
-function cLook(id){return UI.cLook(CLIENTS[id],id)}
+const {hsh,portrait,PLOOK,CLOOK,EXL}=UI;
 function clientAv(id,w,h){return UI.clientAv(CLIENTS[id],id,w,h)}
 const ceoLook=()=>UI.ceoLook(COLORS[S.profile&&S.profile.color]||'var(--hot)');
-// ---- team roster on the dashboard ----
-function pState(p){const d=p.as&&S.deals.find(x=>x.id===p.as);if(p.m<45||p.leaving)return'sad';if(p.as==='train')return'train';if(p.as==='sales')return'sales';if(d)return d.proj&&d.proj.ot?'ot':'work';return'idle'}
-const PST={work:['ทำโปรเจค','type'],ot:['ทำ OT','ot'],train:['ฝึกทักษะ','read'],sales:['ไปพบลูกค้า','talk'],idle:['ว่างงาน','phone'],sad:['ขวัญเสีย','sad']};
-function pcard(p,i){const st=pState(p),[lab,an]=PST[st],L=pLook(p);
- return `<figure class="pcard st-${st}" title="${esc(p.n)} · ${esc(p.r)}"><span class="pst">${lab}</span>${p.h===S.month?'<span class="pnew">ใหม่</span>':''}${portrait(Object.assign({anim:an,d:-((hsh(p.n)+i*7)%30)/10+'s',sweat:st==='ot'},L,st==='sad'?{tilt:14,arm:'',lean:-3}:{}))}<figcaption><b>${esc(String(p.n).split(' ')[0])}</b><span>${esc(p.r.replace(/ \(.+\)/,''))} · ทักษะ ${p.k}/5</span><i class="pm" style="--m:${p.m}%" role="meter" aria-valuenow="${p.m}" aria-valuemin="0" aria-valuemax="100" aria-label="ขวัญกำลังใจ"></i></figcaption></figure>`}
-// renderOffice() is React now (src/ui/Office.tsx); each card is still legacy pcard() HTML.
-function execAv(r){return `<span class="av xp">${portrait(Object.assign({w:96,h:115,anim:r==='CTO'?'talk':'idle',d:-(r.length*.4)+'s'},EXL[r]||{}))}</span>`}
-function execScene(){return ''}
-// ---- client meeting: visual-novel layout ----
-function meetScene(){const c=CLIENTS[M.id],L=cLook(M.id),mood=M.busy?'think':M.mood||'stand';
- const arm={think:'chin',cross:'cross'}[mood],anim={think:'idle',open:'nod',cross:'idle',stand:'idle'}[mood],tilt={open:-4,cross:-6,think:3}[mood]||0;
- const say={think:'กำลังคิด...',open:'ลูกค้าเปิดใจ เล่ามากขึ้น',cross:'ลูกค้ากอดอก ยังไม่เปิดใจ',stand:'ลูกค้ารอฟังคำถามของคุณ'}[mood];
- return `<div class="vn"><div class="vme">${portrait(Object.assign({anim:'talk'},ceoLook(),{g:'idea'}))}<b>คุณ (CEO)</b></div><div class="vcl">${portrait(Object.assign({anim,tie:'#fff'},L,{flip:L.flip?0:1},arm?{arm}:{},mood==='stand'?{}:{tilt}))}<b>${esc(String(c.who).slice(0,30))}</b><small>${esc(L.lab)}</small></div><span class="mmood ${mood}">${say}</span></div>`}
+// Office cards, executive avatars and the client-meeting scene are React (src/ui/Portraits.tsx).
 // ---- cut-in for big moments ----
 const CQ=[];let CT=null;
 function cutin(kind,title,sub){if(CQ.length>=3)return;CQ.push([kind,title,sub]);if(!CT)nextCut()}

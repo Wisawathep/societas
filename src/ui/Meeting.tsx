@@ -4,6 +4,7 @@ import { Directives, ForecastTable, CompetencyBars } from './Panels';
 import { useRef, type FormEvent } from 'react';
 import { legacyHelpers, useGame } from '../store/bridge';
 import { Html } from './Html';
+import { ExecAvatar } from './Portraits';
 
 interface Decision { m: number; title: string; score: number; why?: string; dims: [string, number, string][] }
 
@@ -37,7 +38,7 @@ export function Meeting() {
           <p className="note">แต่ละฝ่ายรายงานจากตัวเลขในระบบ แต่ทีมอาจรายงานโปรเจคดีกว่าความจริง ถ้าไม่มี PM หรือคุณยังไม่ได้ตรวจเชิงลึก</p>
           {R.map(([r, n, ls]) => (
             <div className="xrep" key={r}>
-              <Html html={H.execAv(r)} />
+              <ExecAvatar r={r} />
               <div className="tip l1"><b>{r} · {n}</b>{ls.map((l, i) => <span key={i}>{l}</span>)}</div>
             </div>
           ))}

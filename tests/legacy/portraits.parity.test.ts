@@ -4,6 +4,10 @@ import { describe, expect, it } from 'vitest';
 import { buildOracle } from './oracle-build';
 import * as P from '../../src/ui/portrait';
 import type { Look } from '../../src/ui/portrait';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { Avatar, ClientAvatar, ExecAvatar, PersonCard } from '../../src/ui/Portraits';
+import type { GameState } from '../../src/engine/state';
 
 describe('portraits match the v10 build', async () => {
   const L = await buildOracle('v10');
@@ -57,5 +61,32 @@ describe('portraits match the v10 build', async () => {
       const colors = L.ev<Record<string, string>>('COLORS');
       expect(P.ceoLook((color && colors[color]) || 'var(--hot)')).toEqual(L.ev<() => unknown>('ceoLook')());
     }
+  });
+
+  // markup parsed in the oracle realm with attributes sorted (React writes them in another order)
+  const norm = (h: string) => L.ev<(h: string) => string>(`(h)=>{const d=document.createElement('div');d.innerHTML=h;
+    for(const e of d.querySelectorAll('*')){const at=[...e.attributes].map(a=>[a.name,a.value]).sort();for(const [n] of at)e.removeAttribute(n);for(const [n,v] of at)e.setAttribute(n,v)}
+    return d.innerHTML}`)(h);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const html = (c: (p: any) => ReturnType<typeof Avatar>, p: object) => norm(renderToStaticMarkup(createElement(c, p)));
+
+  it('React portraits: office cards, avatars, executives', () => {
+    const s = L.getS() as unknown as GameState;
+    const deals = [{ id: 'clinic', stage: 'won', proj: { ot: 1 } }, { id: 'factory', stage: 'won', proj: {} }];
+    const team = ['', 'train', 'sales', 'clinic', 'factory', 'nope'].flatMap((as, j) => [
+      { id: 'a' + j, n: 'สมชาย ' + j, r: 'Senior Developer', k: 3, s: 1, m: 70, h: 3, as },
+      { id: 'b' + j, n: 'Mai<' + j, r: 'Project Manager (PM)', k: 2, s: 1, m: 40, h: 1, as },
+      { id: 'c' + j, n: 'K' + j, r: 'Intern', k: 5, s: 1, m: 80, h: 2, as, leaving: j % 2 },
+    ]);
+    L.setS({ ...(s as object), month: 3, deals, team } as never);
+    const g = L.getS() as unknown as GameState;
+    team.forEach((p, i) => {
+      expect(html(PersonCard, { s: g, p, i }), p.id).toBe(norm(L.ev<(p: unknown, i: number) => string>('pcard')(p, i)));
+      expect(html(Avatar, { p })).toBe(norm(L.ev<(p: unknown) => string>('avatar')(p)));
+    });
+    for (const r of [...Object.keys(P.EXL), 'Nobody']) expect(html(ExecAvatar, { r })).toBe(norm(L.ev<(r: string) => string>('execAv')(r)));
+    const CL = L.ev<Record<string, object>>('CLIENTS');
+    for (const id of Object.keys(CL)) for (const [w, h] of [[undefined, undefined], [60, 72]])
+      expect(html(ClientAvatar, { c: CL[id], id, w, h })).toBe(norm(L.ev<(...a: unknown[]) => string>('clientAv')(id, w, h)));
   });
 });

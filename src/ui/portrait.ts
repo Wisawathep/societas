@@ -93,14 +93,17 @@ export const P_GEST:Record<string,string>={
  steeple:cap(60,252,120,206,24)+cap(196,252,150,206,24)+`<path d="M120 206 L136 170 L150 206" fill="${PK}" stroke="${W2}" stroke-width="3" stroke-linejoin="round"/>`
 };
 const P_ARM=P_GEST;
-export function portrait(o:Look):string{const hair=P_HAIR[o.hair??'']||'',back=o.hair==='long'||o.hair==='pony';const tilt=o.tilt||0;
+/** The inside of a portrait's <svg> (React renders the svg element itself, see Portraits.tsx). */
+export function portraitInner(o:Look):string{const hair=P_HAIR[o.hair??'']||'',back=o.hair==='long'||o.hair==='pony';const tilt=o.tilt||0;
  const rimH=`<path d="${P_HEAD}"/>${hair?`<path d="${hair}"/>`:''}${o.beard?`<path d="${P_BEARD}"/>`:''}`;
  const head=`<g transform="rotate(${tilt} 104 160)"><g class="ph"><g class="rim" transform="translate(3 -2)" fill="${W2}">${rimH}</g><path d="${P_HEAD}" fill="${PK}"/>${hair?`<path d="${hair}" fill="${PK}"/>`:''}${o.beard?`<path d="${P_BEARD}" fill="${PK}"/>`:''}${(o.hacc||[]).map((a:string)=>P_HACC[a]||'').join('')}</g></g>`;
  const body=`<g class="pb"><g transform="translate(3 -2)" fill="${W2}"><path d="${P_BODY}"/></g><path d="${P_BODY}" fill="${PK}"/>${(o.bacc||[]).map((a:string)=>P_BACC[a]?P_BACC[a](o.tie):'').join('')}</g>`;
  const armK=o.arm!==undefined&&o.arm!==''?o.arm:(o.arm===''?'':o.g);
  const inner0=`${back?`<g transform="rotate(${tilt} 104 160)"><g class="ph"><path d="${hair}" fill="${W2}" transform="translate(3 -2)"/><path d="${hair}" fill="${PK}"/></g></g>`:''}${body}${head}${armK?`<g class="pa">${P_ARM[armK]||''}</g>`:''}${o.sweat?`<g class="sw"><path d="M60 60 q4 8 0 12 q-4 -4 0 -12Z M44 90 q4 8 0 12 q-4 -4 0 -12Z" fill="#9fe"/></g>`:''}`;
  const inner=`<g class="br"><g transform="rotate(${o.lean||0} 100 240)">${inner0}</g></g>`;
- return `<svg class="por p-${o.anim||'idle'}" viewBox="0 0 200 240" ${o.w?`width="${o.w}" height="${o.h}"`:''} aria-hidden="true" focusable="false" style="--d:${o.d||'0s'}">${o.flip?`<g transform="translate(200 0) scale(-1 1)">${inner}</g>`:inner}</svg>`}
+ return o.flip?`<g transform="translate(200 0) scale(-1 1)">${inner}</g>`:inner}
+export function portrait(o:Look):string{
+ return `<svg class="por p-${o.anim||'idle'}" viewBox="0 0 200 240" ${o.w?`width="${o.w}" height="${o.h}"`:''} aria-hidden="true" focusable="false" style="--d:${o.d||'0s'}">${portraitInner(o)}</svg>`}
 
 export const PLOOK: Record<string, Look[]> = LOOKS.role;
 export const CLOOK: Record<string, Look[]> = LOOKS.client;
@@ -110,8 +113,9 @@ const DEFAULT_LOOK: Look = { hair: 'short', bacc: ['collar'] };
 
 export interface Person { r?: string; n?: string; id?: string | number }
 export const pLook = (p: Person): Look => { const L = PLOOK[p.r ?? ''] || [DEFAULT_LOOK]; return L[hsh(p.n || p.id) % L.length]!; };
-export function avatar(p: Person, w = 84, h = 101): string {
-  return `<span class="av">${portrait(Object.assign({ w, h, anim: 'idle', d: -(hsh(p.n) % 30) / 10 + 's' }, pLook(p)))}</span>`;
+export const avatarLook = (p: Person, w = 84, h = 101): Look => Object.assign({ w, h, anim: 'idle', d: -(hsh(p.n) % 30) / 10 + 's' }, pLook(p));
+export function avatar(p: Person, w?: number, h?: number): string {
+  return `<span class="av">${portrait(avatarLook(p, w, h))}</span>`;
 }
 
 export interface ClientLike { name?: string; who?: string; type?: string }
@@ -129,9 +133,11 @@ export function cLook(c: ClientLike | undefined, id: string): Look & { k: string
   return Object.assign({ k, lab: CLAB[k]! }, L[hsh(c.who || id) % L.length]!);
 }
 const escAttr = (s: unknown) => String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]!);
-export function clientAv(c: ClientLike | undefined, id: string, w = 84, h = 101): string {
-  const L = cLook(c, id);
-  return `<span class="av cl" title="${escAttr(L.lab)}">${portrait(Object.assign({ w, h, anim: 'idle', tie: '#fff', d: -(hsh(id) % 30) / 10 + 's' }, L))}</span>`;
+export const clientAvLook = (c: ClientLike | undefined, id: string, w = 84, h = 101): Look & { lab: string } =>
+  Object.assign({ w, h, anim: 'idle', tie: '#fff', d: -(hsh(id) % 30) / 10 + 's' }, cLook(c, id));
+export function clientAv(c: ClientLike | undefined, id: string, w?: number, h?: number): string {
+  const L = clientAvLook(c, id, w, h);
+  return `<span class="av cl" title="${escAttr(L.lab)}">${portrait(L)}</span>`;
 }
 /** The CEO: tie in the company colour. */
 export const ceoLook = (tie: string): Look => ({ hair: 'slick', bacc: ['suit'], g: 'steeple', tie });
