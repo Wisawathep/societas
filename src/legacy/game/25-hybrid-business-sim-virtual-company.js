@@ -92,7 +92,7 @@ const perf=p=>ENGINE.performance(p);
 function oneone(id){const p=S.team.find(x=>x.id===id);if(!p)return;if(!(p.oo===S.month&&p.ooOpen===S.month)){if(p.oo===S.month||!spend(1))return;p.oo=S.month;p.ooOpen=S.month;p.m=clamp(p.m+3,0,100);learn('oneonone');learn1(['sbi','drive','psysafe']);comp('people',75)}
  const C=ENGINE.concerns(S,p,B);
  const f=flight(p);log(`คุย 1:1 กับ ${p.n}: ${C[0]}`);
- modal(`<p class="note">One-on-One · ${esc(mLab(S.month))}</p><h2><span class="ptitle">คุยกับ ${esc(p.n)}</span></h2>${C.map(c=>`<div class="msg them" style="max-width:100%">"${esc(c)}"</div>`).join('')}<p>ความเสี่ยงลาออก: <b class="${f>=3?'bad':f>=2?'warn':'ok'}">${LV[f>=3?3:f>=2?2:1]}</b> · ขวัญกำลังใจ +3 จากการได้คุย</p><p class="note">ผู้จัดการตัวจริงรู้เรื่องพวกนี้จากการถามและฟัง ไม่ใช่จากตัวเลขในระบบ</p>${adv('oneonone')}${ooOpts(p,C)}`)}
+ modal('',{k:'oneOnOne',id:p.id,name:p.n,month:mLab(S.month),concerns:C,flight:f>=3?3:f>=2?2:1,opts:ENGINE.oneOnOneOptions(S,p,B)})}
 
 // ----- Executive meeting: CTO + directives -----
 function ctoRep(){const act=actDeals(),noqa=act.filter(d=>!hasQA(d)),kd=act.filter(d=>hasQA(d)||d.audit===S.month),debt=kd.reduce((a,d)=>a+(d.proj.debt||0),0),single=['Senior Developer','System Analyst (SA)','DevOps Engineer'].filter(r=>S.team.filter(p=>p.r===r).length===1),ak=S.team.length?S.team.reduce((a,p)=>a+p.k,0)/S.team.length:0;
