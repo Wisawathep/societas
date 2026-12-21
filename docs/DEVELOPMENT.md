@@ -105,7 +105,8 @@ bundle, so eval sees the engine version; `clashPrelude()` puts today's legacy de
     `ClientAvatar`, `ExecAvatar`, `PersonCard` (office), `MeetScene` (the meet pop-up gets scene data). Cut-ins: `src/ui/CutIn.tsx` (`cutDiff` + queue, mounted on #cutinR;
     `tests/legacy/cutin.parity.test.ts`). City backgrounds: `src/ui/City.tsx` (seeded skyline layers + React HQ
     building, mounted on #city, #tcity, #hcity; `tests/legacy/city.parity.test.ts`). Achievement cards (`AchCard`) and the learning chart (`LearnChart`) are React
-    (`tests/legacy/ach-learn.parity.test.ts`). Next: reqHTML, repHTML.
+    (`tests/legacy/ach-learn.parity.test.ts`). The requirement card on the sales screen is React (`Requirement`) with MEDDPICC
+    rules in `ENGINE.meddpicc` (`tests/legacy/requirement.parity.test.ts`). Next: repHTML.
 14. ○ Side Story BA project sim (after James plays the prototype)
 
 Each step is a PR. The live artifact can be republished from `dist/index.html` at any step,

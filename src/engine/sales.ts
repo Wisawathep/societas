@@ -3,6 +3,7 @@
 // Ported from legacy resolveProp, negAsk and govResult with the same RNG draws.
 import { CFG } from './config';
 import { clamp, type Rng } from './rng';
+import { segment, type Client } from './projects';
 
 export interface ProposalInput {
   /** How well the chosen scope fits the client's real pain (0..1). */
@@ -82,3 +83,23 @@ interface PipeDeal { id: string; stage: string; price?: number }
 /** Weighted pipeline: each open deal's value (price, else the client's budget) × its stage's close chance. */
 export const weightedPipeline = (deals: readonly PipeDeal[], clients: Readonly<Record<string, { budget: number } | undefined>>): number =>
   deals.filter((d) => STAGE_PROB[d.stage] && clients[d.id]).reduce((a, d) => a + (d.price || clients[d.id]!.budget) * STAGE_PROB[d.stage]!, 0);
+
+/**
+ * MEDDPICC checklist of a deal (legacy `medd`): Metrics, Economic buyer, Decision criteria,
+ * Decision process, Paper process, Identify pain, Champion, Competition. Each item is known once
+ * Discovery found the matching client facts; Competition also counts after a Five Forces analysis
+ * of the client's market segment.
+ */
+export function meddpicc(d: { facts?: string[]; meet?: number }, c: Client, five: Readonly<Record<string, unknown>>): boolean[] {
+  const f = d.facts || [], h = (k: string) => f.includes(k);
+  return [
+    h('value') || h('impact'),
+    h('dm'),
+    h('quote') || h('accept') || h('method') || h('change') || (h('pain') && h('value')),
+    h('process') || h('deadline'),
+    h('credit') || h('money') || h('pdpa') || h('method'),
+    h('pain'),
+    (d.meet || 0) >= 2 || (h('pain') && h('impact')),
+    h('quote') || !!five[segment(c)],
+  ];
+}

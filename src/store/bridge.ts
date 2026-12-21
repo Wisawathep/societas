@@ -64,8 +64,6 @@ export interface LegacyHelpers {
   vrioRows(): [string, boolean, boolean, boolean, boolean][];
   /** Balance sheet + cash conversion cycle (legacy `bsData`; unlocks the balance/CCC cards). */
   bsData(): { m: string; A: [string, number][]; L: [string, number][]; cap: number; tA: number; tL: number; eq: number; ccc: { dso: number; duo: number; ccc: number; need: number } | null };
-  /** SPIN facts + MEDDPICC card for a deal in discovery (legacy `reqHTML`). */
-  reqHTML(d: object): string;
   /** Weighted pipeline value (legacy `wPipe`, ENGINE.weightedPipeline). */
   wPipe(): number;
   /** Sum of a reputation signal over the last n months (legacy `sigSum`). */
