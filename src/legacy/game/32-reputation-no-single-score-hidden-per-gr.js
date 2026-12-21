@@ -71,12 +71,6 @@ Object.assign(CARDS,{
 
 // renderCompany() and renderRoles() are React now (src/ui/Company.tsx)
 // renderCodex() is React now (src/ui/Codex.tsx)
-async function loadMeets(){
- const el=$('meets');if(!db){el.innerHTML='<p class="note">ต้องเปิดบน claude.ai จึงจะดูบันทึกการประชุมจากฐานข้อมูลได้</p>';return}
- el.innerHTML='<p class="note">กำลังโหลด...</p>';
- try{const snap=await db.collection('meetings').orderBy('at','desc').limit(40).get();
-  const rows=snap.docs.map(d=>d.data()).filter(m=>!S.run||m.run===S.run);
-  el.innerHTML=rows.length?rows.map(m=>{const c=CLIENTS[m.client]||{who:m.client},q=t=>(m.qtypes||[]).filter(x=>x===t).length;return `<details class="mt"><summary>เดือน ${esc(m.month)} · ${esc(c.who)} · SPIN ${q('S')}/${q('P')}/${q('I')}/${q('N')}</summary><div class="chat">${(m.turns||[]).map(t=>`<div class="msg ${t.r==='me'?'me':t.r==='sys'?'sys':'them'}">${esc(t.t)}</div>`).join('')}</div></details>`}).join(''):'<p class="note">ยังไม่มีการประชุมในเกมนี้</p>'}
- catch(e){el.innerHTML='<p class="note">โหลดไม่สำเร็จ: '+esc(e.message||e)+'</p>'}
-}
+// Saved meetings for the log page (src/ui/MeetingHistory.tsx): null without a database.
+async function meetHistory(){if(!db)return null;const snap=await db.collection('meetings').orderBy('at','desc').limit(40).get();return snap.docs.map(d=>d.data()).filter(m=>!S.run||m.run===S.run)}
 

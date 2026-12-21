@@ -8,7 +8,7 @@ function go(v){
  VIEWS.forEach(x=>$('v-'+x).classList.toggle('on',x===v));
  document.querySelectorAll('#nav [data-go]').forEach(b=>{b.classList.toggle('cur',b.dataset.go===v);b.setAttribute('aria-current',b.dataset.go===v?'page':'false')});
  if(location.hash.slice(1)!==v){try{history[S.profile&&VIEW!=='title'?'pushState':'replaceState'](null,'','#'+v)}catch(e){location.hash=v}} // Back moves between pages (review flows #13)
- render();window.scrollTo(0,0);if(v==='finance')learn('pnl');if(v==='log')loadMeets();if(v!=='title')showQueue();
+ render();window.scrollTo(0,0);if(v==='finance')learn('pnl');if(v!=='title')showQueue();
 }
 addEventListener('hashchange',()=>go(location.hash.slice(1)));
 function renderView(){if(VIEW==='achieve')checkAch();if(VIEW==='sales'&&S.profile)syncV6();if(VIEW==='docs'&&S.profile)syncV6();if(VIEW==='finance'&&S.profile)syncV6();if(VIEW==='strategy'&&S.profile)syncV6();if(VIEW==='finance'&&S.profile)learn('forecast');}
