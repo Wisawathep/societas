@@ -9,7 +9,7 @@ const ssGrade=SR.grade;
 let SSRDY=false;
 function ssSave(){if(db&&!SSRDY)return;try{if(db)db.doc('saves/side').set({state:JSON.stringify(SS),at:Date.now()})}catch(e){}}
 async function ssLoad(){if(SSL||!db){SSRDY=true;return}SSL=true;try{const s=await db.doc('saves/side').get();if(s.exists){const L=JSON.parse(s.data().state);if(L&&L.v===1){SS=L;SS.cards=SS.cards||[];SS.best=SS.best||{}}}}catch(e){}SSRDY=true;if(SSON)ssRender()}
-function openSide(){$('modal').classList.remove('open');if(ADVO)closeAdv();SSON=true;$('v-title').hidden=true;$('game').hidden=true;$('v-side').hidden=false;SSV={v:'home',r:null};ssLoad();ssRender();scrollTo(0,0)}
+function openSide(){$('modal').classList.remove('open');UI.advClose();SSON=true;$('v-title').hidden=true;$('game').hidden=true;$('v-side').hidden=false;SSV={v:'home',r:null};ssLoad();ssRender();scrollTo(0,0)}
 function exitSide(){SSON=false;SSOV=null;$('v-side').hidden=true;go('title')}
 function ssStart(id){const C=SSCH[id];
  SS.cur=SR.startRun(id,C);SS.runs=(SS.runs||0)+1;SSV={v:'play',r:C.role};ssSave();ssRender();scrollTo(0,0)}

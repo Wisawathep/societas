@@ -23,7 +23,7 @@ function mentor(){if(S.mentorM===S.month)return toast('เดือนนี้�
  why.push(['lead','วันนี้อยากคุยเรื่องวิธีคิดของผู้บริหาร']);why.push(['sales','มาคุยเรื่องลูกค้ากัน']);why.push(['pm','มาคุยเรื่องการส่งมอบงานกัน']);why.push(['people','มาคุยเรื่องทีมกัน']);why.push(['fin','มาคุยเรื่องตัวเลขกัน']);why.push(['gov','มาคุยเรื่องกฎหมายที่ CEO ต้องรู้']);why.push(['strat','มาคุยเรื่องกลยุทธ์กัน']);
  const g=why.find(([g])=>locked.some(k=>CARDS[k].g===g))||['lead','วันนี้มีเรื่องหนึ่งอยากเล่าให้ฟัง'];let pool=locked.filter(k=>CARDS[k].g===g[0]);if(!pool.length)pool=locked;const now=pool.filter(k=>CARDS[k].lv<=y);const k=pick(now.length?now:pool);
  S.cards.push(k);comp({sales:'comm',pm:'ops',people:'people',fin:'fin',gov:'risk',strat:'strat',lead:'dec'}[CARDS[k].g]||'biz',70);log(`เรียนกับเมนเทอร์: ${CARDS[k].t}`);render();save();
- advPush({r:'her',t:g[1],k});save();if(ADVO)renderAdvChat(1);else openAdv()}
+ advPush({r:'her',t:g[1],k});save();if(UI.advIsOpen())BRIDGE.publish(S);else openAdv()}
 function annualReview(){const Y=(S.years||[]).slice(-1)[0];if(!Y)return afterMonth();S.annualShown=true;const P=(S.years||[]).slice(-2,-1)[0],pay=S.team.reduce((a,p)=>a+p.s,0);learn('budget');learn('comp');
  modal('',{k:'annual',y:Y.y,pf:Y.pf,rows:[['รายได้ (ตามงานที่ทำเสร็จ)',B(Y.rev),P&&B(P.rev)],['ค่าใช้จ่าย',B(Y.cost),P&&B(P.cost)],['กำไรก่อนภาษี',B(Y.pf),P&&B(P.pf)],['ภาษีเงินได้นิติบุคคลประมาณ',B(Y.tax),P&&B(P.tax)],['เงินสดสิ้นปี',B(Y.cash),P&&B(P.cash)],['ทีม',Y.team+' คน',P&&P.team+' คน'],['ชื่อเสียง',String(Y.rep),P&&P.rep],['การ์ดความรู้',Y.cards+' ใบ',P&&P.cards+' ใบ']],
   bsc:bscRows(Y),planRev:plan().rev,avgRev:Y.rev/12,pay,raise:ENGINE.HR.annual.raise,bonus:ENGINE.HR.annual.bonus,bonusDefault:Y.pf>0?.5:0})}

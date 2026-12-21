@@ -487,3 +487,46 @@ test('React toasts and CEO portrait: a log line shows, a click opens the log and
   await expect(page.locator('#v-log')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('mentor chat: the button shows in a game, opens with tips, gives the monthly lesson and answers with AI', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript(() => {
+    const sample = { json: async () => ({ answer: 'โฟกัสเก็บเงินลูกค้าก่อน', options: [{ name: 'ตามเงิน', risk: 'ต่ำ', why: 'เงินสดสำคัญ' }], pick: 'ตามเงิน', cards: ['runway'] }) };
+    (window as any).claude = { use: async (c: string) => (c === 'sample' ? sample : null) };
+  });
+  await page.goto('/');
+  await expect(page.locator('#advFab')).toBeHidden(); // title screen: no company yet
+  await page.getByRole('button', { name: /^เริ่มเกม/ }).click();
+  await page.locator('#sName').fill('MentorCo');
+  for (let i = 0; i < 3; i++) await page.locator('#mbox button.pri').last().click();
+  for (let i = 0; i < 8 && await page.evaluate(() => document.getElementById('modal')!.classList.contains('open')); i++) {
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(300);
+  }
+  await expect(page.locator('#modal')).not.toHaveClass(/open/);
+  await expect(page.locator('#advFab')).toBeVisible();
+  await page.locator('#advFab').click();
+  await expect(page.locator('#advChat')).toBeVisible();
+  await expect(page.locator('#advFab')).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('#advMsgs')).toContainText('เดือนนี้');
+  await expect(page.locator('#advNb')).toBeHidden(); // opening marks this month's tips as seen
+  const ap = parseInt((await page.locator('#sbApN').textContent())!, 10); // "10/10"
+  await page.locator('#advChips [data-act="advmentor"]').click();
+  await expect(page.locator('#advMsgs .advcard')).toHaveCount(1);
+  await expect(page.locator('#advChips [data-act="advmentor"]')).toBeDisabled();
+  await expect(page.locator('#sbApN')).toHaveText(new RegExp(`^${ap - 1}/`));
+  await page.locator('#advQ').fill('เดือนนี้ทำอะไรดี');
+  await page.locator('#advSend').click();
+  await expect(page.locator('#advMsgs .advm.me').last()).toContainText('เดือนนี้ทำอะไรดี');
+  await expect(page.locator('#advMsgs')).toContainText('โฟกัสเก็บเงินลูกค้าก่อน');
+  await expect(page.locator('#advMsgs')).toContainText('ถ้าเป็นฉัน: ตามเงิน');
+  await expect(page.locator('#advQ')).toBeEnabled();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#advChat')).toBeHidden();
+  await page.locator('#advFab').click();
+  await expect(page.locator('#advMsgs')).toContainText('โฟกัสเก็บเงินลูกค้าก่อน'); // the chat is kept in the save
+  await page.locator('#advX').click();
+  await expect(page.locator('#advChat')).toBeHidden();
+  expect(errors).toEqual([]);
+});

@@ -22,6 +22,7 @@ import { PlanForm, SetupPlan, SetupProfile, SetupTeam, type Plan, type Setup1, t
 import { MeetScene, type MeetSceneData } from './Portraits';
 export { watchCut, cutReset } from './CutIn';
 export { logToast, achToast, achToastReset } from './Toasts';
+export { advOpen, advClose, advIsOpen, advBusy, advIsBusy } from './Advisor';
 export { govText } from './GovResult';
 export { hsh, portrait, PLOOK, CLOOK, CLAB, EXL, pLook, avatar, cKind, cLook, clientAv, ceoLook } from './portrait';
 

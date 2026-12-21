@@ -77,5 +77,6 @@
   "CTO": {"hair":"curly","beard":1,"hacc":["glasses"],"bacc":["hoodie"],"g":"laptop","tilt":2},
   "Sales": {"hair":"slick","hacc":["headset"],"bacc":["suit"],"g":"thumb","tilt":-5,"lean":2},
   "HR": {"hair":"long","bacc":["cardigan","lanyard"],"g":"palm","tilt":4}
- }
+ },
+ "mentor": {"hair":"bob","hacc":["glasses","graystreak"],"bacc":["blazer","pocketsq"],"g":"mug","tilt":-3}
 }
