@@ -3,6 +3,7 @@
 import { legacyHelpers, useGame } from '../store/bridge';
 import { baht } from './format';
 import { meddpicc } from '../engine/sales';
+import { sigSum } from '../engine/reputation';
 import type { Client } from '../engine/projects';
 import { ClientAvatar } from './Portraits';
 
@@ -78,7 +79,7 @@ export function Sales() {
           <div><span>อัตราชนะ</span><b>{wr == null ? '-' : wr + '%'}</b></div>
           <div><span>มูลค่าเฉลี่ยต่อดีล</span><b>{won.length ? baht(avg) : '-'}</b></div>
           <div><span>รอบการขายเฉลี่ย</span><b>{cyc.length ? (cyc.reduce((a, b) => a + b, 0) / cyc.length).toFixed(1) + ' เดือน' : '-'}</b></div>
-          <div><span>ลูกค้าติดต่อเข้ามาเอง (3 เดือน)</span><b>{H.sigSum('inb', 3)} ราย</b></div>
+          <div><span>ลูกค้าติดต่อเข้ามาเอง (3 เดือน)</span><b>{sigSum(s, 'inb', 3)} ราย</b></div>
         </div>
         <p className="note">Pipeline ถ่วงน้ำหนัก = มูลค่าดีลแต่ละขั้น × โอกาสปิดของขั้นนั้น</p>
         <button className="sm" data-act="card" data-id="pipeline">หลักคิด</button>

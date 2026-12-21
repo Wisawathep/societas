@@ -1,12 +1,6 @@
 // ---------- v9 reputation: no single score. Hidden per-group memory, shown to the player as evidence ----------
-const RSEG={govs:'หน่วยงานรัฐ',corp:'เอกชนขนาดกลาง-ใหญ่',sme:'SME และสตาร์ทอัพ',talent:'คนหางาน',bank:'ธนาคารและนักลงทุน'};
-const RCLI=['govs','corp','sme'],RBASE={govs:-10,corp:-5,sme:0,talent:0,bank:-5};
-const RVOICE={
- govs:['ชื่อบริษัทนี้อยู่ในหนังสือเวียน ระวังไว้ก่อน','ยังไม่เคยเห็นผลงานกับหน่วยงานรัฐ','เคยได้ยินชื่อ ขอดูหนังสือรับรองผลงานก่อน','งานที่ส่งมอบเรียบร้อย เอกสารครบ','หน่วยงานข้างเคียงแนะนำมาว่าส่งงานตรงเวลา'],
- corp:['ได้ยินว่ามีปัญหากับลูกค้าเก่า','บริษัทเล็ก ไม่แน่ใจว่าจะรับงานใหญ่ไหว','น่าสนใจ ขอดูเคสที่เคยทำก่อน','ฝ่ายไอทีของเราเคยได้ยินชื่อในทางดี','คู่ค้าของเราแนะนำมา บอกว่าคุยง่ายและส่งงานจริง'],
- sme:['มีคนในกลุ่มเจ้าของธุรกิจเตือนไว้','ไม่รู้จักเลย ขอเทียบราคากับเจ้าอื่นก่อน','เพื่อนเคยพูดถึงอยู่บ้าง','เพื่อนใช้อยู่ บอกว่าดูแลดี','ใครถามหาคนทำระบบ เพื่อนๆ ก็แนะนำที่นี่'],
- talent:['รีวิวไม่ค่อยดี ขอคิดดูก่อน','ไม่รู้จักบริษัท ขอเงินเดือนสูงไว้ก่อน','สนใจ อยากรู้ว่าจะได้ทำโปรเจคแบบไหน','รุ่นพี่ที่ทำอยู่บอกว่าทีมดี','อยากร่วมงานด้วยมานานแล้ว'],
- bank:['ขอหลักประกันเต็มจำนวนก่อนคุยเรื่องวงเงิน','ขอดูงบการเงินย้อนหลังอย่างน้อย 1 ปี','ยินดีพิจารณา ถ้ามี บสย. ค้ำประกัน','ผู้จัดการสาขาแวะมาถามว่าต้องการวงเงินเพิ่มไหม','ธนาคารเสนอวงเงินพร้อมดอกเบี้ยพิเศษเอง']};
+// Audience names and their voices are src/content/reputation.json.
+const RSEG=ENGINE.REP_SEG_NAMES,RVOICE=ENGINE.REP_VOICES;
 let REPCTX=null,REPWHY='';
 // rules live in src/engine/reputation.ts
 function repInit(){ENGINE.repInit(S)}
@@ -28,7 +22,7 @@ function portAdd(d,c,p){repInit();const sg=mseg(c),late=c.type.startsWith('gov')
  S.port.push({id:d.id,n:c.name,who:c.who,seg:sg,v:Math.round(d.price||0),m:S.month,q:Math.round(p.q),ok,late,sat,trust:ok&&(sg==='govs'||sg==='corp'),wom:0});
  if(ok){learn('reflet');mail(c.who,sg==='govs'?'gov':'client',`หนังสือรับรองผลงาน: ${c.name}`,`ขอรับรองว่าบริษัท ${S.profile.name} ได้ดำเนินงาน ${c.name} มูลค่าสัญญา ${B(d.price||0)} แล้วเสร็จ${late?' (ส่งมอบล่าช้ากว่ากำหนด)':' ตามสัญญา'}\nเอกสารนี้ใช้แนบเป็นผลงานในการเสนอราคาครั้งต่อไปได้`)}}
 const portN=()=>ENGINE.portfolioCount(S);
-function refMax(){let v=S.govRef||0;(S.port||[]).forEach(p=>{if(p.ok&&p.trust)v=Math.max(v,p.v)});return v}
+function refMax(){return ENGINE.refMax(S)}
 function repWinAdj(c){const sg=mseg(c),n=(S.port||[]).filter(p=>p.ok&&p.seg===sg).length;return (repSeg(sg)-50)/250+Math.min(.09,n*.03)}
 // ----- blacklist (ผู้ทิ้งงาน) -----
 const blk=()=>ENGINE.blacklisted(S);
@@ -41,8 +35,7 @@ EVX.govterm=['คณะกรรมการตรวจรับ (หน่ว�
 // gtDue + XEV.govterm: src/engine/events.ts
 // ----- signals, news, reviews -----
 function sigPush(k,v){S.sig=S.sig||{};(S.sig[k]=S.sig[k]||[]).push([S.month,v]);if(S.sig[k].length>40)S.sig[k]=S.sig[k].slice(-40)}
-const sigSum=(k,n)=>((S.sig||{})[k]||[]).filter(x=>x[0]>S.month-n).reduce((a,x)=>a+x[1],0);
-const sigLast=k=>{const a=(S.sig||{})[k]||[];return a.length?a[a.length-1]:null};
+const sigSum=(k,n)=>ENGINE.sigSum(S,k,n);
 function newsAdd(k,t,st){S.news=S.news||[];S.news.unshift({m:S.month,k,t:String(t).slice(0,220),st:st||0});if(S.news.length>30)S.news.length=30}
 const REVT={fire:[2,'เพิ่งเห็นเพื่อนโดนเลิกจ้างกลางโปรเจค บรรยากาศหลังจากนั้นเงียบไปเลย'],ot:[2,'งานเยอะ OT แทบทุกสัปดาห์ ได้เงิน OT ครบ แต่ไม่มีเวลาชีวิต'],lowm:[2,'หัวหน้าไม่ค่อยคุยกับทีม ไม่รู้ว่าบริษัทจะไปทางไหน'],raise:[4,'ปลายปีปรับเงินเดือนตามที่บอกไว้ ผู้บริหารพูดตรง'],highm:[5,'ทีมช่วยกันดี ได้ทำงานกับลูกค้าจริง เรียนรู้เร็ว'],train:[4,'บริษัทส่งไปเรียนคอร์สโดยไม่หักเงิน หัวหน้าสนับสนุนให้โต']};
 function revAdd(k){const r=REVT[k];if(!r||!S.profile)return;learn('empbrand');const role=S.team.length?pick(S.team).r:'อดีตพนักงาน';newsAdd('rev',`"${r[1]}" (${k==='fire'?'อดีตพนักงาน':role})`,r[0]);
@@ -66,17 +59,8 @@ function repTick(lines,act){repInit();if(S.month>=2)learn('repseg');
  if(S.team.length){if(ot&&am<60&&rnd()<.35)revAdd('ot');else if(am<50&&rnd()<.3)revAdd('lowm');else if(am>=75&&rnd()<.12)revAdd('highm');else if(S.team.some(p=>p.as==='train')&&rnd()<.1)revAdd('train')}
  repSync()}
 // ----- UI -----
-function repEvid(s){return (S.rm||[]).filter(e=>rW(e,s)>=.5).map(e=>({e,w:rW(e,s)*Math.abs(e.x)*rDec(e)})).filter(o=>o.w>=.5).sort((a,b)=>b.e.m-a.e.m||b.w-a.w).slice(0,3)}
-function bankLine(){if(blk())return 'ธนาคารทราบข่าวบริษัทถูกขึ้นบัญชีผู้ทิ้งงาน ขอทบทวนวงเงินทุกฉบับ';const v=repSeg('bank');return (S.od?'มีวงเงิน OD แล้ว · ':'')+RVOICE.bank[rLv(v)]}
+// The reputation panels on the company page are React (src/ui/Reputation.tsx).
 function repBrief(){const o={};Object.keys(RSEG).forEach(k=>o[RSEG[k]]=RVOICE[k][rLv(repSeg(k))]);o['หนังสือรับรองผลงาน']=portN();o['ผลงานสัญญาเดียวสูงสุดที่ใช้ยื่นงานรัฐได้']=refMax();if(blk())o['ผู้ทิ้งงาน']='ถึง '+mLab(S.blk.until);return o}
-function sigHTML(){const ask=sigLast('ask'),ap=sigLast('apps');return `<table class="kvt"><tr><td>ลูกค้าติดต่อเข้ามาเอง</td><td>${sigSum('inb',3)} ราย ใน 3 เดือน</td></tr><tr><td>ลูกค้าเดิมแนะนำต่อ</td><td>${sigSum('ref',12)} ครั้ง ใน 12 เดือน${sigSum('warn',12)?` · ได้ยินคำบ่นจากลูกค้าเก่า ${sigSum('warn',12)} ครั้ง`:''}</td></tr><tr><td>ส่วนลดที่ลูกค้าขอ</td><td>${ask?`ล่าสุดขอ ${Math.round(ask[1]*100)}% (${mLab(ask[0])})`:'ยังไม่มีการต่อรอง'}</td></tr><tr><td>ผู้สมัครงานใหม่</td><td>${ap?`${ap[1]} คน (${mLab(ap[0])})`:'ยังไม่มีข้อมูล'}</td></tr><tr><td>ท่าทีธนาคาร</td><td>${esc(bankLine())}</td></tr>${blk()?`<tr><td>งานรัฐ</td><td class="bad">อยู่ในบัญชีผู้ทิ้งงานถึง ${mLab(S.blk.until)} (${esc(S.blk.why)})</td></tr>`:''}</table>`}
-function repHTML(){repInit();const bl=mode()==='blind';
- const segs=Object.keys(RSEG).map(k=>{const v=repSeg(k),ev=repEvid(k);return `<div class="rsg"><b>${RSEG[k]}</b>${bl?'':`<p class="rsq">"${esc(RVOICE[k][rLv(v)])}"</p>`}${ev.length?`<ul>${ev.map(o=>`<li class="${o.e.x>0?'up':'dn'}">${esc(o.e.w)} <small>${esc(mLab(o.e.m))} · ${rDec(o.e)>.5?'ยังพูดถึงกันอยู่':'เริ่มเงียบลง'}</small></li>`).join('')}</ul>`:'<p class="note">ยังไม่มีเรื่องให้คนกลุ่มนี้พูดถึง</p>'}</div>`}).join('');
- const P=(S.port||[]).slice().reverse(),satL={fan:'พร้อมแนะนำต่อ',ok:'เฉยๆ',bad:'ไม่พอใจ'};
- return `<section class="pan"><h2><span class="ptitle">ชื่อเสียงในสายตาแต่ละกลุ่ม</span></h2><p class="note">ชีวิตจริงไม่มีใครบอกคะแนนชื่อเสียงคุณ คุณรู้ได้จากสิ่งที่คนพูดถึงและท่าทีของเขา เรื่องดีถูกลืมเร็ว เรื่องเสียหายถูกจำนาน${bl?' (โหมด Blind: เห็นแค่หลักฐาน)':''}</p><div class="rsgs">${segs}</div></section>
- <section class="pan"><h2><span class="ptitle">สัญญาณจากตลาด</span></h2>${sigHTML()}</section>
- <section class="pan"><h2><span class="ptitle">ผลงานและหนังสือรับรอง</span> <span class="note">${portN()} ฉบับ</span></h2><p class="note">TOR งานรัฐส่วนใหญ่ขอผลงานประเภทเดียวกันในสัญญาเดียว กับหน่วยงานของรัฐ หรือเอกชนที่หน่วยงานของรัฐเชื่อถือ · ผลงานสัญญาเดียวสูงสุดที่ใช้ได้ตอนนี้ <b>${B(refMax())}</b></p>${P.length?`<table><tr><td>งาน</td><td>มูลค่า</td><td>หนังสือรับรอง</td><td>ลูกค้า</td></tr>${P.map(p=>`<tr><td>${esc(p.n)}<br><span class="note">${RSEG[p.seg]} · ${esc(mLab(p.m))}${p.late?' · ส่งช้า':''}</span></td><td>${B(p.v)}</td><td>${p.ok?(p.trust?'มี (ใช้ยื่นงานรัฐได้)':'มี'):p.ab?'ไม่มี (ทิ้งงาน)':'ไม่มี'}</td><td class="${p.sat==='bad'?'bad':p.sat==='fan'?'ok':''}">${satL[p.sat]}</td></tr>`).join('')}</table>`:'<p class="note">ยังไม่มีงานที่ส่งมอบ ส่งงานแรกให้ดีเพื่อได้หนังสือรับรองผลงาน</p>'}</section>
- <section class="pan"><h2><span class="ptitle">ข่าวและรีวิวที่ทำงาน</span></h2>${(S.news||[]).length?S.news.slice(0,8).map(n=>`<div class="rnews"><small>${esc(mLab(n.m))} · ${n.k==='rev'?'OfficeTalk (เว็บรีวิวที่ทำงานสมมติ) '+'★'.repeat(n.st)+'☆'.repeat(5-n.st):'ข่าวในวงการ'}</small><p>${esc(n.t)}</p></div>`).join(''):'<p class="note">ยังไม่มีใครเขียนถึงบริษัท</p>'}</section>`}
 Object.assign(CARDS,{
  repseg:{t:"ชื่อเสียงขึ้นกับว่าใครมอง",th:"Charles Fombrun อธิบายว่าชื่อเสียงองค์กรคือภาพรวมที่ผู้มีส่วนได้เสียแต่ละกลุ่มมีต่อบริษัท ลูกค้า พนักงาน นักลงทุน และภาครัฐ ต่างใช้เกณฑ์ของตัวเอง บริษัทเดียวกันจึงอาจดีมากในสายตากลุ่มหนึ่ง และแย่ในอีกกลุ่ม",ex:"หนังสือ Reputation: Realizing Value from the Corporate Image (Fombrun, Harvard Business School Press, 1996) และการจัดอันดับบริษัทที่น่าชื่นชมของนิตยสาร Fortune ให้ผู้บริหารและนักวิเคราะห์ในแต่ละอุตสาหกรรมประเมินกันเอง ไม่ได้ใช้ตัวเลขเดียวจากคนทั้งประเทศ",src:"https://fortune.com/ranking/worlds-most-admired-companies/",use:"ดูหน้าบริษัทว่าแต่ละกลุ่มพูดถึงคุณอย่างไร แล้วเลือกลงทุนกับกลุ่มที่สำคัญกับกลยุทธ์ เช่น อยากได้งานรัฐต้องมีหนังสือรับรองผลงาน อยากจ้างคนเก่งต้องดูแลรีวิวจากพนักงาน",g:"strat",lv:1},
  negbias:{t:"เรื่องร้ายถูกจำนานกว่าเรื่องดี",th:"Baumeister และคณะ (2001) ทบทวนงานวิจัยจำนวนมากแล้วสรุปว่า Bad is stronger than good เหตุการณ์ลบมีผลแรงและอยู่นานกว่าเหตุการณ์บวกขนาดเท่ากัน ชื่อเสียงจึงสร้างช้าแต่พังเร็ว",ex:"บทความ Bad Is Stronger Than Good ในวารสาร Review of General Psychology (2001) รวบรวมผลจากหลายด้าน ทั้งความสัมพันธ์ การเรียนรู้ และการตัดสินใจ",src:"https://doi.org/10.1037/1089-2680.5.4.323",use:"ก่อนเลือกทางลัดที่เสี่ยงทำให้ลูกค้าเสียหาย ให้คิดว่าเรื่องนี้จะถูกเล่าต่ออีกนานแค่ไหน ส่วนเรื่องดีต้องทำซ้ำสม่ำเสมอคนถึงจะจำได้",g:"lead",lv:1},

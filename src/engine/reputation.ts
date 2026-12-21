@@ -5,6 +5,7 @@
 import { clamp } from './rng';
 import { outflow } from './finance';
 import type { GameState } from './state';
+import repText from '../content/reputation.json';
 
 export const SEGMENTS = ['govs', 'corp', 'sme', 'talent', 'bank'] as const;
 export type Segment = (typeof SEGMENTS)[number];
@@ -77,3 +78,28 @@ export const asSegment = (x: string): Segment | 'all' => (isSeg(x) ? x : 'all');
 
 /** Delivered projects with a usable reference letter (legacy `portN`). */
 export const portfolioCount = (s: GameState) => ((s.port as { ok?: boolean }[] | undefined) ?? []).filter((p) => p.ok).length;
+
+/** Audience names and what each says at reputation level 0..4 (content/reputation.json). */
+export const REP_SEG_NAMES: Record<Segment, string> = repText.segments;
+export const REP_VOICES: Record<Segment, string[]> = repText.voices;
+
+type Signal = [m: number, v: number];
+const signals = (s: GameState, k: string) => ((s.sig as Record<string, Signal[]> | undefined) || {})[k] || [];
+/** Sum of a market signal (inbound leads, referrals, complaints...) over the last n months (legacy sigSum). */
+export const sigSum = (s: GameState, k: string, n: number) => signals(s, k).filter((x) => x[0] > s.month - n).reduce((a, x) => a + x[1], 0);
+/** Latest [month, value] of a signal (legacy sigLast). */
+export const sigLast = (s: GameState, k: string): Signal | null => { const a = signals(s, k); return a.length ? a[a.length - 1]! : null; };
+
+/** Largest single reference a government tender accepts (legacy refMax). */
+export function refMax(s: GameState): number {
+  let v = (s.govRef as number) || 0;
+  for (const p of (s.port as { ok?: boolean; trust?: boolean; v: number }[] | undefined) || []) if (p.ok && p.trust) v = Math.max(v, p.v);
+  return v;
+}
+
+/** Up to 3 remembered events an audience still talks about, newest first (legacy repEvid). */
+export function repEvidence(s: GameState, seg: string): { e: RepEvent; w: number }[] {
+  return ((s.rm as RepEvent[] | undefined) || []).filter((e) => spill(e, seg) >= 0.5)
+    .map((e) => ({ e, w: spill(e, seg) * Math.abs(e.x) * decay(s.month, e) })).filter((o) => o.w >= 0.5)
+    .sort((a, b) => b.e.m - a.e.m || b.w - a.w).slice(0, 3);
+}
