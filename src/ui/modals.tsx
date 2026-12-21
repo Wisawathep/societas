@@ -19,7 +19,9 @@ import { DocPaper, type DocBlock } from './DocPaper';
 import { onModal } from './audio/scene';
 import { PlanForm, SetupPlan, SetupProfile, SetupTeam, type Plan, type Setup1, type Setup3 } from './Setup';
 
+import { MeetScene, type MeetSceneData } from './Portraits';
 export { govText } from './GovResult';
+export { hsh, portrait, PLOOK, CLOOK, CLAB, EXL, pLook, avatar, cKind, cLook, clientAv, ceoLook } from './portrait';
 
 /** A learning card from the codex: theory, a real-life example with its source, and a takeaway. */
 export function LearningCard({ id }: { id: string }) {
@@ -170,7 +172,7 @@ export type ModalView =
   | ({ k: 'setup1' } & Setup1)
   | { k: 'setup2'; plan: Plan; strats: [k: string, t: string, d: string][] }
   | ({ k: 'setup3' } & Setup3)
-  | { k: 'meet'; who: string; ai: boolean; left: number; busy: boolean; scene: string; turns: { r: string; t: string }[]; chips: string[] }
+  | { k: 'meet'; who: string; ai: boolean; left: number; busy: boolean; scene: MeetSceneData; turns: { r: string; t: string }[]; chips: string[] }
   | { k: 'meetEnd'; spin: [s: number, p: number, i: number, n: number, x: number]; miss: string[]; missN: number }
   | { k: 'slots'; mode: string; db: boolean; rows: { n: number; me: boolean; x: null | { err: true } | SlotSum }[] }
   | { k: 'slotConfirm'; kind: 'del' | 'new'; n: number; name: string; month?: number }
@@ -561,7 +563,7 @@ export function View({ v }: { v: ModalView }) {
         <>
           <h2><span className="ptitle">ห้องประชุม: {v.who}</span></h2>
           <p className="note">{v.ai ? 'พิมพ์คำถามเองได้ ลูกค้าตอบด้วย AI และจะบอกข้อมูลเมื่อถามตรงจุด' : 'โหมดออฟไลน์: เลือกคำถามจากรายการ'} · ถามได้อีก {v.left} ข้อ</p>
-          <Html html={v.scene} />
+          <MeetScene {...v.scene} />
           <div className="chat" id="chat">{v.turns.map((m, i) => <div key={i} className={'msg ' + m.r}>{m.t}</div>)}</div>
           {v.left > 0 ? (
             <>

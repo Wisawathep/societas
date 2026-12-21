@@ -8,7 +8,7 @@ function meet(id){
 }
 function drawMeet(){
  const d=deal(M.id),c=CLIENTS[M.id];
- modal('',{k:'meet',who:c.who,ai:!!sample,left:M.left,busy:!!M.busy,scene:meetScene(),turns:M.turns.slice(),chips:Object.entries(c.facts).filter(([k])=>!d.facts.includes(k)).map(([k,f])=>f.q)});
+ modal('',{k:'meet',who:c.who,ai:!!sample,left:M.left,busy:!!M.busy,scene:{id:M.id,c:{name:c.name,who:c.who,type:c.type},mood:M.busy?'think':M.mood||'stand',tie:ceoLook().tie},turns:M.turns.slice(),chips:Object.entries(c.facts).filter(([k])=>!d.facts.includes(k)).map(([k,f])=>f.q)});
  const ch=$('chat');ch.scrollTop=ch.scrollHeight;
  $('qf')?.addEventListener('submit',e=>{e.preventDefault();ask($('qin').value.trim())});
 }

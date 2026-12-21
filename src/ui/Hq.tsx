@@ -9,12 +9,8 @@ import { clamp } from '../engine/rng';
 import type { Employee } from '../engine/state';
 import type { Receivable } from '../engine/finance';
 import { baht } from './format';
+import { Avatar } from './Portraits';
 
-/** Legacy portrait: avatar() returns `<span class="av">svg</span>`; keep the span as a real element. */
-function Avatar({ p }: { p: object }) {
-  const html = legacyHelpers().avatar(p).replace(/^<span class="av">/, '').replace(/<\/span>$/, '');
-  return <span className="av" dangerouslySetInnerHTML={{ __html: html }} />;
-}
 
 /** Stat strip at the top of HQ: cash, runway, outflow, morale, references. */
 export function Stats() {
