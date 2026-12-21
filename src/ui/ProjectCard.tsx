@@ -9,6 +9,7 @@ import { netPrice, vatIncluded } from '../engine/projects';
 import termsJson from '../content/legacy/TERMS.json';
 import { baht } from './format';
 import { Html } from './Html';
+import { Avatar } from './Portraits';
 
 const TERMS = termsJson as Record<string, { d: number; m: number; f: number }>;
 const CR_LABEL: Record<string, string> = { free: 'ทำให้ฟรี', crq: 'ทำเป็น CR คิดเงินเพิ่ม', later: 'เลื่อนไปเฟส 2' };
@@ -89,7 +90,7 @@ export function ProjectCard({ d }: { d: CardDeal }) {
       <h3 style={{ marginTop: 12 }}>ทีมในโครงการ</h3>
       {mem.length ? mem.map((x) => (
         <div key={x.id} className="person hasav">
-          <Html html={H.avatar(x)} />
+          <Avatar p={x} />
           <div><b>{x.n}</b> <span className="note">{x.r} · ทักษะ {x.k}/5 · ขวัญ {Math.round(x.m)}</span></div>
           <button className="sm" data-act="unassign" data-id={x.id}>ถอนออก</button>
         </div>

@@ -25,12 +25,8 @@ export function publish(s: GameState) {
 export interface Risk { l: number; i: number; s: number; t: string; d: string; m: string; c: string }
 
 export interface LegacyHelpers {
-  /** Portrait avatar HTML for a person (legacy `avatar`). */
-  avatar(p: object): string;
   /** Short client name for a deal id (legacy `projName`). */
   projName(id: string): string;
-  /** Client portrait HTML (legacy `clientAv`), optionally at a size. */
-  clientAv(id: string, w?: number, h?: number): string;
   /** Current screen id (legacy `VIEW`); screens with render side effects draw only when shown. */
   view(): string;
   /** Profile option labels and company colours (legacy `FOCUS`, `COLORS`). */
@@ -101,20 +97,12 @@ export interface LegacyHelpers {
   hasCard(id: string): boolean;
   /** Monthly executive reports: [role, area, lines] (legacy `execReports`). */
   execReports(): [string, string, string[]][];
-  /** Executive portrait (legacy `execAv`). */
-  execAv(role: string): string;
   /** Executive directives [role, label, hint, card] and this month's picks (legacy DIRS, dirSel). */
   directives(): { dirs: Record<string, [string, string, string, string]>; sel: string[] };
   /** Ask an executive through the AI sample capability; writes the answer into #exa (legacy `askExec`). */
   askExec(role: string, q: string): Promise<void>;
   /** Whether the AI sample capability is available. */
   ai(): boolean;
-  /** What an employee is doing now: work, ot, train, sales, idle, sad (legacy `pState`). */
-  pState(p: object): string;
-  /** Thai label of a pState value (legacy `PST[k][0]`). */
-  pstLabel(k: string): string;
-  /** Office roster card with the animated portrait (legacy `pcard`). */
-  pcard(p: object, i: number): string;
   /** Title menu facts: DB available, filled save slots, slot count, game length, card count. */
   titleInfo(): { booted: boolean; db: boolean; slots: number; nSlot: number; len: number; nCards: number };
   /** Client record incl. AI-made clients added at runtime (legacy `CLIENTS[id]`). */

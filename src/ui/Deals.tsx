@@ -5,7 +5,7 @@ import type { ReactElement } from 'react';
 import { activeDeals, projectV } from '../engine/projects';
 import type { Deal } from '../engine/projects';
 import { baht } from './format';
-import { Html } from './Html';
+import { ClientAvatar } from './Portraits';
 
 const STAGES: Record<string, number> = { lead: 0, qual: 1, met: 2, proposed: 3, won: 4, lost: 4, tor: 0, prep: 1, bid: 3 };
 const TYPE_TAG: Record<string, [string, string]> = {
@@ -15,7 +15,7 @@ const TYPE_TAG: Record<string, [string, string]> = {
 /* eslint-disable @typescript-eslint/no-explicit-any */
 function DealCard({ d }: { d: any }) {
   const s = useGame()!;
-  const { client, clientAv } = legacyHelpers();
+  const { client } = legacyHelpers();
   const c = client(d.id);
   const tg = TYPE_TAG[c.type];
   const st = STAGES[d.stage] ?? 0;
@@ -42,7 +42,7 @@ function DealCard({ d }: { d: any }) {
   return (
     <div className="deal">
       <div className="dhd">
-        <Html html={clientAv(d.id)} />
+        <ClientAvatar c={c} id={d.id} />
         <div>
           <h3>{c.name}</h3>
           {c.ai ? (
