@@ -126,6 +126,10 @@ const REFLECT = ['ทางนี้เสี่ยงหรือแก้ป�
  *   the missing-name error on step 1.
  * - meet / meetEnd: a client meeting (scene, chat, suggested questions, question box; legacy
  *   drawMeet redraws it after every answer and listens to #qf submit) and its SPIN summary.
+ * - slots / slotConfirm: the save slots (load, play, new, delete) and the overwrite/delete check.
+ * - newGame: replace the current company (only without a database; with one, slots open).
+ * - askEnd: end the month with time points left?; legacy sets #yEnd's onclick right after.
+ * - howto: the how-to-play section copied from the how-to screen (legacy HTML).
  * - event / evResult: a monthly event (arrives as a mail) and the result of the answer;
  *   `sc` = process score 0-2 shown as a reflection, null when hidden (blind mode).
  */
@@ -164,6 +168,11 @@ export type ModalView =
   | ({ k: 'setup3' } & Setup3)
   | { k: 'meet'; who: string; ai: boolean; left: number; busy: boolean; scene: string; turns: { r: string; t: string }[]; chips: string[] }
   | { k: 'meetEnd'; spin: [s: number, p: number, i: number, n: number, x: number]; miss: string[]; missN: number }
+  | { k: 'slots'; mode: string; db: boolean; rows: { n: number; me: boolean; x: null | { err: true } | SlotSum }[] }
+  | { k: 'slotConfirm'; kind: 'del' | 'new'; n: number; name: string; month?: number }
+  | { k: 'newGame'; name: string; db: boolean }
+  | { k: 'askEnd'; ap: number }
+  | { k: 'howto'; html: string }
   | { k: 'event'; ek: string; mail: EventMail; h: string; b: string; opts: Opt[]; card: string }
   | { k: 'evResult'; out: string; sc: number | null };
 
@@ -247,6 +256,23 @@ function BidPrep({ v }: { v: Extract<ModalView, { k: 'bidPrep' }> }) {
 
 /** What a fixed-length game ends with (shown in the last month summary). */
 export interface MonthEnd { len: number; name: string; profit: number; refs: number; own: number; cards: number; allCards: number; tax: { closed: number; open: number; credit: number } }
+
+/** What a save slot shows (legacy SLOTS[n] summary; `at` already formatted). */
+export interface SlotSum { name?: string; month?: number; len?: number; cash: number; over: boolean; at: string }
+
+function SlotRow({ n, me, x, mode, db }: { n: number; me: boolean; x: null | { err: true } | SlotSum; mode: string; db: boolean }) {
+  const nw = mode === 'new';
+  const info = x && 'err' in x ? <span className="bad">อ่านสล็อตนี้ไม่ได้ ลองเปิดเกมใหม่อีกครั้ง</span>
+    : x ? <><b>{x.name || 'ไม่มีชื่อบริษัท'}</b><span className="note">เดือนที่ {x.month}{x.len ? ' จาก ' + x.len : ''} · เงินสด {baht(x.cash)}{x.over ? ' · จบเกมแล้ว' : ''}</span><span className="note">บันทึกล่าสุด {x.at}</span></>
+    : <b className="note">ช่องว่าง</b>;
+  const acts = !db || (x && 'err' in x) ? null
+    : x ? <>
+        {me ? (nw ? null : <button className="sm pri" data-act="slotplay">เล่นต่อ</button>) : (nw ? null : <button className="sm pri" data-act="slotload" data-id={n}>โหลด</button>)}
+        <button className="sm" data-act="slotnew" data-id={n}>{nw ? 'เขียนทับด้วยบริษัทใหม่' : 'เริ่มใหม่ทับช่องนี้'}</button><button className="sm" data-act="slotdel" data-id={n}>ลบ</button>
+      </>
+    : <button className={'sm ' + (nw ? 'pri' : '')} data-act="slotnew" data-id={n}>ก่อตั้งบริษัทใหม่ที่ช่องนี้</button>;
+  return <div className={'slot' + (me ? ' cur' : '')}><span className="slotn">{n}</span><div className="slotinfo">{me ? <span className="slottag">กำลังเล่น</span> : null}{info}</div><div className="acts">{acts}</div></div>;
+}
 
 const WHT = {
   gov: 'หน่วยงานรัฐหักภาษี ณ ที่จ่าย 1%',
@@ -550,6 +576,49 @@ export function View({ v }: { v: ModalView }) {
         </>
       );
     }
+    case 'slots':
+      return (
+        <>
+          <h2><span className="ptitle">{v.mode === 'new' ? 'เลือกช่องสำหรับบริษัทใหม่' : 'สล็อตเซฟ'}</span></h2>
+          <p className="note">มี {v.rows.length} ช่อง แต่ละช่องเก็บบริษัทแยกกัน เกมบันทึกอัตโนมัติลงช่องที่กำลังเล่น{v.mode === 'new' ? ' เลือกช่องว่างเพื่อเก็บบริษัทเดิมไว้' : ''}</p>
+          {v.db ? null : <p className="warn">เปิดนอก claude.ai จึงบันทึกไม่ได้</p>}
+          <div className="slots">{v.rows.map((r) => <SlotRow key={r.n} {...r} mode={v.mode} db={v.db} />)}</div>
+          <div className="acts"><button data-act="slotx">ปิด</button></div>
+        </>
+      );
+    case 'slotConfirm': {
+      const del = v.kind === 'del';
+      return (
+        <>
+          <h2><span className="ptitle">{del ? 'ลบสล็อต ' + v.n + '?' : 'เขียนทับสล็อต ' + v.n + '?'}</span></h2>
+          <p>บริษัท <b>{v.name}</b> (เดือนที่ {v.month}) {del ? 'จะถูกลบถาวร' : 'จะถูกแทนที่ด้วยบริษัทใหม่ทันทีที่ก่อตั้งเสร็จ'} ย้อนกลับไม่ได้</p>
+          <div className="acts"><button className="pri" data-act={del ? 'slotdelok' : 'slotnewok'} data-id={v.n}>{del ? 'ลบถาวร' : 'เขียนทับ'}</button><button data-act="slots">ยกเลิก</button></div>
+        </>
+      );
+    }
+    case 'newGame':
+      return (
+        <>
+          <h2><span className="ptitle">ก่อตั้งบริษัทใหม่?</span></h2>
+          <p>บริษัทปัจจุบัน {v.name} จะถูกแทนที่{v.db ? ' บันทึกการประชุมเดิมยังอยู่ในฐานข้อมูล' : ' และเกมนี้ไม่ได้บันทึกลงฐานข้อมูล จึงย้อนกลับไม่ได้'}</p>
+          <div className="acts"><button className="pri" data-act="reset">เริ่มใหม่</button><button data-act="close">ยกเลิก</button></div>
+        </>
+      );
+    case 'askEnd':
+      return (
+        <>
+          <h2><span className="ptitle">ยังเหลือแต้มเวลา {v.ap} แต้ม</span></h2>
+          <p>จบเดือนตอนนี้เลยไหม แต้มที่เหลือจะหายไป</p>
+          <div className="acts"><button className="pri" id="yEnd">จบเดือน</button><button data-act="close">กลับไปทำต่อ</button></div>
+        </>
+      );
+    case 'howto':
+      return (
+        <>
+          <div className="howpop"><Html html={v.html} /></div>
+          <div className="acts"><button className="pri" data-act="howx">เข้าใจแล้ว</button></div>
+        </>
+      );
     case 'tor':
       return (
         <>
