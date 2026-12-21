@@ -15,6 +15,7 @@ import { useRef, useState } from 'react';
 import TAGS from '../content/tags.json';
 import { GovResults, type GovResult } from './GovResult';
 import { Html } from './Html';
+import { DocPaper, type DocBlock } from './DocPaper';
 import { PlanForm, SetupPlan, SetupProfile, SetupTeam, type Plan, type Setup1, type Setup3 } from './Setup';
 
 export { govText } from './GovResult';
@@ -130,6 +131,8 @@ const REFLECT = ['ทางนี้เสี่ยงหรือแก้ป�
  * - newGame: replace the current company (only without a database; with one, slots open).
  * - askEnd: end the month with time points left?; legacy sets #yEnd's onclick right after.
  * - howto: the how-to-play section copied from the how-to screen (legacy HTML).
+ * - quiz / quizAns: the monthly quiz question and the answer with its explanation.
+ * - doc: a company document as paper (src/ui/DocPaper.tsx).
  * - event / evResult: a monthly event (arrives as a mail) and the result of the answer;
  *   `sc` = process score 0-2 shown as a reflection, null when hidden (blind mode).
  */
@@ -173,6 +176,9 @@ export type ModalView =
   | { k: 'newGame'; name: string; db: boolean }
   | { k: 'askEnd'; ap: number }
   | { k: 'howto'; html: string }
+  | { k: 'quiz'; c: string; q: string; opts: string[] }
+  | { k: 'quizAns'; ok: boolean; a: string; ex: string }
+  | { k: 'doc'; co: string; sub: string; t: string; b: DocBlock[] }
   | { k: 'event'; ek: string; mail: EventMail; h: string; b: string; opts: Opt[]; card: string }
   | { k: 'evResult'; out: string; sc: number | null };
 
@@ -273,6 +279,8 @@ function SlotRow({ n, me, x, mode, db }: { n: number; me: boolean; x: null | { e
     : <button className={'sm ' + (nw ? 'pri' : '')} data-act="slotnew" data-id={n}>ก่อตั้งบริษัทใหม่ที่ช่องนี้</button>;
   return <div className={'slot' + (me ? ' cur' : '')}><span className="slotn">{n}</span><div className="slotinfo">{me ? <span className="slottag">กำลังเล่น</span> : null}{info}</div><div className="acts">{acts}</div></div>;
 }
+
+const QUIZ: Record<string, string> = { fin: 'Finance & Business Management', biz: 'Business & Strategic Thinking', sys: 'Systems Thinking & Software Business' };
 
 const WHT = {
   gov: 'หน่วยงานรัฐหักภาษี ณ ที่จ่าย 1%',
@@ -619,6 +627,26 @@ export function View({ v }: { v: ModalView }) {
           <div className="acts"><button className="pri" data-act="howx">เข้าใจแล้ว</button></div>
         </>
       );
+    case 'quiz':
+      return (
+        <>
+          <p className="note">แบบทดสอบประจำเดือน · {QUIZ[v.c]}</p>
+          <h2><span className="ptitle">คำถาม</span></h2>
+          <p>{v.q}</p>
+          {v.opts.map((t, i) => <button key={i} className="opt" data-act="qans" data-v={i}><b>{t}</b></button>)}
+        </>
+      );
+    case 'quizAns':
+      return (
+        <>
+          <h2><span className="ptitle">{v.ok ? 'ถูกต้อง' : 'ยังไม่ถูก'}</span></h2>
+          <p>คำตอบ: <b>{v.a}</b></p>
+          <div className="card"><h4>อธิบาย</h4><p>{v.ex}</p></div>
+          <button className="pri" data-act="close">ปิด</button>
+        </>
+      );
+    case 'doc':
+      return <DocPaper co={v.co} sub={v.sub} t={v.t} b={v.b} />;
     case 'tor':
       return (
         <>
