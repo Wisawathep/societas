@@ -24,6 +24,7 @@ import { CutIn } from './CutIn';
 import { City } from './City';
 import { AchToast, CeoPortrait, LogToast } from './Toasts';
 import { Advisor } from './Advisor';
+import { MeetingHistory } from './MeetingHistory';
 import { MailPop, SbApN, SbCompany, SbMonth, SbPips, SbProgress, SbYearMonth } from './Chrome';
 import { DashDecisions, DashFinance, DashMail, DashRisks } from './Dash';
 import { SoundControl } from './SoundControl';
@@ -70,6 +71,7 @@ const SCREENS: [id: string, node: ReactNode][] = [
   ['achtw', <AchToast />],
   ['ceoPor', <CeoPortrait />],
   ['advR', <Advisor />],
+  ['meets', <MeetingHistory />],
   ['mailPop', <MailPop />],
   ['cbCo', <SbCompany />],
   ['sbYM', <SbYearMonth />],

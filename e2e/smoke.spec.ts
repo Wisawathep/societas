@@ -485,6 +485,7 @@ test('React toasts and CEO portrait: a log line shows, a click opens the log and
   await page.locator('#logToast').click();
   await expect(page.locator('#logToast')).toBeHidden();
   await expect(page.locator('#v-log')).toBeVisible();
+  await expect(page.locator('#meets')).toContainText('ต้องเปิดบน claude.ai'); // saved meetings need the database
   expect(errors).toEqual([]);
 });
 

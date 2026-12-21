@@ -102,6 +102,8 @@ export interface LegacyHelpers {
   /** Mentor chat: this month's tips (legacy advise, filtered by mode), open it (marks tips seen),
    *  ask the AI mentor, take the monthly lesson (1 time point). */
   advTips(): [number, string, string, string][];
+  /** Saved client meetings of this game, newest first (legacy loadMeets); null without a database. */
+  meetHistory(): Promise<import('../ui/MeetingHistory').SavedMeeting[] | null>;
   advOpen(): void;
   askAdvisor(q: string): Promise<void>;
   mentor(): void;
