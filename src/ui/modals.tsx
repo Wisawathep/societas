@@ -94,6 +94,10 @@ const REFLECT = ['ทางนี้เสี่ยงหรือแก้ป�
  * - kickoff: what to agree at the kick-off meeting; checkboxes stay uncontrolled (legacy kickDo
  *   reads input[name=ko]:checked).
  * - newClient: a client that just got in touch (AI-written or from templates).
+ * - oneOnOne / ooResult: a 1:1 talk (what the person says, flight risk, how to respond) and its result.
+ * - fire: confirm a dismissal; legacy fire() sets #fGo's onclick right after.
+ * - annual / annualDone: the year-end review (results vs last year, Balanced Scorecard, raise and
+ *   bonus as uncontrolled radios that legacy annualDo reads) and the new year's budget.
  * - event / evResult: a monthly event (arrives as a mail) and the result of the answer;
  *   `sc` = process score 0-2 shown as a reflection, null when hidden (blind mode).
  */
@@ -109,6 +113,11 @@ export type ModalView =
   | { k: 'gate'; name: string; rows: [string, string][] }
   | { k: 'kickoff'; id: string; name: string; items: [k: string, l: string, h: string][] }
   | { k: 'newClient'; ai: boolean; name: string; opening: string; type: string; budget: number; rules: string[] }
+  | { k: 'oneOnOne'; id: string; name: string; month: string; concerns: string[]; flight: 1 | 2 | 3; opts: [v: string, l: string, h: string][] }
+  | { k: 'ooResult'; msg: string; dm: number; fit: number }
+  | { k: 'fire'; name: string; ten: number; sev: number; tot: number }
+  | { k: 'annual'; y: number; pf: number; rows: [l: string, v: string, pv?: string | number | false | null][]; bsc: [string, string][]; planRev: number; avgRev: number; pay: number; raise: [number, string, string][]; bonus: [number, string, string][]; bonusDefault: number }
+  | { k: 'annualDone'; y: number; r: number; b: number; bonusAmt: number; newPay: number; lossBonus: boolean }
   | { k: 'event'; ek: string; mail: EventMail; h: string; b: string; opts: Opt[]; card: string }
   | { k: 'evResult'; out: string; sc: number | null };
 
@@ -220,6 +229,76 @@ export function View({ v }: { v: ModalView }) {
           <ul className="note">{v.rules.map((r, i) => <li key={i}>{r}</li>)}</ul>
           <Advisor card="spin" />
           <button className="pri" data-act="closego" data-id="sales">ไปที่ดีล</button>
+        </>
+      );
+    case 'oneOnOne': {
+      const g = legacyHelpers().mode() === 'guided';
+      return (
+        <>
+          <p className="note">One-on-One · {v.month}</p>
+          <h2><span className="ptitle">คุยกับ {v.name}</span></h2>
+          {v.concerns.map((c, i) => <div key={i} className="msg them" style={{ maxWidth: '100%' }}>"{c}"</div>)}
+          <p>ความเสี่ยงลาออก: <b className={['', 'ok', 'warn', 'bad'][v.flight]}>{['', 'ต่ำ', 'กลาง', 'สูง'][v.flight]}</b> · ขวัญกำลังใจ +3 จากการได้คุย</p>
+          <p className="note">ผู้จัดการตัวจริงรู้เรื่องพวกนี้จากการถามและฟัง ไม่ใช่จากตัวเลขในระบบ</p>
+          <Advisor card="oneonone" />
+          <h3 style={{ marginTop: 12 }}>คุณจะตอบสนองอย่างไร</h3>
+          {v.opts.map(([o, l, h]) => <button key={o} className="opt" data-act="oo" data-id={v.id} data-v={o}><b>{l}</b>{g ? <span className="hint">{h}</span> : null}</button>)}
+          <button data-act="close">แค่รับฟังไว้ก่อน</button>
+        </>
+      );
+    }
+    case 'ooResult':
+      return (
+        <>
+          <h2><span className="ptitle">ผลการคุย</span></h2>
+          <p>{v.msg}</p>
+          <p className="note">ขวัญกำลังใจ {v.dm >= 0 ? '+' : ''}{v.dm} · ความเหมาะของสไตล์ผู้นำกับคนนี้ {v.fit >= 80 ? 'สูง' : v.fit >= 50 ? 'กลาง' : 'ต่ำ'} (Situational Leadership: เลือกสไตล์ตามทักษะและความพร้อมของแต่ละคน)</p>
+          <button className="pri" data-act="close">ปิด</button>
+        </>
+      );
+    case 'fire':
+      return (
+        <>
+          <h2><span className="ptitle">เลิกจ้าง {v.name}?</span></h2>
+          <p>อายุงาน {v.ten} เดือน · ค่าชดเชยตามกฎหมาย {v.sev ? Math.round(v.sev * 30) + ' วัน' : 'ยังอยู่ในช่วงทดลองงาน ไม่ครบ 120 วัน ไม่ต้องจ่าย'} · ค่าจ้างแทนการบอกกล่าวล่วงหน้า 1 งวด</p>
+          <p className="big">{baht(v.tot)}</p>
+          <p className="note">ทีมที่เหลือจะเสียขวัญกำลังใจ</p>
+          <div className="acts"><button className="pri" id="fGo">ยืนยันเลิกจ้าง</button><button data-act="close">ยกเลิก</button></div>
+        </>
+      );
+    case 'annual':
+      return (
+        <>
+          <p className="note">สรุปประจำปี · ทบทวนผลและตั้งงบปีหน้า</p>
+          <h2><span className="ptitle">ปิดปีที่ {v.y}</span></h2>
+          <table><tbody>
+            <tr><td></td><td>ปีนี้</td><td>ปีก่อน</td></tr>
+            {v.rows.map(([l, x, pv]) => (
+              <tr key={l}><td>{l}</td><td>{l === 'กำไรก่อนภาษี' ? <b className={v.pf < 0 ? 'bad' : 'ok'}>{x}</b> : x}</td><td className="note">{pv ?? '-'}</td></tr>
+            ))}
+          </tbody></table>
+          <h3>Balanced Scorecard ปีที่ {v.y}</h3>
+          <table><tbody><tr><td>มุมมอง</td><td>ผลลัพธ์</td></tr>{v.bsc.map(([a, b]) => <tr key={a}><td>{a}</td><td>{b}</td></tr>)}</tbody></table>
+          <p className="note">Kaplan & Norton: ตัวเลขการเงินบอกผลของอดีต อีก 3 มุมบอกว่าปีหน้าจะไปได้ดีแค่ไหน</p>
+          <p className="note">แผนปัจจุบันตั้งเป้ารายได้ {baht(v.planRev)}/เดือน · ทำได้จริงเฉลี่ย {baht(v.avgRev)}/เดือน</p>
+          <h3>ขึ้นเงินเดือนประจำปี</h3>
+          <p className="note">เงินเดือนรวมตอนนี้ {baht(v.pay)}/เดือน · Mercer คาดค่าเฉลี่ยการขึ้นเงินเดือนในไทยปี 2569 ราว 5.2%</p>
+          <div className="choices">{v.raise.map(([x, t, d]) => <label key={x}><input type="radio" name="aRaise" value={x} defaultChecked={x === 5} /><b>{t}</b><span>+{baht(v.pay * x / 100)}/เดือน · {d}</span></label>)}</div>
+          <h3>โบนัสสิ้นปี</h3>
+          <div className="choices">{v.bonus.map(([x, t, d]) => <label key={x}><input type="radio" name="aBonus" value={x} defaultChecked={x === v.bonusDefault} /><b>{t}</b><span>{baht(v.pay * x)} · {d}</span></label>)}</div>
+          <p className="note">โบนัสเป็นเงินออกครั้งเดียว ขวัญดีขึ้นชั่วคราวราว 3 เดือนแล้วจางไป ส่วนการขึ้นเงินเดือนเป็นต้นทุนถาวรทุกเดือนต่อจากนี้ เดือนนี้ปรับแผนกลยุทธ์ได้โดยไม่เสียแต้มเวลา</p>
+          <button className="pri" data-act="annualdo">ยืนยันงบปีหน้า</button>
+        </>
+      );
+    case 'annualDone':
+      return (
+        <>
+          <h2><span className="ptitle">เริ่มปีที่ {v.y}</span></h2>
+          <p>ขึ้นเงินเดือน {v.r}% · โบนัส {v.b} เดือน ({baht(v.bonusAmt)}) · เงินเดือนรวมใหม่ {baht(v.newPay)}/เดือน</p>
+          {v.lossBonus ? <p className="warn">ปีนี้ขาดทุนแต่จ่ายโบนัส ทีมดีใจ แต่เงินสดลดลงในช่วงที่บริษัทยังไม่มีกำไร</p> : null}
+          {v.r === 0 ? <p className="warn">ไม่ขึ้นเงินเดือนเลย ขวัญกำลังใจลดลง และคนเก่งมีโอกาสถูกดึงตัวเร็วขึ้น</p> : null}
+          <p className="note">ไปที่หน้ากลยุทธ์เพื่อทบทวนแผนปีหน้าได้เลย เดือนนี้ปรับแผนฟรี</p>
+          <button className="pri" data-act="afterMonth">ต่อ</button>
         </>
       );
     case 'event':

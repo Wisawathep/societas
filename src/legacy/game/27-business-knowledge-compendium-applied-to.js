@@ -72,18 +72,17 @@ function rrDo(t,c){const v=t.dataset.v,R=risks().find(r=>r.c===c);if(!R)return;l
  S.rr=S.rr||{};S.rr[c]={k:v,m:S.month};comp('risk',v==='accept'?(R.s>=6?25:R.s>=4?55:75):80);learn('riskresp');log(`รับมือความเสี่ยง "${R.t}": ${msg}`);render();save();showQueue()}
 
 // ----- 1:1 with situational leadership + two-factor -----
-function ooOpts(p,C){const g=mode()==='guided',O=ENGINE.oneOnOneOptions(S,p,B);
- return `<h3 style="margin-top:12px">คุณจะตอบสนองอย่างไร</h3>${O.map(([v,l,h])=>`<button class="opt" data-act="oo" data-id="${p.id}" data-v="${v}"><b>${esc(l)}</b>${g?`<span class="hint">${esc(h)}</span>`:''}</button>`).join('')}<button data-act="close">แค่รับฟังไว้ก่อน</button>`}
+// ooOpts: src/ui/modals.tsx (oneOnOne)
 function ooDo(t,id){const p=S.team.find(x=>x.id===id),v=t.dataset.v;if(!p)return close();const {dm,fit,msg}=ENGINE.oneOnOne(S,p,v,B,learn);
  comp('people',fit);learn('situational');log(`1:1 ${p.n}: ${msg}`);
- modal(`<h2><span class="ptitle">ผลการคุย</span></h2><p>${esc(msg)}</p><p class="note">ขวัญกำลังใจ ${dm>=0?'+':''}${dm} · ความเหมาะของสไตล์ผู้นำกับคนนี้ ${fit>=80?'สูง':fit>=50?'กลาง':'ต่ำ'} (Situational Leadership: เลือกสไตล์ตามทักษะและความพร้อมของแต่ละคน)</p><button class="pri" data-act="close">ปิด</button>`)}
+ modal('',{k:'ooResult',msg,dm,fit})}
 
 // ----- Balanced Scorecard (annual) -----
-function bscHTML(Y){const y=Y.y,H=S.hist.filter(h=>yr(h.m)===y),rv=H.reduce((a,h)=>a+h.rev,0),dc=H.reduce((a,h)=>a+(h.dc||0),0),D=S.deals.filter(d=>d.stage==='won'&&d.proj&&d.doneM&&yr(d.doneM)===y),
+// Balanced Scorecard rows of a year, drawn by src/ui/modals.tsx (annual)
+function bscRows(Y){const y=Y.y,H=S.hist.filter(h=>yr(h.m)===y),rv=H.reduce((a,h)=>a+h.rev,0),dc=H.reduce((a,h)=>a+(h.dc||0),0),D=S.deals.filter(d=>d.stage==='won'&&d.proj&&d.doneM&&yr(d.doneM)===y),
  ont=D.filter(d=>{const c=CLIENTS[d.id];return c&&String(c.type).startsWith('gov')?d.doneM<(d.due||99999):d.doneM<=(d.proj.start||d.wonM)+(d.proj.planM||3)}).length,q=D.length?Math.round(D.reduce((a,d)=>a+d.proj.q,0)/D.length):'-',
  ma=(S.ma||[]).filter(m=>m.fee>0).length,rep=S.deals.filter(d=>d.parent).length,ak=S.team.length?(S.team.reduce((a,p)=>a+p.k,0)/S.team.length).toFixed(1):'-';learn('bsc');
- const r=(a,b)=>`<tr><td>${a}</td><td>${b}</td></tr>`;
- return `<h3>Balanced Scorecard ปีที่ ${y}</h3><table><tr><td>มุมมอง</td><td>ผลลัพธ์</td></tr>${r('การเงิน',`กำไร ${B(Y.pf)} · GM ${rv?pct(rv-dc,rv)+'%':'-'} · เงินสด ${B(Y.cash)}`)}${r('ลูกค้า',`หนังสือรับรองผลงาน ${portN()} ฉบับ · ลูกค้าแนะนำต่อ ${sigSum('ref',12)} ครั้ง · ลูกค้า MA ${ma} ราย · งานต่อยอดจากลูกค้าเดิม ${rep} งาน`)}${r('กระบวนการภายใน',`ส่งมอบ ${D.length} โครงการ ตรงเวลา ${ont} · คุณภาพเฉลี่ย ${q}`)}${r('การเรียนรู้และเติบโต',`ทักษะเฉลี่ย ${ak}/5 · ขวัญ ${Math.round(avgM())} · การ์ดความรู้ ${S.cards.length}`)}</table><p class="note">Kaplan & Norton: ตัวเลขการเงินบอกผลของอดีต อีก 3 มุมบอกว่าปีหน้าจะไปได้ดีแค่ไหน</p>`}
+ return [['การเงิน',`กำไร ${B(Y.pf)} · GM ${rv?pct(rv-dc,rv)+'%':'-'} · เงินสด ${B(Y.cash)}`],['ลูกค้า',`หนังสือรับรองผลงาน ${portN()} ฉบับ · ลูกค้าแนะนำต่อ ${sigSum('ref',12)} ครั้ง · ลูกค้า MA ${ma} ราย · งานต่อยอดจากลูกค้าเดิม ${rep} งาน`],['กระบวนการภายใน',`ส่งมอบ ${D.length} โครงการ ตรงเวลา ${ont} · คุณภาพเฉลี่ย ${q}`],['การเรียนรู้และเติบโต',`ทักษะเฉลี่ย ${ak}/5 · ขวัญ ${Math.round(avgM())} · การ์ดความรู้ ${S.cards.length}`]]}
 
 // ----- VRIO -----
 // vrioHTML: src/ui/KnowledgePanels.tsx (Vrio); rows [resource, valuable, rare, inimitable, organized]

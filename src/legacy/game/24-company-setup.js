@@ -62,7 +62,7 @@ function hire(id,o){
 function interview(id){if(!S.market.some(x=>x.id===id)||!spend(1))return;const c=ENGINE.interview(S,id);log(`สัมภาษณ์ ${c.n}: ทักษะจริง ${c.k}/5 (เรซูเม่บอก ${c.claim}/5) นิสัย: ${c.tr}`);learn('hiring');render();save();showQueue()}
 function fire(id){
  const p=S.team.find(x=>x.id===id);if(!p)return;const {ten,sev,tot}=ENGINE.severance(S,p);
- modal(`<h2><span class="ptitle">เลิกจ้าง ${esc(p.n)}?</span></h2><p>อายุงาน ${ten} เดือน · ค่าชดเชยตามกฎหมาย ${sev?Math.round(sev*30)+' วัน':'ยังอยู่ในช่วงทดลองงาน ไม่ครบ 120 วัน ไม่ต้องจ่าย'} · ค่าจ้างแทนการบอกกล่าวล่วงหน้า 1 งวด</p><p class="big">${B(tot)}</p><p class="note">ทีมที่เหลือจะเสียขวัญกำลังใจ</p><div class="acts"><button class="pri" id="fGo">ยืนยันเลิกจ้าง</button><button data-act="close">ยกเลิก</button></div>`);
+ modal('',{k:'fire',name:p.n,ten,sev,tot});
  $('fGo').onclick=()=>{ENGINE.dismiss(S,p,rnd,{learn,xcost:(l,a)=>xcost(l,a),review:k=>revAdd(k),repAdj:(x,s,w)=>repAdj(x,s,w)});log(`เลิกจ้าง ${p.n} จ่ายค่าชดเชยและค่าจ้างแทนการบอกกล่าวรวม ${B(tot)}`);learn('severance');close()};
 }
 // finance() is React now (src/ui/Finance.tsx); renderView still queues the forecast card

@@ -1,10 +1,11 @@
 // HR parity: the build before the port (legacy/index.v10.html) against today's legacy HR
 // functions, which now call ENGINE (src/engine/hr.ts + src/content/hr.json), both run in the
 // same jsdom realm. Compares the whole state and the modal for candidates, offers, interviews,
-// dismissal, one-on-ones and the annual pay review.
+// dismissal, one-on-ones and the annual pay review. Pop-ups moved to React views are compared
+// with reactInRealm().mbox().
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { buildOracle, clashPrelude, type BuildOracle } from './oracle-build';
+import { buildOracle, clashPrelude, reactInRealm, type BuildOracle } from './oracle-build';
 import * as ENGINE from '../../src/engine';
 import { mulberry32, pick, type Rng } from '../../src/engine/rng';
 
@@ -22,10 +23,12 @@ function fnSource(src: string, name: string): string {
 const constSource = (src: string, name: string) => { const a = src.indexOf(`const ${name}=`); return src.slice(a, src.indexOf('\n', a)); };
 
 const NEW_SRC = [
+  fnSource(file('08-modal.js'), 'modal'), // pop-ups are React views since the pop-up port
   fnSource(file('04-company-profile-options.js'), 'genCand'),
   ...['hire', 'interview', 'fire'].map((n) => fnSource(file('24-company-setup.js'), n)),
   fnSource(file('25-hybrid-business-sim-virtual-company.js'), 'oneone'),
-  ...['ooOpts', 'ooDo'].map((n) => fnSource(file('27-business-knowledge-compendium-applied-to.js'), n)),
+  fnSource(file('27-business-knowledge-compendium-applied-to.js'), 'ooDo'),
+  fnSource(file('27-business-knowledge-compendium-applied-to.js'), 'bscRows'),
   ...['annualReview', 'annualDo'].map((n) => fnSource(file('14-long-play-events-each-grounded-in-a-lear.js'), n)),
   constSource(file('32-reputation-no-single-score-hidden-per-gr.js'), 'hireNo'),
 ].join('\n');
@@ -34,12 +37,15 @@ type Side = Record<string, (...a: any[]) => any>;
 
 const ROLES = ['Project Manager (PM)', 'Business Analyst (BA)', 'Junior Developer', 'Senior Developer', 'DevOps Engineer', 'QA Engineer', 'Account Manager'];
 
+let realm: Awaited<ReturnType<typeof reactInRealm>>;
+
 async function setup() {
   const L = await buildOracle('v10');
+  realm ??= await reactInRealm(L);
   L.ev('Date.now=()=>1800000000000');
   (L.ev('window') as any).__E = ENGINE;
   // legacy names that clash with engine exports are renamed in the bundle: shadow them here
-  const NEW = L.ev<Side>(`(()=>{const ENGINE=window.__E;${clashPrelude(Object.keys(ENGINE))}\n\n${NEW_SRC}\n;return {${NAMES.join(',')}}})()`);
+  const NEW = L.ev<Side>(`(()=>{const ENGINE=window.__E,UI=window.__UI;${clashPrelude(Object.keys(ENGINE))}\n\n${NEW_SRC}\n;return {${NAMES.join(',')}}})()`);
   const OLD = L.ev<Side>(`({${NAMES.join(',')}})`);
   return { L, NEW, OLD };
 }
@@ -54,13 +60,18 @@ function company(r: Rng, base: any) {
   s.team = Array.from({ length: ri(1, 7) }, (_, i) => ({ id: 'p' + i, n: 'คน' + i, r: pick(r, ROLES), k: ri(1, 5), s: ri(15, 110) * 1000, m: ri(20, 95), tr: pick(r, ['', 'ย้ายงานบ่อย', 'สอนเก่ง']), h: ri(0, s.month), tm: 3, as: pick(r, ['', 'clinic', 'train', 'sales']) }));
   if (r() < 0.5) { s.rb = { govs: 50, corp: 50, sme: 50, talent: ri(20, 80), bank: 50 }; s.rm = []; }
   s.years = [{ y: 1, rev: 3e6, cost: 2.5e6, pf: ri(-500000, 900000), tax: 0, cash: s.cash, team: s.team.length, rep: 50, cards: 3 }];
+  // a year before it (the review compares with last year), sometimes from an old save without tax and with rep 0
+  if (r() < 0.5) s.years.unshift(r() < 0.5 ? { y: 0, rev: 2e6, cost: 2.1e6, pf: -100000, tax: 0, cash: 800000, team: 3, rep: 40, cards: 1 } : { y: 0, rev: 2e6, cost: 2.1e6, pf: -100000, cash: 800000, team: 3, rep: 0, cards: 1 });
   s.used = [];
   return s;
 }
 
-const snap = (L: BuildOracle) => JSON.parse(JSON.stringify({ S: L.getS(), modal: L.ev("document.getElementById('mbox').innerHTML") }));
+const snap = (L: BuildOracle) => {
+  expect(realm.errors).toEqual([]);
+  return JSON.parse(JSON.stringify({ S: L.getS(), modal: realm.mbox() }));
+};
 function both(L: BuildOracle, OLD: Side, NEW: Side, s: any, seed: number, act: (side: Side) => void) {
-  const out = [OLD, NEW].map((side) => { L.setS(JSON.parse(JSON.stringify(s))); L.ev('CANDN=0'); L.ev("document.getElementById('mbox').innerHTML='';document.getElementById('modal').classList.remove('open')"); L.seed(seed); act(side); return snap(L); });
+  const out = [OLD, NEW].map((side) => { L.setS(JSON.parse(JSON.stringify(s))); realm.sync(); L.ev('CANDN=0'); L.ev("document.getElementById('mbox').innerHTML='';document.getElementById('modal').classList.remove('open')"); L.seed(seed); act(side); return snap(L); });
   expect(out[1]).toEqual(out[0]);
 }
 
@@ -102,8 +113,9 @@ describe('HR matches the build before the port (legacy/index.v10.html)', () => {
   it('annual pay review: every raise and bonus', async () => {
     const { L, NEW, OLD } = await setup();
     const r = mulberry32(6), base = L.getS();
-    for (let n = 0; n < 12; n++) {
+    for (let n = 0; n < 24; n++) {
       const s = company(r, base);
+      both(L, OLD, NEW, s, n, (x) => x.annualReview!()); // the review pop-up itself
       for (const raise of [0, 3, 5, 8]) for (const bonus of [0, 0.5, 1, 2]) {
         both(L, OLD, NEW, s, n, (x) => {
           x.annualReview!();

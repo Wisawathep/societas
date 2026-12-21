@@ -93,7 +93,8 @@ bundle, so eval sees the engine version; `clashPrelude()` puts today's legacy de
     business outcomes (`src/ui/KnowledgePanels.tsx`).
     Pop-ups: legacy `modal(html, view)` draws a React view from `src/ui/modals.tsx` (legacy module `UI`)
     inside #mbox when given one; done: learning cards (codex + unlock queue), MA and OD (with the
-    shared `Options` and `Advisor` parts), monthly events + results, Go/No-Go gate, kick-off, new client (PESTEL/Cynefin tags from
+    shared `Options` and `Advisor` parts), monthly events + results, Go/No-Go gate, kick-off, new client, 1:1,
+    dismissal, annual review (PESTEL/Cynefin tags from
     `src/content/tags.json`). Legacy code must never edit a React pop-up's DOM (React then fails to
     unmount it): e.g. the Cynefin probe calls `UI.probeResult` instead. Parity tests that render React views in the oracle realm
     use `reactInRealm()` from `tests/legacy/oracle-build.ts` (realm window for react-dom, bridge
