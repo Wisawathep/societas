@@ -1,13 +1,36 @@
 // Learning & assessment screen (legacy renderLearn). The scores still come from legacy scoring
 // functions through the bridge; charts and bars that are legacy HTML are embedded as is.
+import { Fragment } from 'react';
 import { CompetencyBars } from './Panels';
 import { legacyHelpers, useGame } from '../store/bridge';
 import { CARDS } from '../content/cards';
-import { Html } from './Html';
 import { Outcomes } from './KnowledgePanels';
 
 const LG = ['Business & Strategic Thinking', 'Finance & Business Management', 'Systems Thinking & Software Business'];
 const DIMS = ['เข้าใจปัญหา', 'หาข้อมูลพอ', 'ผลกระทบการเงิน', 'ประเมินความเสี่ยง', 'อธิบายเหตุผลได้'];
+
+const LG_COL = ['var(--hot)', 'var(--yel)', '#3fe0d0'];
+interface History { m: number; lg?: (number | null)[] }
+
+/** Learning-goal scores month by month (legacy lgSVG). */
+export function LearnChart({ hist }: { hist: History[] }) {
+  const H = hist.filter((h) => h.lg);
+  if (H.length < 2) return <p className="note">จะเห็นกราฟหลังจบเดือนอย่างน้อย 2 เดือน</p>;
+  const W = 560, Hh = 170, x = (i: number) => 40 + i * (W - 60) / (H.length - 1), y = (v: number | null | undefined) => Hh - 24 - (v || 0) / 100 * (Hh - 40);
+  return (
+    <>
+      <svg viewBox={`0 0 ${W} ${Hh}`} width="100%" role="img" aria-label="พัฒนาการคะแนน 3 เป้าหมายการเรียนรู้">
+        {[0, 50, 100].map((v) => <Fragment key={v}><line x1="40" x2={W - 20} y1={y(v)} y2={y(v)} stroke="#333" /><text x="34" y={y(v) + 4} textAnchor="end">{v}</text></Fragment>)}
+        {LG.map((_, j) => {
+          const pts = H.map((h, i) => (h.lg![j] == null ? '' : x(i) + ',' + y(h.lg![j]))).filter(Boolean);
+          return pts.length ? <polyline key={j} fill="none" stroke={LG_COL[j]} strokeWidth="3" points={pts.join(' ')} /> : null;
+        })}
+        <text x="40" y={Hh - 4}>เดือน {H[0]!.m}</text><text x={W - 20} y={Hh - 4} textAnchor="end">เดือน {H[H.length - 1]!.m}</text>
+      </svg>
+      <p className="note">{LG.map((g, j) => <Fragment key={g}>{j ? ' · ' : ''}<span style={{ color: LG_COL[j] }}>■</span> {g}</Fragment>)}</p>
+    </>
+  );
+}
 
 interface Decision { m: number; title: string; score: number; why?: string; dims: [string, number, string][] }
 
@@ -40,7 +63,7 @@ export function Learn() {
           </div>
         </section>
         <Outcomes />
-        <section className="pan"><h2><span className="ptitle">พัฒนาการ</span></h2><Html html={H.lgSVG()} /></section>
+        <section className="pan"><h2><span className="ptitle">พัฒนาการ</span></h2><LearnChart hist={(s.hist as History[]) || []} /></section>
         <section className="pan">
           <h2><span className="ptitle">จุดบอดที่ระบบเห็น</span> <span className="note">สิ่งที่คนอื่นเห็นแต่เราไม่เห็น</span></h2>
           {bs.length ? bs.map(([t, d, c], i) => (

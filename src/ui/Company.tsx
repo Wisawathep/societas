@@ -8,6 +8,7 @@ import { portfolioCount, repOverall } from '../engine/reputation';
 import { CARDS } from '../content/cards';
 import { Html } from './Html';
 import { ClientAvatar } from './Portraits';
+import { AchCard } from './Achievements';
 import { baht } from './format';
 import rolesJson from '../content/legacy/ROLES.json';
 import ceoJson from '../content/legacy/CEO_BG.json';
@@ -79,7 +80,7 @@ export function Company() {
           </section>
           <section className="pan">
             <h2><span className="ptitle">ความสำเร็จ</span> <span className="note">{Object.keys(ach).length}/{H.achs().length} · {H.achPts()} แต้ม</span> <button className="sm" data-go="achieve">ดูทั้งหมด</button></h2>
-            {got.length ? <Html html={got.map((a) => H.achCard(a)).join('')} /> : <p className="note">ยังไม่ได้ปลดล็อก ลองเปิดหน้าความสำเร็จดูว่าเป้าไหนใกล้ที่สุด</p>}
+            {got.length ? got.map((a) => <AchCard key={a.id} a={a} got={ach[a.id]} />) : <p className="note">ยังไม่ได้ปลดล็อก ลองเปิดหน้าความสำเร็จดูว่าเป้าไหนใกล้ที่สุด</p>}
           </section>
         </div>
         <div>

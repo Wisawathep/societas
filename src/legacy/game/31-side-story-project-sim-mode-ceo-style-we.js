@@ -205,10 +205,5 @@ function checkAch(){if(!S.profile)return;const first=!S.ach;S.ach=S.ach||{};cons
 function showToast(){const el=$('achToast');if(!el||ATT||!ATQ.length)return;const a=ATQ.shift();
  el.innerHTML=`<span class="medal ${a.tr}" aria-hidden="true"></span><span><small>ปลดล็อกความสำเร็จ · ${ATIER[a.tr][0]} +${ATIER[a.tr][1]}</small><b>${esc(a.t)}</b></span>`;el.hidden=false;
  ATT=setTimeout(()=>{el.hidden=true;ATT=null;showToast()},4200)}
-function achCard(a){const got=(S.ach||{})[a.id];let r=[0,1];try{r=a.f()}catch(e){}const pc=Math.min(100,Math.round(r[0]/r[1]*100)),hid=a.sec&&!got;
- const big=r[1]>=1e5?x=>B(x):x=>Math.round(x).toLocaleString('th-TH');
- return `<div class="achc ${got?'got':''} t-${a.tr}"><span class="medal ${got?a.tr:'off'}" aria-hidden="true"></span><div><b>${hid?'ความสำเร็จลับ':esc(a.t)}</b><span class="note">${hid?'คำใบ้: '+esc(a.sec):esc(a.d)}</span>
- ${got?`<span class="adone">ปลดล็อกเดือนที่ ${got} · ${ATIER[a.tr][0]} +${ATIER[a.tr][1]}</span>`:hid?'':`<div class="apb" role="progressbar" aria-valuenow="${pc}" aria-valuemin="0" aria-valuemax="100" aria-label="ความคืบหน้า"><i style="width:${pc}%"></i></div><span class="note">${r[1]>1?big(r[0])+' / '+big(r[1]):'ยังไม่สำเร็จ'} · ${ATIER[a.tr][0]} ${ATIER[a.tr][1]} แต้ม</span>`}
- ${CARDS[a.c]&&!hid?`<button class="sm" data-act="card" data-id="${a.c}">หลักคิด: ${esc(CARDS[a.c].t.split(':')[0])}</button>`:''}</div></div>`}
 // renderAch() is React now (src/ui/Achievements.tsx)
 // ---- rep.js ----
