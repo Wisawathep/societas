@@ -179,10 +179,7 @@ const KRS={
 const OBJ=['เติบโตอย่างมีกำไร','ส่งมอบดีจนลูกค้าบอกต่อ','ทีมแข็งแรงพร้อมโต','เงินสดมั่นคง'];
 const kpiH=()=>[['ใบแจ้งหนี้เกินกำหนด',(S.inv||[]).filter(v=>v.st==='open'&&S.month>v.due).length,'0 ใบ'],['โครงการ Delayed',actDeals().filter(d=>pstat(d,true).real===2&&knownP(d)).length,'0 โครงการ'],['ขวัญกำลังใจเฉลี่ย',Math.round(avgM()),'อย่างน้อย 65']];
 function okrOpen(){learn('okr');const fm=x=>x?B(x):'0';
- modal(`<p class="note">ไตรมาส ${qid()} · ไม่ใช้แต้มเวลา</p><h2><span class="ptitle">ตั้ง OKR ไตรมาสนี้</span></h2><label for="okO">Objective (เป้าหมายเชิงคุณภาพ)</label><select id="okO">${OBJ.map(o=>`<option>${o}</option>`).join('')}</select>
- <p class="note" style="margin-top:10px">เลือก Key Result 2-3 ข้อ แล้วตั้งตัวเลขเอง ตามแนวของ Doerr เป้าที่ดีควรท้าทายจนทำได้ราว 60-70% ไม่ใช่ทำได้ 100% ทุกครั้ง</p>${Object.entries(KRS).map(([k,x])=>`<label class="cand"><input type="checkbox" name="okr" value="${k}"><div><b>${esc(x[0])}</b><br><span class="note">ไตรมาสก่อน/ตอนนี้ ${x[4]?fm(x[5]()):x[5]()} · เป้าแนะนำ ${x[4]?fm(x[1]()):x[1]()}</span><br><input type="number" id="okt-${k}" value="${x[1]()}" step="${x[4]?10000:k==='skill'?0.1:1}" style="max-width:200px"></div></label>`).join('')}
- <h3 style="margin-top:12px">KPI สุขภาพที่ต้องรักษาตลอด (ไม่ใช่ OKR)</h3><table>${kpiH().map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>เกณฑ์ ${r[2]}</td></tr>`).join('')}</table><p class="note">OKR คือเรื่องที่อยากเปลี่ยนให้ดีขึ้น ส่วน KPI สุขภาพคือเรื่องที่ห้ามหลุด ถ้านำมาเป็น OKR จะได้ 100% ง่ายๆ และไม่ได้ผลักองค์กรไปข้างหน้า</p>
- <div class="acts"><button class="pri" data-act="okrdo">ตั้ง OKR</button><button data-act="close">ไว้ก่อน</button></div>`)}
+ modal('',{k:'okr',q:qid(),objs:OBJ,kpi:kpiH(),krs:Object.entries(KRS).map(([k,x])=>({k,l:x[0],now:String(x[4]?fm(x[5]()):x[5]()),rec:String(x[4]?fm(x[1]()):x[1]()),val:x[1](),step:x[4]?10000:k==='skill'?0.1:1}))})}
 function okrDo(){const ks=[...document.querySelectorAll('input[name=okr]:checked')].map(i=>i.value).slice(0,3);if(ks.length<2)return toast('เลือก Key Result อย่างน้อย 2 ข้อ');
  const tg={};let st=0;ks.forEach(k=>{const x=KRS[k],v=+(($('okt-'+k)||{}).value)||x[1](),b=x[5]();tg[k]=v;const r=b>0?v/b:v>0?2:1;st+=r>=1.1&&r<=2?1:r>2?.5:0});
  S.okr={q:qid(),obj:$('okO').value,krs:ks,tg,b:{m:qStartM(),cards:S.cards.length}};comp('strat',50+Math.round(st/ks.length*40));

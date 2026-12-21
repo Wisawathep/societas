@@ -116,6 +116,10 @@ const REFLECT = ['ทางนี้เสี่ยงหรือแก้ป�
  * - reflect: the process reflection after a proposal, bid or event (5 dims, score, the player's
  *   reason); its button runs legacy CONT.
  * - five: Five Forces answers vs the expert view for one market.
+ * - replan: a new version of the strategy plan (PlanForm + reason); inputs stay uncontrolled
+ *   (legacy readPlan / replanDo read them by name and id).
+ * - okr: set this quarter's OKR (objective, 2-3 key results with own targets) next to the health
+ *   KPIs; inputs stay uncontrolled (legacy okrDo reads them).
  * - event / evResult: a monthly event (arrives as a mail) and the result of the answer;
  *   `sc` = process score 0-2 shown as a reflection, null when hidden (blind mode).
  */
@@ -147,6 +151,8 @@ export type ModalView =
   | { k: 'month'; m: number; next: number; lines: [string, number][]; net: number; cash: number; rev: number; cost: number; util: number; busy: number; team: number; gov: GovResult[]; over: boolean; end: MonthEnd | null; done: boolean }
   | { k: 'reflect'; title: string; dims: [n: string, v: number, t: string][]; score: number; why: string }
   | { k: 'five'; seg: string; sc: number; attr: number; rows: [l: string, note: string, mine: string, expert: string, hit: boolean][] }
+  | { k: 'replan'; v: number; plan: Plan; strats: [k: string, t: string, d: string][] }
+  | { k: 'okr'; q: string; objs: string[]; kpi: [l: string, v: number, c: string][]; krs: { k: string; l: string; now: string; rec: string; val: number; step: number }[] }
   | { k: 'event'; ek: string; mail: EventMail; h: string; b: string; opts: Opt[]; card: string }
   | { k: 'evResult'; out: string; sc: number | null };
 
@@ -230,6 +236,27 @@ function BidPrep({ v }: { v: Extract<ModalView, { k: 'bidPrep' }> }) {
 
 /** What a fixed-length game ends with (shown in the last month summary). */
 export interface MonthEnd { len: number; name: string; profit: number; refs: number; own: number; cards: number; allCards: number; tax: { closed: number; open: number; credit: number } }
+
+/** A strategy plan as legacy stores it in S.plans. */
+export interface Plan { strat: string; gm: number; rev: number; swot?: Record<string, string> }
+
+const SWOT: [k: string, n: string, ph: string][] = [['s', 'จุดแข็ง (Strengths)', 'เช่น ทีมเขียนระบบเร็ว'], ['w', 'จุดอ่อน (Weaknesses)', 'เช่น ยังไม่มีผลงานรัฐ'], ['o', 'โอกาส (Opportunities)', 'เช่น SME ย้ายจาก Excel'], ['t', 'อุปสรรค (Threats)', 'เช่น คู่แข่งตัดราคา']];
+
+/** Strategy, GM and revenue targets and SWOT, prefilled from `x` (legacy planForm). */
+export function PlanForm({ x, strats }: { x: Plan; strats: [string, string, string][] }) {
+  return (
+    <>
+      <h3>กลยุทธ์การแข่งขัน</h3>
+      <div className="choices">{strats.map(([k, t, d]) => <label key={k}><input type="radio" name="pStrat" value={k} defaultChecked={k === x.strat} /><b>{t}</b><span>{d}</span></label>)}</div>
+      <div className="grid2">
+        <div><label htmlFor="pGm">เป้ากำไรขั้นต้น (%) <span className="note">คิดจากต้นทุนตรงของโครงการ ต้องพอจ่ายค่าออฟฟิศ คนว่าง และเหลือกำไร บริษัทบริการไอทีส่วนใหญ่อยู่ราว 30-50%</span></label><input id="pGm" type="number" min={0} max={80} defaultValue={x.gm} /></div>
+        <div><label htmlFor="pRev">เป้ารายได้ต่อเดือน (บาท)</label><input id="pRev" type="number" step={50000} defaultValue={x.rev} /></div>
+      </div>
+      <h3>SWOT</h3>
+      <div className="grid2">{SWOT.map(([k, n, ph]) => <div key={k}><label htmlFor={'sw' + k}>{n}</label><textarea id={'sw' + k} rows={2} placeholder={ph} defaultValue={x.swot?.[k] || ''} /></div>)}</div>
+    </>
+  );
+}
 
 const WHT = {
   gov: 'หน่วยงานรัฐหักภาษี ณ ที่จ่าย 1%',
@@ -470,6 +497,32 @@ export function View({ v }: { v: ModalView }) {
           <p className="note">มุมมองผู้เชี่ยวชาญเป็นการประเมินเชิงคุณภาพสำหรับ Software House ขนาดเล็กในไทย ใช้เทียบวิธีคิด ไม่ใช่คำตอบตายตัว</p>
           <Advisor card="porter5" />
           <button className="pri" data-act="close">ปิด</button>
+        </>
+      );
+    case 'replan':
+      return (
+        <>
+          <h2><span className="ptitle">ปรับแผนกลยุทธ์ v{v.v}</span></h2>
+          <p className="note">แผนตั้งต้นจะไม่ถูกแก้ ฉบับใหม่จะถูกเก็บต่อท้าย</p>
+          <PlanForm x={v.plan} strats={v.strats} />
+          <label htmlFor="rpWhy">ทำไมต้องปรับ (อ้างอิงส่วนต่างจากแผนหรือเหตุการณ์ที่เกิดขึ้น)</label><textarea id="rpWhy" rows={3} />
+          <div className="acts"><button className="pri" data-act="replando">บันทึกแผนใหม่ (2)</button><button data-act="close">ยกเลิก</button></div>
+        </>
+      );
+    case 'okr':
+      return (
+        <>
+          <p className="note">ไตรมาส {v.q} · ไม่ใช้แต้มเวลา</p>
+          <h2><span className="ptitle">ตั้ง OKR ไตรมาสนี้</span></h2>
+          <label htmlFor="okO">Objective (เป้าหมายเชิงคุณภาพ)</label><select id="okO">{v.objs.map((o) => <option key={o}>{o}</option>)}</select>
+          <p className="note" style={{ marginTop: 10 }}>เลือก Key Result 2-3 ข้อ แล้วตั้งตัวเลขเอง ตามแนวของ Doerr เป้าที่ดีควรท้าทายจนทำได้ราว 60-70% ไม่ใช่ทำได้ 100% ทุกครั้ง</p>
+          {v.krs.map((x) => (
+            <label key={x.k} className="cand"><input type="checkbox" name="okr" value={x.k} /><div><b>{x.l}</b><br /><span className="note">ไตรมาสก่อน/ตอนนี้ {x.now} · เป้าแนะนำ {x.rec}</span><br /><input type="number" id={'okt-' + x.k} defaultValue={x.val} step={x.step} style={{ maxWidth: 200 }} /></div></label>
+          ))}
+          <h3 style={{ marginTop: 12 }}>KPI สุขภาพที่ต้องรักษาตลอด (ไม่ใช่ OKR)</h3>
+          <table><tbody>{v.kpi.map(([l, x, c]) => <tr key={l}><td>{l}</td><td>{x}</td><td>เกณฑ์ {c}</td></tr>)}</tbody></table>
+          <p className="note">OKR คือเรื่องที่อยากเปลี่ยนให้ดีขึ้น ส่วน KPI สุขภาพคือเรื่องที่ห้ามหลุด ถ้านำมาเป็น OKR จะได้ 100% ง่ายๆ และไม่ได้ผลักองค์กรไปข้างหน้า</p>
+          <div className="acts"><button className="pri" data-act="okrdo">ตั้ง OKR</button><button data-act="close">ไว้ก่อน</button></div>
         </>
       );
     case 'tor':

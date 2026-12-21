@@ -1,8 +1,8 @@
 // ===== strategy screen =====
 // renderStrategy() is React now (src/ui/Strategy.tsx)
 function replan(){const cur=plan();if(S.ap<2&&S.freeReplan!==S.month)return toast('แต้มเวลาไม่พอเดือนนี้');learn('variance');
- modal(`<h2><span class="ptitle">ปรับแผนกลยุทธ์ v${cur.v+1}</span></h2><p class="note">แผนตั้งต้นจะไม่ถูกแก้ ฉบับใหม่จะถูกเก็บต่อท้าย</p>${planForm(cur)}<label for="rpWhy">ทำไมต้องปรับ (อ้างอิงส่วนต่างจากแผนหรือเหตุการณ์ที่เกิดขึ้น)</label><textarea id="rpWhy" rows="3"></textarea>
- <div class="acts"><button class="pri" data-act="replando">บันทึกแผนใหม่ (2)</button><button data-act="close">ยกเลิก</button></div>`)}
+ modal('',{k:'replan',v:cur.v+1,plan:cur,strats:Object.entries(STRAT).map(([k,o])=>[k,o.t,o.d])})}
+// planForm: the setup wizard's plan step (the replan pop-up draws src/ui/modals.tsx PlanForm)
 function planForm(x){return `<h3>กลยุทธ์การแข่งขัน</h3><div class="choices">${Object.entries(STRAT).map(([k,o])=>`<label><input type="radio" name="pStrat" value="${k}" ${k===x.strat?'checked':''}><b>${esc(o.t)}</b><span>${esc(o.d)}</span></label>`).join('')}</div>
  <div class="grid2"><div><label for="pGm">เป้ากำไรขั้นต้น (%) <span class="note">คิดจากต้นทุนตรงของโครงการ ต้องพอจ่ายค่าออฟฟิศ คนว่าง และเหลือกำไร บริษัทบริการไอทีส่วนใหญ่อยู่ราว 30-50%</span></label><input id="pGm" type="number" min="0" max="80" value="${x.gm}"></div><div><label for="pRev">เป้ารายได้ต่อเดือน (บาท)</label><input id="pRev" type="number" step="50000" value="${x.rev}"></div></div>
  <h3>SWOT</h3><div class="grid2">${[['s','จุดแข็ง (Strengths)','เช่น ทีมเขียนระบบเร็ว'],['w','จุดอ่อน (Weaknesses)','เช่น ยังไม่มีผลงานรัฐ'],['o','โอกาส (Opportunities)','เช่น SME ย้ายจาก Excel'],['t','อุปสรรค (Threats)','เช่น คู่แข่งตัดราคา']].map(([k,n,ph])=>`<div><label for="sw${k}">${n}</label><textarea id="sw${k}" rows="2" placeholder="${ph}">${esc((x.swot||{})[k]||'')}</textarea></div>`).join('')}</div>`}
