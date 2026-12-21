@@ -14,7 +14,7 @@ document.addEventListener('click',e=>{
  if(a==='extend'){if(S.broke||S.cash<0||(LEN()>0&&S.month<=LEN()-1))return;S.profile.len=0;S.over=false;if(cal(S.month-1)===12)S.annualPend=true;/* review flows #20 */log('ตัดสินใจบริหารบริษัทต่อ ไม่กำหนดเวลาจบ');$('modal').classList.remove('open');save();go('hq');return}
  if(a==='annualdo')return annualDo();
  if(a==='close')return close();
- if(a==='howto'){menuOpen(false);const sec=$('v-howto').querySelector('section');modal(`<div class="howpop">${sec.innerHTML}</div><div class="acts"><button class="pri" data-act="howx">เข้าใจแล้ว</button></div>`);$('mbox').querySelector('.mx').focus({preventScroll:true});$('mbox').scrollTop=0;$('modal').scrollTop=0;return}
+ if(a==='howto'){menuOpen(false);const sec=$('v-howto').querySelector('section');modal('',{k:'howto',html:sec.innerHTML});$('mbox').querySelector('.mx').focus({preventScroll:true});$('mbox').scrollTop=0;$('modal').scrollTop=0;return}
  if(a==='howx'){$('modal').classList.remove('open');return}
  if(a==='slots')return slotModal('load');if(a==='slotx'){$('modal').classList.remove('open');if(VIEW==='title')renderTitle();return}
  if(a==='slotplay'){$('modal').classList.remove('open');return go(S.over?'company':'hq')}
@@ -23,7 +23,7 @@ document.addEventListener('click',e=>{
  if(a==='slotnewok')return slotNew(+id);
  if(a==='slotdel')return slotConfirm('del',+id);
  if(a==='slotdelok')return slotDel(+id);
- if(a==='newgame'){if(!S.profile)return setup();if(db)return slotModal('new');return modal(`<h2><span class="ptitle">ก่อตั้งบริษัทใหม่?</span></h2><p>บริษัทปัจจุบัน ${esc(S.profile.name)} จะถูกแทนที่${db?' บันทึกการประชุมเดิมยังอยู่ในฐานข้อมูล':' และเกมนี้ไม่ได้บันทึกลงฐานข้อมูล จึงย้อนกลับไม่ได้'}</p><div class="acts"><button class="pri" data-act="reset">เริ่มใหม่</button><button data-act="close">ยกเลิก</button></div>`)}
+ if(a==='newgame'){if(!S.profile)return setup();if(db)return slotModal('new');return modal('',{k:'newGame',name:S.profile.name,db:!!db})}
  if(a==='afilt'){AFILT=id;render();return}
  if(a==='mallread'){(S.mail||[]).forEach(m=>m.read=true);render();save();return}
  if(a==='mopen'){mailPop(false);MSEL=id;const x=(S.mail||[]).find(m=>m.id===id);if(x)x.read=true;if(VIEW!=='inbox')go('inbox');else render();save();return}
@@ -79,7 +79,7 @@ $('bMail').onclick=()=>{const on=$('mailPop').hidden;mailPop(on);if(on)$('mailPo
 $('bMenu').onclick=()=>menuOpen(!$('game').classList.contains('menuopen'));$('scrim').onclick=()=>menuOpen(false);
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('mailPop').hidden){mailPop(false);$('bMail').focus()}else if($('game').classList.contains('menuopen'))menuOpen(false)});
 $('bEnd').onclick=()=>{if(pendGuard())return;S.ap>0?askEnd():endMonth()};
-function askEnd(){modal(`<h2><span class="ptitle">ยังเหลือแต้มเวลา ${S.ap} แต้ม</span></h2><p>จบเดือนตอนนี้เลยไหม แต้มที่เหลือจะหายไป</p><div class="acts"><button class="pri" id="yEnd">จบเดือน</button><button data-act="close">กลับไปทำต่อ</button></div>`);$('yEnd').onclick=()=>{$('modal').classList.remove('open');endMonth()}}
+function askEnd(){modal('',{k:'askEnd',ap:S.ap});$('yEnd').onclick=()=>{$('modal').classList.remove('open');endMonth()}}
 document.addEventListener('change',e=>{const id=e.target.dataset&&e.target.dataset.as;if(!id)return;if(S.over){toast('เกมจบแล้ว');render();return}const p=S.team.find(x=>x.id===id);if(!p)return;p.as=e.target.value;if(p.as!=='train')p.tp=0;if(p.r==='Business Analyst (BA)'&&p.as&&p.as!=='train')learn('ba');if(p.r==='DevOps Engineer'&&p.as&&p.as!=='train')learn('devops');log(`${p.n}: ${e.target.selectedOptions[0].textContent}`);render();save();$('as-'+id)?.focus();showQueue()});
 document.addEventListener('change',e=>{const pid=e.target.dataset&&e.target.dataset.addp;if(!pid||!e.target.value)return;if(S.over){toast('เกมจบแล้ว');render();return}const p=S.team.find(x=>x.id===e.target.value);if(!p)return;p.as=pid;p.tp=0;if(p.r==='Business Analyst (BA)')learn('ba');const d=deal(pid);if(d&&d.proj&&pstat(d,true).real>=1)learn('brooks');log(`${p.n}: ย้ายเข้าโครงการ ${projName(pid)}`);render();save();showQueue()});
 $('aTeam').onclick=()=>{if(!spend(1))return;S.team.forEach(p=>p.m=clamp(p.m+7,0,100));log('CEO ใช้เวลาคุยกับทีมแบบตัวต่อตัว ขวัญกำลังใจดีขึ้น');if(avgM()>0)learn('herzberg');render();save();showQueue()};
