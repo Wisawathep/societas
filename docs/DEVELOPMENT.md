@@ -111,6 +111,8 @@ bundle, so eval sees the engine version; `clashPrelude()` puts today's legacy de
     (`tests/legacy/toasts.parity.test.ts`, e2e "React toasts"). Mentor chat: `src/ui/Advisor.tsx`
     (`tests/legacy/advisor.parity.test.ts`, e2e "mentor chat"); the AI executive answer is React state in Meeting.tsx. Saved meetings on the log page:
     `src/ui/MeetingHistory.tsx` (`tests/legacy/meetings.parity.test.ts`).
+    Side Story screens (home, role pages, chapter play, debrief, card overlay, toast): `src/ui/side/SideStory.tsx`
+    on #v-side (`tests/legacy/side-ui.parity.test.ts`); the BA project sim views stay legacy HTML shown inside it (step 14).
 14. ○ Side Story BA project sim (after James plays the prototype)
 
 Each step is a PR. The live artifact can be republished from `dist/index.html` at any step,
