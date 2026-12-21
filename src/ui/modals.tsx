@@ -14,6 +14,7 @@ import { netPrice, vatIncluded } from '../engine/projects';
 import { useRef, useState } from 'react';
 import TAGS from '../content/tags.json';
 import { GovResults, type GovResult } from './GovResult';
+import { Html } from './Html';
 import { PlanForm, SetupPlan, SetupProfile, SetupTeam, type Plan, type Setup1, type Setup3 } from './Setup';
 
 export { govText } from './GovResult';
@@ -123,6 +124,8 @@ const REFLECT = ['ทางนี้เสี่ยงหรือแก้ป�
  *   KPIs; inputs stay uncontrolled (legacy okrDo reads them).
  * - setup1 / setup2 / setup3: founding a company (src/ui/Setup.tsx); setupNameMissing() shows
  *   the missing-name error on step 1.
+ * - meet / meetEnd: a client meeting (scene, chat, suggested questions, question box; legacy
+ *   drawMeet redraws it after every answer and listens to #qf submit) and its SPIN summary.
  * - event / evResult: a monthly event (arrives as a mail) and the result of the answer;
  *   `sc` = process score 0-2 shown as a reflection, null when hidden (blind mode).
  */
@@ -159,6 +162,8 @@ export type ModalView =
   | ({ k: 'setup1' } & Setup1)
   | { k: 'setup2'; plan: Plan; strats: [k: string, t: string, d: string][] }
   | ({ k: 'setup3' } & Setup3)
+  | { k: 'meet'; who: string; ai: boolean; left: number; busy: boolean; scene: string; turns: { r: string; t: string }[]; chips: string[] }
+  | { k: 'meetEnd'; spin: [s: number, p: number, i: number, n: number, x: number]; miss: string[]; missN: number }
   | { k: 'event'; ek: string; mail: EventMail; h: string; b: string; opts: Opt[]; card: string }
   | { k: 'evResult'; out: string; sc: number | null };
 
@@ -516,6 +521,35 @@ export function View({ v }: { v: ModalView }) {
       return <SetupPlan plan={v.plan} strats={v.strats} />;
     case 'setup3':
       return <SetupTeam v={v} />;
+    case 'meet':
+      return (
+        <>
+          <h2><span className="ptitle">ห้องประชุม: {v.who}</span></h2>
+          <p className="note">{v.ai ? 'พิมพ์คำถามเองได้ ลูกค้าตอบด้วย AI และจะบอกข้อมูลเมื่อถามตรงจุด' : 'โหมดออฟไลน์: เลือกคำถามจากรายการ'} · ถามได้อีก {v.left} ข้อ</p>
+          <Html html={v.scene} />
+          <div className="chat" id="chat">{v.turns.map((m, i) => <div key={i} className={'msg ' + m.r}>{m.t}</div>)}</div>
+          {v.left > 0 ? (
+            <>
+              <div className="note">คำถามแนะนำ (กดเพื่อใช้)</div>
+              <div className="chips">{v.chips.map((q, i) => <button key={i} className="sm" data-act="chip" data-q={q}>{q}</button>)}</div>
+              <form id="qf" className="row"><input id="qin" placeholder="พิมพ์คำถามถึงลูกค้า..." autoComplete="off" readOnly={!v.ai} disabled={v.busy} /><button className="pri" style={{ flex: 'none' }} disabled={v.busy}>ถาม</button></form>
+            </>
+          ) : null}
+          <div className="acts" style={{ marginTop: 12 }}><button data-act="endmeet">จบการประชุม</button></div>
+        </>
+      );
+    case 'meetEnd': {
+      const [S, P, I, N, X] = v.spin;
+      return (
+        <>
+          <h2><span className="ptitle">สรุปหลังประชุม</span></h2>
+          <p>คำถามของคุณตามกรอบ SPIN: S {S} · P {P} · I {I} · N {N} · อื่นๆ {X}</p>
+          <p>{I + N === 0 ? 'ยังไม่ได้ถามผลกระทบ (I) และมูลค่า (N) ลูกค้าจึงยังไม่เห็นว่าทำไมต้องจ่ายแพง' : 'ดีมาก คุณถามถึงผลกระทบหรือมูลค่า ซึ่งช่วยให้ตั้งราคาตามมูลค่าได้'}</p>
+          {v.missN ? <p className="note">ยังไม่รู้ {v.missN} เรื่อง เช่น: {v.miss.join(', ')} (นัดประชุมเพิ่มได้)</p> : <p className="ok">ได้ข้อมูลครบทุกเรื่องแล้ว</p>}
+          <button className="pri" data-act="close">กลับไปที่บริษัท</button>
+        </>
+      );
+    }
     case 'tor':
       return (
         <>

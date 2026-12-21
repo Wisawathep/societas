@@ -111,6 +111,8 @@ export async function reactInRealm(L: BuildOracle) {
       d.innerHTML = W.document.getElementById('mbox').innerHTML;
       const r = d.querySelector('#mboxR'); if (r) r.replaceWith(...r.childNodes);
       for (const e of d.querySelectorAll('[style]')) e.setAttribute('style', e.style.cssText); // React writes "a: b;"
+      // legacy HTML that React still embeds (src/ui/Html.tsx) sits in a box-less span: unwrap it
+      for (const e of d.querySelectorAll('span[style="display: contents;"]')) if (e.attributes.length === 1) e.replaceWith(...e.childNodes);
       for (const e of d.querySelectorAll('*')) { // attribute order differs (React writes type first)
         const at = [...e.attributes].map((x: any) => [x.name, x.value]).sort();
         for (const [n] of at) e.removeAttribute(n);
