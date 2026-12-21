@@ -72,9 +72,6 @@ function dashFinData(){const H=S.hist,h=lst(H)||{rev:0,cost:0,dc:0},y=yr(S.month
  return {last:h,yv,yc,ydc,ex,rev:plan().rev}}
 
 // ----- Sales & client -----
-function reqHTML(d){const c=CLIENTS[d.id],F=c.facts,ks=Object.keys(F),G={S:'Situation: สภาพปัจจุบัน',P:'Problem: ปัญหา',I:'Implication: ผลกระทบ',N:'Need-payoff: มูลค่า'};
- return `<div class="deal"><div class="dhd">${clientAv(d.id,70,84)}<h3>${esc(c.name)}</h3></div><div class="grid2">${Object.entries(G).map(([s,l])=>{const all=ks.filter(k=>F[k].s===s),kn=all.filter(k=>d.facts.includes(k));return `<div><b>${l}</b> <span class="note">${kn.length}/${all.length}</span>${kn.map(k=>`<div class="note">• ${esc(F[k].k)}: ${esc(F[k].v)}</div>`).join('')||'<div class="note">ยังไม่รู้</div>'}</div>`}).join('')}</div>${meddHTML(d)}
- <p class="note">${F.dm&&!d.facts.includes('dm')?'ยังไม่รู้ว่าใครอนุมัติเงิน (MEDDIC: Economic buyer) · ':''}${F.pain&&!d.facts.includes('pain')?'ยังไม่รู้ Pain จริง ขอบเขตที่ตรงใจลูกค้าจะยังไม่ปรากฏ · ':''}${d.facts.length>=ks.length?'ข้อมูลครบ พร้อมทำ Proposal':''}</p></div>`}
 // renderSales() is React now (src/ui/Sales.tsx); syncV6() stays in renderView.
 
 // ----- Project management -----

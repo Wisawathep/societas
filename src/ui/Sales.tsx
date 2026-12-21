@@ -2,13 +2,52 @@
 // and the SPIN/MEDDPICC requirement analysis of deals in discovery.
 import { legacyHelpers, useGame } from '../store/bridge';
 import { baht } from './format';
-import { Html } from './Html';
+import { meddpicc } from '../engine/sales';
+import type { Client } from '../engine/projects';
+import { ClientAvatar } from './Portraits';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const STAGES: [string, string][] = [['lead', 'New Lead'], ['qual', 'Qualified'], ['met', 'Discovery'], ['proposed', 'Proposal'], ['tor', 'TOR ภาครัฐ'], ['prep', 'เตรียมซอง'], ['bid', 'ยื่นซองแล้ว'], ['won', 'Won'], ['lost', 'Lost / No-Go']];
 const pct = (a: number, b: number) => (b ? Math.round(a / b * 100) : 0);
 
-interface Deal { id: string; stage: string; price?: number; nogo?: boolean; wonM?: number; cm?: number }
+interface Deal { id: string; stage: string; price?: number; nogo?: boolean; wonM?: number; cm?: number; facts?: string[]; meet?: number }
+
+const SPIN: [string, string][] = [['S', 'Situation: สภาพปัจจุบัน'], ['P', 'Problem: ปัญหา'], ['I', 'Implication: ผลกระทบ'], ['N', 'Need-payoff: มูลค่า']];
+const MEDD: [string, string, string][] = [
+  ['M', 'Metrics', 'ตัวเลขผลลัพธ์ที่ลูกค้าอยากได้'], ['E', 'Economic buyer', 'คนอนุมัติเงิน'], ['D', 'Decision criteria', 'เกณฑ์ที่ใช้เลือกผู้ขาย'],
+  ['D', 'Decision process', 'ขั้นตอนและกำหนดเวลาตัดสินใจ'], ['P', 'Paper process', 'สัญญา เอกสาร การเบิกจ่าย'], ['I', 'Identify pain', 'ปัญหาที่เจ็บจริง'],
+  ['C', 'Champion', 'คนในองค์กรที่อยากให้เราชนะ'], ['C', 'Competition', 'รู้ว่าแข่งกับใคร'],
+];
+interface Fact { s: string; k: string; v: string }
+
+/** What Discovery found about one client, by SPIN, plus the MEDDPICC checklist (legacy reqHTML, meddHTML). */
+export function Requirement({ d, c, five, guided }: { d: Deal; c: Client & { facts: Record<string, Fact> }; five: Record<string, unknown>; guided: boolean }) {
+  const F = c.facts, ks = Object.keys(F), f = d.facts || [];
+  const M = meddpicc(d, c, five), corp = c.type === 'priv' && c.budget >= 900000;
+  return (
+    <div className="deal">
+      <div className="dhd"><ClientAvatar c={c} id={d.id} w={70} h={84} /><h3>{c.name}</h3></div>
+      <div className="grid2">
+        {SPIN.map(([k, l]) => {
+          const all = ks.filter((x) => F[x]!.s === k), kn = all.filter((x) => f.includes(x));
+          return (
+            <div key={k}>
+              <b>{l}</b> <span className="note">{kn.length}/{all.length}</span>
+              {kn.length ? kn.map((x) => <div className="note" key={x}>• {F[x]!.k}: {F[x]!.v}</div>) : <div className="note">ยังไม่รู้</div>}
+            </div>
+          );
+        })}
+      </div>
+      <div className="medd">
+        <b>MEDDPICC {M.filter(Boolean).length}/8</b>{' '}
+        {MEDD.map(([l, n, t], i) => <span key={i} className={`mchip ${M[i] ? 'ok' : ''}`} title={n + ': ' + t}>{l} {M[i] ? '✓' : '?'}</span>)}
+        <div className="note">ผู้มีส่วนในการซื้อ: ผู้ติดต่อ {c.who || '-'} · ผู้อนุมัติเงิน {f.includes('dm') ? 'รู้แล้ว' : <b className="warn">ยังไม่รู้</b>} · Champion {M[6] ? 'มีแล้ว' : 'ยังไม่มี'}{corp ? ' · ฝ่ายจัดซื้อ (ผู้คัดกรอง) เทียบราคา 3 ราย' : ''}{String(c.type).startsWith('gov') ? ' · คณะกรรมการตามระเบียบพัสดุ' : ''}</div>
+        {guided ? <div className="note">ยังขาด: {MEDD.filter((_, i) => !M[i]).map((x) => x[1]).join(', ') || 'ครบแล้ว'}</div> : null}
+      </div>
+      <p className="note">{F.dm && !f.includes('dm') ? 'ยังไม่รู้ว่าใครอนุมัติเงิน (MEDDIC: Economic buyer) · ' : ''}{F.pain && !f.includes('pain') ? 'ยังไม่รู้ Pain จริง ขอบเขตที่ตรงใจลูกค้าจะยังไม่ปรากฏ · ' : ''}{f.length >= ks.length ? 'ข้อมูลครบ พร้อมทำ Proposal' : ''}</p>
+    </div>
+  );
+}
 
 export function Sales() {
   const s = useGame();
@@ -46,7 +85,7 @@ export function Sales() {
       </section>
       <section className="pan">
         <h2><span className="ptitle">วิเคราะห์ Requirement</span> <span className="note">ข้อมูลจาก Discovery แยกตาม SPIN</span></h2>
-        {open.length ? open.map((d, i) => <Html key={i} html={H.reqHTML(d)} />) : <p className="note">ยังไม่มีดีลที่อยู่ระหว่าง Discovery</p>}
+        {open.length ? open.map((d, i) => <Requirement key={i} d={d} c={C(d.id)} five={(s.five as Record<string, unknown>) || {}} guided={H.mode() === 'guided'} />) : <p className="note">ยังไม่มีดีลที่อยู่ระหว่าง Discovery</p>}
         <button className="sm" data-act="card" data-id="spin">หลักคิด SPIN</button>
       </section>
     </>

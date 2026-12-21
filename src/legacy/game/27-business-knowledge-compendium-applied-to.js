@@ -20,20 +20,8 @@ function batnaData(d){const b=batna(d),cost=d.estCost||0,oe=((CLIENTS[d.id]||{})
  return {lv:b.lv,others:b.others,rw:b.rw,cost,res,g15,gm:gm(d.price),gm15:gm(g15)}}
 
 // ----- MEDDPICC + buying center -----
-function medd(d){const c=CLIENTS[d.id]||{},f=d.facts||[],h=k=>f.includes(k);return [
- ['M','Metrics','ตัวเลขผลลัพธ์ที่ลูกค้าอยากได้',h('value')||h('impact')],
- ['E','Economic buyer','คนอนุมัติเงิน',h('dm')],
- ['D','Decision criteria','เกณฑ์ที่ใช้เลือกผู้ขาย',h('quote')||h('accept')||h('method')||h('change')||(h('pain')&&h('value'))],
- ['D','Decision process','ขั้นตอนและกำหนดเวลาตัดสินใจ',h('process')||h('deadline')],
- ['P','Paper process','สัญญา เอกสาร การเบิกจ่าย',h('credit')||h('money')||h('pdpa')||h('method')],
- ['I','Identify pain','ปัญหาที่เจ็บจริง',h('pain')],
- ['C','Champion','คนในองค์กรที่อยากให้เราชนะ',(d.meet||0)>=2||(h('pain')&&h('impact'))],
- ['C','Competition','รู้ว่าแข่งกับใคร',h('quote')||!!(S.five||{})[mseg(c)]]]}
-const meddN=d=>medd(d).filter(x=>x[3]).length;
-function meddHTML(d){const c=CLIENTS[d.id]||{},M=medd(d),f=d.facts||[],corp=c.type==='priv'&&c.budget>=900000;
- return `<div class="medd"><b>MEDDPICC ${M.filter(x=>x[3]).length}/8</b> ${M.map(([l,n,t,ok])=>`<span class="mchip ${ok?'ok':''}" title="${esc(n+': '+t)}">${l} ${ok?'✓':'?'}</span>`).join('')}
- <div class="note">ผู้มีส่วนในการซื้อ: ผู้ติดต่อ ${esc(c.who||'-')} · ผู้อนุมัติเงิน ${f.includes('dm')?'รู้แล้ว':'<b class="warn">ยังไม่รู้</b>'} · Champion ${M[6][3]?'มีแล้ว':'ยังไม่มี'}${corp?' · ฝ่ายจัดซื้อ (ผู้คัดกรอง) เทียบราคา 3 ราย':''}${String(c.type).startsWith('gov')?' · คณะกรรมการตามระเบียบพัสดุ':''}</div>
- ${mode()==='guided'?`<div class="note">ยังขาด: ${M.filter(x=>!x[3]).map(x=>x[1]).join(', ')||'ครบแล้ว'}</div>`:''}</div>`}
+// MEDDPICC rules are ENGINE.meddpicc; the checklist card is React (src/ui/Sales.tsx Requirement).
+const meddN=d=>ENGINE.meddpicc(d,CLIENTS[d.id]||{},S.five||{}).filter(Boolean).length;
 
 // ----- Theory of Constraints + causal loop -----
 function constraint(){const act=actDeals(),o=outflow(),rw=o?S.cash/o:9,C=[];
