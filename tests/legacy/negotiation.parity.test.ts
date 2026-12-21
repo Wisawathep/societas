@@ -1,9 +1,10 @@
 // Negotiation parity: the build before the port (legacy/index.v10.html) against today's
 // negModal / negotiate / win / batna, which call ENGINE (src/engine/negotiation.ts +
 // src/content/negotiation.json), in the same jsdom realm. Every answer on random deals.
+// The pop-ups are React views now (src/ui/modals.tsx neg, negWalk, negLost, signed): same markup.
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { buildOracle, clashPrelude, type BuildOracle } from './oracle-build';
+import { buildOracle, clashPrelude, reactInRealm, type BuildOracle } from './oracle-build';
 import * as ENGINE from '../../src/engine';
 import { mulberry32, pick, type Rng } from '../../src/engine/rng';
 
@@ -16,17 +17,18 @@ function fnSource(src: string, name: string): string {
   for (; i < src.length; i++) { if (src[i] === '{') depth++; else if (src[i] === '}' && --depth === 0) break; }
   return src.slice(a, i + 1);
 }
-const NEW_SRC = [...['negModal', 'negotiate', 'win'].map((n) => fnSource(file('10-proposal.js'), n)), fnSource(file('27-business-knowledge-compendium-applied-to.js'), 'batna')].join('\n');
+const NEW_SRC = [...['negModal', 'negotiate', 'win'].map((n) => fnSource(file('10-proposal.js'), n)), ...['batna', 'batnaData'].map((n) => fnSource(file('27-business-knowledge-compendium-applied-to.js'), n)), fnSource(file('08-modal.js'), 'modal')].join('\n');
 type Side = Record<string, (...a: any[]) => any>;
 const ROLES = ['Project Manager (PM)', 'Business Analyst (BA)', 'Junior Developer', 'Senior Developer', 'Account Manager'];
 
 async function setup() {
   const L = await buildOracle('v10');
+  const realm = await reactInRealm(L);
   (L.ev('window') as any).__E = ENGINE;
   // legacy names that clash with engine exports are renamed in the bundle: shadow them here
-  const NEW = L.ev<Side>(`(()=>{const ENGINE=window.__E;${clashPrelude(Object.keys(ENGINE))}\n\n${NEW_SRC}\n;return {negModal,negotiate,win}})()`);
+  const NEW = L.ev<Side>(`(()=>{const ENGINE=window.__E,UI=window.__UI;${clashPrelude(Object.keys(ENGINE))}\n\n${NEW_SRC}\n;return {negModal,negotiate,win}})()`);
   const OLD = L.ev<Side>('({negModal,negotiate,win})');
-  return { L, NEW, OLD };
+  return { L, NEW, OLD, realm };
 }
 
 function company(r: Rng, base: any, CLIENTS: Record<string, any>) {
@@ -45,20 +47,21 @@ function company(r: Rng, base: any, CLIENTS: Record<string, any>) {
   return s;
 }
 
-const snap = (L: BuildOracle) => JSON.parse(JSON.stringify({ S: L.getS(), modal: L.ev("document.getElementById('mbox').innerHTML") }));
-function both(L: BuildOracle, OLD: Side, NEW: Side, s: any, seed: number, act: (side: Side) => void) {
-  const out = [OLD, NEW].map((side) => { L.setS(JSON.parse(JSON.stringify(s))); L.ev("document.getElementById('mbox').innerHTML='';document.getElementById('modal').classList.remove('open')"); L.seed(seed); act(side); return snap(L); });
+type Realm = Awaited<ReturnType<typeof reactInRealm>>;
+const snap = (L: BuildOracle, realm: Realm) => JSON.parse(JSON.stringify({ S: L.getS(), modal: realm.mbox(), errors: realm.errors }));
+function both(L: BuildOracle, realm: Realm, OLD: Side, NEW: Side, s: any, seed: number, act: (side: Side) => void) {
+  const out = [OLD, NEW].map((side) => { L.setS(JSON.parse(JSON.stringify(s))); realm.sync(); L.ev("document.getElementById('mbox').innerHTML='';document.getElementById('modal').classList.remove('open')"); L.seed(seed); act(side); return snap(L, realm); });
   expect(out[1]).toEqual(out[0]);
 }
 
 describe('negotiation matches the build before the port (legacy/index.v10.html)', () => {
   it('the ask, the options and every answer', async () => {
-    const { L, NEW, OLD } = await setup();
+    const { L, NEW, OLD, realm } = await setup();
     const CLIENTS = L.ev('CLIENTS'), r = mulberry32(8), base = L.getS();
     for (let n = 0; n < 120; n++) {
       const s = company(r, base, CLIENTS);
-      both(L, OLD, NEW, s, n, (x) => x.negModal!(L.getS().deals[0]));
-      for (const v of ['give', 'equity', 'trade', 'firm', 'scope', 'walk']) both(L, OLD, NEW, s, n, (x) => { x.negModal!(L.getS().deals[0]); x.negotiate!(v); });
+      both(L, realm, OLD, NEW, s, n, (x) => x.negModal!(L.getS().deals[0]));
+      for (const v of ['give', 'equity', 'trade', 'firm', 'scope', 'walk']) both(L, realm, OLD, NEW, s, n, (x) => { x.negModal!(L.getS().deals[0]); x.negotiate!(v); });
     }
   }, 120_000);
 });
