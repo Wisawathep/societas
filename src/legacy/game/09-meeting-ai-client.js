@@ -8,12 +8,7 @@ function meet(id){
 }
 function drawMeet(){
  const d=deal(M.id),c=CLIENTS[M.id];
- const chips=Object.entries(c.facts).filter(([k])=>!d.facts.includes(k)).map(([k,f])=>`<button class="sm" data-act="chip" data-q="${esc(f.q)}">${esc(f.q)}</button>`).join('');
- modal(`<h2><span class="ptitle">ห้องประชุม: ${esc(c.who)}</span></h2><p class="note">${sample?'พิมพ์คำถามเองได้ ลูกค้าตอบด้วย AI และจะบอกข้อมูลเมื่อถามตรงจุด':'โหมดออฟไลน์: เลือกคำถามจากรายการ'} · ถามได้อีก ${M.left} ข้อ</p>
- ${meetScene()}<div class="chat" id="chat">${M.turns.map(m=>`<div class="msg ${m.r}">${esc(m.t)}</div>`).join('')}</div>
- ${M.left>0?`<div class="note">คำถามแนะนำ (กดเพื่อใช้)</div><div class="chips">${chips}</div>
- <form id="qf" class="row"><input id="qin" placeholder="พิมพ์คำถามถึงลูกค้า..." autocomplete="off" ${sample?'':'readonly'} ${M.busy?'disabled':''}><button class="pri" style="flex:none" ${M.busy?'disabled':''}>ถาม</button></form>`:''}
- <div class="acts" style="margin-top:12px"><button data-act="endmeet">จบการประชุม</button></div>`);
+ modal('',{k:'meet',who:c.who,ai:!!sample,left:M.left,busy:!!M.busy,scene:meetScene(),turns:M.turns.slice(),chips:Object.entries(c.facts).filter(([k])=>!d.facts.includes(k)).map(([k,f])=>f.q)});
  const ch=$('chat');ch.scrollTop=ch.scrollHeight;
  $('qf')?.addEventListener('submit',e=>{e.preventDefault();ask($('qin').value.trim())});
 }
@@ -46,9 +41,6 @@ async function endMeet(){
  log(`ประชุมกับ ${c.who}: รู้ข้อมูลแล้ว ${d.facts.length}/${all.length} ข้อ`);
  learn('spin');if(d.facts.includes('pain'))learn('jtbd');if(m.id==='district')learn('specific');if(m.id==='factory'&&d.facts.includes('quote'))learn('quote');if(d.facts.includes('pdpa'))learn('pdpa');
  if(db)try{await db.doc(`meetings/${m.id}-${S.month}-${Date.now()}`).set({client:m.id,month:S.month,turns:m.turns,qtypes:m.qt,at:Date.now(),run:S.run||0})}catch(e){}
- modal(`<h2><span class="ptitle">สรุปหลังประชุม</span></h2><p>คำถามของคุณตามกรอบ SPIN: S ${cnt('S')} · P ${cnt('P')} · I ${cnt('I')} · N ${cnt('N')} · อื่นๆ ${cnt('X')}</p>
- <p>${cnt('I')+cnt('N')===0?'ยังไม่ได้ถามผลกระทบ (I) และมูลค่า (N) ลูกค้าจึงยังไม่เห็นว่าทำไมต้องจ่ายแพง':'ดีมาก คุณถามถึงผลกระทบหรือมูลค่า ซึ่งช่วยให้ตั้งราคาตามมูลค่าได้'}</p>
- ${miss.length?`<p class="note">ยังไม่รู้ ${miss.length} เรื่อง เช่น: ${miss.slice(0,3).map(k=>esc(c.facts[k].k)).join(', ')} (นัดประชุมเพิ่มได้)</p>`:'<p class="ok">ได้ข้อมูลครบทุกเรื่องแล้ว</p>'}
- <button class="pri" data-act="close">กลับไปที่บริษัท</button>`);
+ modal('',{k:'meetEnd',spin:['S','P','I','N','X'].map(cnt),miss:miss.slice(0,3).map(k=>c.facts[k].k),missN:miss.length});
 }
 
