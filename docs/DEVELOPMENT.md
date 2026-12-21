@@ -122,7 +122,8 @@ seeded game; first recorded from legacy v9.1).
   `audio/office.mp3` in `public/audio/`), else its synth theme. Effects are synthesized.
 - `src/ui/audio/music.ts` (pure, tested in `tests/ui/audio.test.ts`), `player.ts` (Web Audio, starts
   on the first click or key press, never calls `Math.random`), `scene.ts` (watches the page:
-  `#v-*`, `#modal`, `#cutin`, `#logToast`, `#achToast`; `UI.modal` reports each pop-up view).
+  `#v-*`, `#modal`, `#logToast`, `#achToast`; `UI.modal` reports each pop-up view and `CutIn`
+  each cut-in).
 - `src/ui/SoundControl.tsx`: on/off and volumes, kept in `localStorage` (not in the game save).
 
 ## Tests

@@ -2,6 +2,7 @@
 // portrait after a deal is won or lost, a project is delivered, someone is hired or cash runs out.
 // watchCut() diffs the state after every legacy render(); at most 3 cut-ins wait in the queue,
 // each shows for 2.1 s (1.3 s with reduced motion) and a click skips to the next.
+import { onCutin } from './audio/scene';
 import { useSyncExternalStore } from 'react';
 import { ceoLook, type Look } from './portrait';
 import { Portrait } from './Portraits';
@@ -46,6 +47,7 @@ function next() {
   const x = CQ.shift();
   if (!x) { shown = null; timer = null; emit(); return; }
   shown = { cut: x, n: ++seq };
+  onCutin(x[0]);
   emit();
   timer = setTimeout(next, matchMedia('(prefers-reduced-motion: reduce)').matches ? 1300 : 2100);
 }

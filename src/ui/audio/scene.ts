@@ -1,5 +1,5 @@
 // Connects the sound player to the page: reads which scene is on screen, and plays effects
-// for button presses, toasts, cut-ins and pop-ups. It only watches the page (the legacy
+// for button presses, toasts, cut-ins and pop-ups. It watches the page (the legacy
 // code is not changed), so the game plays exactly as before when the sound is off.
 import { sound } from './player';
 import { cutinSfx, modalSfx, roleByColour, sceneFor } from './music';
@@ -13,6 +13,12 @@ export function onModal(k: string | null, ok?: boolean) {
   modalKey = k;
   if (k) sound.sfx(k === 'quizAns' ? (ok ? 'correct' : 'wrong') : modalSfx(k));
   update();
+}
+
+/** Called by CutIn when a cut-in (deal won, bid won, lost, delivered, hired, broke) shows. */
+export function onCutin(kind: string) {
+  const s = cutinSfx(kind);
+  if (s) sound.sfx(s);
 }
 
 function where() {
@@ -47,16 +53,6 @@ export function startSound() {
   }, true);
   watchShown('logToast', () => sound.sfx('toast'));
   watchShown('achToast', () => sound.sfx('achieve'));
-  // Cut-ins (deal won, bid won, lost, delivered, hired, broke): the kind is the element's class.
-  const cut = $('cutin');
-  if (cut) {
-    let last = '';
-    new MutationObserver(() => {
-      const k = cut.hidden ? '' : [...cut.classList].find((c) => c !== 'cutin') ?? '', id = k + cut.textContent;
-      if (k && id !== last) { const s = cutinSfx(k); if (s) sound.sfx(s); }
-      last = k ? id : '';
-    }).observe(cut, { attributes: true, attributeFilter: ['hidden', 'class'], childList: true });
-  }
   const m = $('modal');
   if (m) new MutationObserver(update).observe(m, { attributes: true, attributeFilter: ['class'] });
   setInterval(update, 400);
