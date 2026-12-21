@@ -22,6 +22,8 @@ import { Office } from './Office';
 import { TitleMenu } from './TitleMenu';
 import { MailPop, SbApN, SbCompany, SbMonth, SbPips, SbProgress, SbYearMonth } from './Chrome';
 import { DashDecisions, DashFinance, DashMail, DashRisks } from './Dash';
+import { SoundControl } from './SoundControl';
+import { startSound } from './audio/scene';
 import { LogMini, Market, Receivables, Stats, Team } from './Hq';
 
 const SCREENS: [id: string, node: ReactNode][] = [
@@ -70,4 +72,13 @@ export function mountScreens() {
     const el = document.getElementById(id);
     if (el) createRoot(el).render(node);
   }
+}
+
+/** Sound button after the game layout (CSS places it above the CEO bar), then the scene watcher. */
+export function mountSound() {
+  const el = document.createElement('div');
+  el.className = 'sndw';
+  document.body.appendChild(el);
+  createRoot(el).render(<SoundControl />);
+  startSound();
 }
