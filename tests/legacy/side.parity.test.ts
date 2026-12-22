@@ -2,18 +2,18 @@
 // probes and picks on both, and compare the whole Side Story save after each step.
 import { describe, expect, it } from 'vitest';
 import { legacy } from './oracle';
-import { content } from '../../src/content/side';
 import { finish, next, pick, probe, startRun, visibleOptions, type Chapter, type SideSave } from '../../src/engine/side';
 import { mulberry32 } from '../../src/engine/rng';
-import ARCS from '../../src/content/side/ARCS.json';
 
 const L = legacy();
-const { SSCH } = content() as unknown as { SSCH: Record<string, Chapter> };
+// the rules play the legacy texts: review findings S1 and S3 rewrote ours (parity.test.ts checks that
+// points, meters and cards are the same)
+const SSCH = JSON.parse(JSON.stringify(L.SSCH)) as Record<string, Chapter>;
 
 describe('Side Story chapters match legacy', () => {
   it('on 40 random playthroughs of each of the 8 chapters', () => {
     const r = mulberry32(5);
-    for (const id of Object.keys(SSCH).filter((k) => !(k in ARCS))) { // story chapters 2-4 are new: tests/engine/story.test.ts
+    for (const id of Object.keys(SSCH)) { // story chapters 2-4 are new: tests/engine/story.test.ts
       const C = SSCH[id]!;
       for (let run = 0; run < 40; run++) {
         const SS: SideSave = { v: 1, best: {}, cards: [], cur: null, runs: 0 };
