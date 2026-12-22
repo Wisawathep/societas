@@ -33,14 +33,7 @@
 .tset .bset{background:#000;border:2px solid #fff}
 @media(max-width:560px){.sndpop{position:fixed;left:12px;right:12px;width:auto;top:calc(var(--abh,63px) + 8px)}}
 
-/* Side Story: 6-chapter role stories (src/ui/side/Story.tsx) */
-.ssdots{display:flex;gap:6px;margin:4px 0 14px;flex-wrap:wrap}
-.ssdots button{width:34px;height:34px;padding:0;border:2px solid #fff;background:#141414;color:#fff;font-family:"Anton","Kanit",sans-serif}
-.ssdots button.done{background:#2a2a2a}
-.ssdots button.on{background:var(--acc);color:var(--acck);border-color:var(--acc)}
-.ssdots button:disabled{opacity:.35;cursor:default}
+/* Side Story role stories: prologue / ending reader (src/ui/side/Story.tsx) */
 .ssread .ssbrief{margin:0 0 12px}
-.ssref{border-left:3px solid var(--acc);padding-left:10px;margin-top:12px}
-.ssref a{color:var(--acc)}
 .ssendc{border-color:var(--acc)}
 .ssendc h4{color:var(--acc)}

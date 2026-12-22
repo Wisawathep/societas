@@ -1,119 +1,100 @@
-// Side Story role stories: content checks for STORY.json and the rules in src/engine/story.ts.
+// Side Story role stories: STORY.json + ARCS.json content, the chapters played with the chapter
+// rules (src/engine/side.ts), the story rules (src/engine/story.ts) and the role page screens.
 import { describe, expect, it } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { content } from '../../src/content/side';
+import * as SD from '../../src/engine/side';
 import * as ST from '../../src/engine/story';
 import { SideBody, type SideSnap } from '../../src/ui/side/SideStory';
+import ARCS from '../../src/content/side/ARCS.json';
+import LOOKS from '../../src/content/portraits.json';
 
-const C = content() as unknown as { SSR: Record<string, { s: string }>; SSORDER: string[]; SSCH: Record<string, { cards: Record<string, unknown> }>; SIMS: Record<string, { cards: Record<string, unknown> }>; STORY: Record<string, ST.StoryDef> };
-const cards = new Set([...Object.values(C.SSCH), ...Object.values(C.SIMS), ...Object.values(C.STORY)].flatMap((c) => Object.keys(c.cards)));
+type Chapter = SD.Chapter & { t: string; client: string; brief: string; end: string[]; sc: (SD.Scene & { who: [string, string]; h: string; say: string; o: SD.SceneOption[] })[] };
+const C = content() as unknown as { SSR: Record<string, { s: string }>; SSORDER: string[]; SSCH: Record<string, Chapter>; SIMS: Record<string, unknown>; STORY: Record<string, ST.StoryDef> };
+const looks = new Set([...Object.keys(LOOKS.role), ...Object.keys(LOOKS.client), ...Object.keys(LOOKS.exec)]);
 
-/** Every combination of choices in a story, with the run it ends in. */
-function* all(D: ST.StoryDef): Generator<{ R: ST.StoryRun; picks: number[] }> {
-  const dec = D.ch.map((c, i) => (c.o ? i : -1)).filter((i) => i >= 0);
-  const rec = function* (k: number, picks: number[]): Generator<{ R: ST.StoryRun; picks: number[] }> {
-    if (k === dec.length) {
-      const R = ST.start(D);
-      for (let g = 0; g < 20 && ST.next(R, D) !== 'end';) { if (ST.needsPick(R, D)) ST.pick(R, D, picks[dec.indexOf(R.i)]!); else g++; }
-      yield { R, picks }; return;
-    }
-    for (let n = 0; n < D.ch[dec[k]!]!.o!.length; n++) yield* rec(k + 1, [...picks, n]);
-  };
-  yield* rec(0, []);
+/** Every way to play a chapter: each set of probes that fits the time, then every option path. */
+function outcomes(C0: Chapter): { proc: number; out: number }[] {
+  const res: { proc: number; out: number }[] = [];
+  const P = C0.probes;
+  for (let mask = 0; mask < 1 << P.length; mask++) {
+    const R0 = SD.startRun('x', C0);
+    if (P.some((p, i) => mask & (1 << i) && SD.probe(R0, C0, p.id) !== 'ok')) continue;
+    R0.ph = 'scene';
+    const walk = (R: SD.Run) => {
+      if (R.i >= C0.sc.length) { res.push(SD.score(R)); return; }
+      const n = SD.visibleOptions(C0.sc[R.i]!, R).length;
+      for (let k = 0; k < n; k++) { const X = structuredClone(R); SD.pick(X, C0, k); SD.next(X, C0); walk(X); }
+    };
+    walk(R0);
+  }
+  return res;
 }
 
 describe('Side Story role stories: content', () => {
-  it('every role has a prologue, four decision chapters and an ending with three outcomes', () => {
+  it('every role has a story: prologue, its first chapter plus three new playable chapters, ending', () => {
     expect(Object.keys(C.STORY).sort()).toEqual([...C.SSORDER].sort());
     for (const [r, D] of Object.entries(C.STORY)) {
-      expect(D.ch, r).toHaveLength(6);
-      expect(D.ch.map((c) => c.n), r).toEqual([1, 2, 3, 4, 5, 6]);
-      expect(D.ch[0]!.o, r).toBeUndefined();
-      expect(Object.keys(D.ch[5]!.end || {}).sort(), r).toEqual(['bad', 'good', 'mid']);
-      const keys = D.m.map(([k]) => k);
-      expect(keys, r).toHaveLength(3);
-      for (const k of D.key) expect(keys, r).toContain(k);
-      for (const c of D.ch.slice(1, 5)) {
-        expect(c.o!.length, `${r} ${c.n}`).toBeGreaterThanOrEqual(2);
-        expect(cards.has(c.k!), `${r} ${c.n} card ${c.k}`).toBe(true);
-        for (const o of c.o!) {
-          expect(o.l && o.r, `${r} ${c.n}`).toBeTruthy();
-          expect(o.l, `${r} ${c.n}`).not.toMatch(/^หรือ/);
-          for (const k of Object.keys({ ...o.m, ...o.alt?.m })) expect(keys, `${r} ${c.n} ${k}`).toContain(k);
+      expect(D.chapters, r).toEqual([1, 2, 3, 4].map((i) => r + i));
+      for (const id of D.chapters) expect(C.SSCH[id]?.role, id).toBe(r);
+      expect(D.prologue.p.length, r).toBeGreaterThan(0);
+      expect(D.ending.p.length, r).toBeGreaterThan(0);
+      expect(D.ending.p.join(' '), r).not.toMatch(/ค่าสะสม|:$/);
+      expect(Object.keys(D.ending.end).sort(), r).toEqual(['bad', 'good', 'mid']);
+    }
+  });
+  it('new chapters are built like the first ones: same meters and process dimensions, probes that matter, known cards and looks', () => {
+    expect(Object.keys(ARCS)).toHaveLength(24);
+    for (const [id, c] of Object.entries(ARCS as unknown as Record<string, Chapter>)) {
+      const first = C.SSCH[c.role + '1']!;
+      expect(c.m.map(([k]) => k), id).toEqual(first.m.map(([k]) => k));
+      expect(c.dims, id).toEqual(first.dims);
+      expect(c.sc.length, id).toBeGreaterThanOrEqual(4);
+      expect(c.end, id).toHaveLength(3);
+      expect(c.probes.reduce((a, p) => a + p.c, 0), id).toBeGreaterThan(c.time); // investigating is a choice
+      const used = new Set(c.sc.flatMap((s) => s.o.flatMap((o) => [o.need, o.show]).filter(Boolean)));
+      for (const p of c.probes) expect(used.has(p.id), `${id} probe ${p.id} is used`).toBe(true);
+      for (const s of c.sc) {
+        expect(looks.has(s.who[1]), `${id} look ${s.who[1]}`).toBe(true);
+        expect(s.o.some((o) => !o.show), `${id} ${s.h}`).toBe(true);
+        for (const o of s.o) {
+          for (const b of [o, o.y || {}, o.n || {}]) {
+            if (b.k) expect(c.cards[b.k], `${id} card ${b.k}`).toBeTruthy();
+            for (const m of Object.keys(b.m || {})) expect(c.m.map(([x]) => x), id).toContain(m);
+          }
         }
       }
-      for (const c of D.ch) {
-        expect(c.p.length, `${r} ${c.n}`).toBeGreaterThan(0);
-        if (c.scene) expect(C.SSCH[c.scene], c.scene).toBeTruthy();
-        for (const u of c.links || []) expect(u).toMatch(/^https:\/\//);
-      }
-      for (const [k, v] of Object.entries(D.cards) as [string, Record<string, string>][]) {
+      for (const [k, v] of Object.entries(c.cards) as [string, Record<string, string>][]) {
         expect(v.t && v.th && v.ex && v.use, k).toBeTruthy();
         expect(v.ex, k).toMatch(/^(กรณีจริง|สถานการณ์จำลอง)/);
-        expect(k.startsWith(r + '_'), k).toBe(true);
       }
     }
   });
+  it('every new chapter can end well or badly, and good process can reach grade S', () => {
+    for (const id of Object.keys(ARCS)) {
+      const o = outcomes(C.SSCH[id]!);
+      const outs = o.map((x) => x.out), procs = o.map((x) => x.proc);
+      expect(Math.max(...outs), id).toBeGreaterThanOrEqual(65);
+      expect(Math.min(...outs), id).toBeLessThan(45);
+      expect(Math.max(...procs), id).toBeGreaterThanOrEqual(85);
+      expect(Math.min(...procs), id).toBeLessThan(50);
+    }
+  }, 120_000);
 });
 
 describe('Side Story role stories: rules', () => {
-  const ba = C.STORY.ba!;
-  it('a decision moves the meters (kept within 0-100) and the chapter waits for it', () => {
-    const R = ST.start(ba);
-    expect(R.m).toEqual({ clar: 50, trust: 50, fit: 50 });
-    expect(ST.next(R, ba)).toBe('ok');
-    expect(R.i).toBe(1);
-    expect(ST.next(R, ba)).toBe('pick');
-    const p = ST.pick(R, ba, 0)!;
-    expect(p.dm).toEqual({ clar: -10, fit: -10 });
-    expect(p.k).toBe('ba_elicit');
-    expect(ST.pick(R, ba, 1)).toBeNull();
-    R.m.clar = 5; R.i = 2; ST.pick(R, ba, 0);
-    expect(R.m.clar).toBe(15);
-    R.m.fit = 3; R.i = 4; ST.pick(R, ba, 0);
-    expect(R.m.fit).toBe(0);
-  });
-  it('an earlier choice changes a later option (BA: impact analysis works better with an agreed criterion)', () => {
-    const go = (ch3: number) => { const R = ST.start(ba); R.picks[2] = ch3; R.i = 4; return ST.pick(R, ba, 1)!; };
-    expect(go(0).dm).toEqual({ clar: 10, trust: 10, fit: 10 });
-    expect(go(1).dm).toEqual({ clar: 5, trust: 5, fit: 5 });
-    const R = ST.start(ba); R.picks[2] = 0; R.i = 4; ST.pick(R, ba, 1);
-    expect(ST.result(R, ba, 4)!.r).toMatch(/เกณฑ์รายได้ต่อเก้าอี้/);
-  });
-  it('the ending comes from the two key meters; AM ending is bad after an October go-live', () => {
-    const R = ST.start(ba);
-    const at = (clar: number, trust: number) => { R.m = { clar, trust, fit: 50 }; return ST.ending(R, ba); };
-    expect(at(70, 60)).toBe('good');
-    expect(at(80, 50)).toBe('mid');
-    expect(at(50, 50)).toBe('mid');
-    expect(at(40, 45)).toBe('bad');
-    const am = C.STORY.am!, A = ST.start(am);
-    A.m = { trust: 100, safe: 100, rev: 100 };
-    expect(ST.ending(A, am)).toBe('good');
-    A.picks[4] = 0;
-    expect(ST.ending(A, am)).toBe('bad');
-  });
-  it('every role can reach all three endings, and the ending is fixed on reaching the last chapter', () => {
-    for (const [r, D] of Object.entries(C.STORY)) {
-      const seen = new Set<string>();
-      for (const { R } of all(D)) {
-        expect(R.i, r).toBe(5);
-        expect(R.done, r).toBe(true);
-        expect(R.end, r).toBe(ST.ending(R, D));
-        seen.add(R.end!);
-      }
-      expect([...seen].sort(), r).toEqual(['bad', 'good', 'mid']);
-    }
-  });
-  it('starting again keeps the best ending and counts plays', () => {
-    const R = ST.start(ba);
-    R.best = 'mid'; R.end = 'bad';
-    const R2 = ST.start(ba, R);
-    expect(R2.best).toBe('mid');
-    expect(R2.plays).toBe(1);
-    expect(R2.i).toBe(0);
-    expect(R2.picks.every((p) => p === null)).toBe(true);
+  const D = C.STORY.ba!;
+  const b = (...outs: number[]) => Object.fromEntries(outs.map((out, i) => [D.chapters[i]!, { out }]));
+  it('chapters open in order and the ending comes from the average outcome of all four', () => {
+    expect([0, 1, 2, 3].map((i) => ST.unlocked({}, D, i))).toEqual([true, false, false, false]);
+    expect([0, 1, 2, 3].map((i) => ST.unlocked(b(50, 60), D, i))).toEqual([true, true, true, false]);
+    expect(ST.done(b(50, 60), D)).toBe(2);
+    expect(ST.ending(b(90, 90, 90), D)).toBeNull();
+    expect(ST.ending(b(70, 60, 70, 60), D)).toBe('good');
+    expect(ST.outcome(b(70, 60, 70, 59), D)).toBe(65);
+    expect(ST.ending(b(70, 60, 60, 50), D)).toBe('mid');
+    expect(ST.ending(b(40, 50, 40, 44), D)).toBe('bad');
   });
 });
 
@@ -122,25 +103,30 @@ describe('Side Story role stories: screens', () => {
     SS: { v: 1, best: {}, cards: [], cur: null, ...SS } as SideSnap['SS'], view, ov: null, ch: C.SSCH as never, roles: C.SSR as never, order: C.SSORDER,
     sims: C.SIMS as never, story: C.STORY as never,
   });
-  it('role page shows the story box above the chapters; home shows story progress', () => {
-    const run = ST.start(C.STORY.qa!); run.i = 2;
-    const role = renderToStaticMarkup(createElement(SideBody, { S: S({ story: { qa: run } }, { v: 'role', r: 'qa' }) }));
-    expect(role).toContain('ssstory');
-    expect(role).toContain(C.STORY.qa!.t);
-    expect(role).toContain('อ่านต่อ');
-    expect(role.indexOf('ssstory')).toBeLessThan(role.indexOf('ฉากสืบข้อมูล'));
-    expect(role).not.toContain('กำลังเขียนบทต่อไป');
-    const fresh = renderToStaticMarkup(createElement(SideBody, { S: S({}, { v: 'role', r: 'sa' }) }));
-    expect(fresh).toContain('เริ่มอ่าน');
-    expect(fresh).toContain('ยังไม่เริ่ม');
-    const home = renderToStaticMarkup(createElement(SideBody, { S: S({ story: { qa: run } }, { v: 'home', r: null }) }));
-    expect(home).toContain('เนื้อเรื่อง 3/6 บท');
-    expect(home).toContain('เนื้อเรื่อง 6 บท');
+  const html = (s: SideSnap) => renderToStaticMarkup(createElement(SideBody, { S: s }));
+  const best = (g: string, out: number) => ({ g, proc: 80, out, at: 1 });
+  it('role page lists prologue, chapters in order (later ones locked) and a locked ending', () => {
+    const h = html(S({ best: { qa1: best('A', 70) } }, { v: 'role', r: 'qa' }));
+    expect(h).toContain('เนื้อเรื่อง: ' + C.STORY.qa!.t);
+    expect(h).toContain('อ่านบทนำ');
+    expect(h).toContain('data-id="qa2"');
+    expect(h).not.toContain('data-id="qa3"');
+    expect(h).toContain('เล่นบทที่ 2 ให้จบก่อน');
+    expect(h).toContain('เล่นครบทั้ง 4 บทเพื่อเปิดบทจบ');
+    expect(h).not.toContain('กำลังเขียนบทต่อไป');
+    expect(h.match(/sschap lock/g)).toHaveLength(3);
   });
-  it('a new story card is listed on the role page and opens in the card overlay', () => {
-    const role = renderToStaticMarkup(createElement(SideBody, { S: S({ cards: ['ops_backup'] }, { v: 'role', r: 'ops' }) }));
-    expect(role).toContain('RPO, RTO และ backup ที่ทดสอบกู้แล้ว');
-    const ov = renderToStaticMarkup(createElement(SideBody, { S: { ...S({}, { v: 'role', r: 'ops' }), ov: 'ops_backup' } }));
-    expect(ov).toContain('GitLab.com');
+  it('after all four chapters the ending opens with its band', () => {
+    const h = html(S({ best: { pm1: best('A', 80), pm2: best('S', 70), pm3: best('B', 60), pm4: best('A', 70) } }, { v: 'role', r: 'pm' }));
+    expect(h).toContain('บทจบ · ตอนจบที่ดี');
+    expect(h).toContain('อ่านบทจบ');
+  });
+  it('a chapter end offers the next chapter; the last one offers the ending', () => {
+    const last = (id: string) => { const R = SD.startRun(id, C.SSCH[id]!); R.ph = 'end'; R.sc = { ds: [], proc: 60, out: 50 }; return R; };
+    const h = html(S({ best: { sa1: best('B', 50) }, last: last('sa1') }, { v: 'end', r: 'sa' }));
+    expect(h).toContain('บทต่อไป: ' + C.SSCH.sa2!.t);
+    expect(h).toContain('data-id="sa2"');
+    const all = { sa1: best('B', 50), sa2: best('B', 50), sa3: best('B', 50), sa4: best('B', 50) };
+    expect(html(S({ best: all, last: last('sa4') }, { v: 'end', r: 'sa' }))).toContain('อ่านบทจบ');
   });
 });
