@@ -2,7 +2,9 @@
 // propLost). Today's propose / sendProp / resolveProp with the new modal() run against the build
 // before the port (legacy/index.v10.html) in the same jsdom realm: same form, same live margin
 // hint and WBS while the player changes scope and price, same state after sending, and no React
-// errors. (Negotiation pop-ups: negotiation.parity.test.ts.)
+// errors. Not compared, because they changed on purpose (review 2026-12-22): the price / scope
+// warning #pRisk (LG-02, LG-03) and the win chance now kept on the deal as d.ch (LG-07); their rules
+// are tested in tests/engine/sales.test.ts. (Negotiation pop-ups: negotiation.parity.test.ts.)
 import { describe, expect, it } from 'vitest';
 import { buildOracle, clashPrelude, fnSource, reactInRealm } from './oracle-build';
 import * as ENGINE from '../../src/engine';
@@ -52,8 +54,10 @@ describe('proposal pop-ups match the v10 build', async () => {
   const r = mulberry32(53);
   const states = Array.from({ length: 40 }, () => company(r, base, CLIENTS));
 
+  const noRisk = (h: unknown) => typeof h === 'string' ? h.replace(/<p class="warn" id="pRisk">[^<]*<\/p>/, '') : h;
+
   it('the form, its live hint and WBS, then sending it', async () => {
-    let sent = 0;
+    let sent = 0, risks = 0;
     for (const [i, s] of states.entries()) {
       const id = pick(r, IDS), d = s.deals.find((x: any) => x.id === id), c = CLIENTS[id];
       const opts = (c.options as any[]).filter((o) => !o.need || d.facts.includes(o.need));
@@ -74,11 +78,18 @@ describe('proposal pop-ups match the v10 build', async () => {
         return shown;
       };
       const a = await run(OLD, s, i, f), b = await run(NEW, s, i, f);
+      const price0 = Number(L.ev('S.deals').find((x: any) => x.id === id).price), sentDeal = b.S.deals.find((x: any) => x.id === id);
+      const risk = b.out.some((h: unknown) => String(h).includes('id="pRisk"'));
+      if (s.profile.mode === 'blind') expect(risk).toBe(false);
+      if (risk) risks++;
+      b.out = b.out.map(noRisk);
+      if (price0) { expect(sentDeal.ch).toBeGreaterThanOrEqual(0.02); expect(sentDeal.ch).toBeLessThanOrEqual(0.95); delete sentDeal.ch; }
       expect(b.out, `form ${id}`).toEqual(a.out);
       expect(b, `sent ${id}`).toEqual(a);
       if (a.out.length > 1) sent++;
     }
     expect(sent).toBeGreaterThan(25);
+    expect(risks).toBeGreaterThan(5);
   }, 60_000); // ~80 legacy renders: too slow for the 5 s default under load
 
   it('the client decides: lost (with the rival bid) or conditions', async () => {
@@ -95,5 +106,21 @@ describe('proposal pop-ups match the v10 build', async () => {
     }
     expect(lost).toBeGreaterThan(5);
     expect(neg).toBeGreaterThan(5);
+  }, 60_000);
+
+  it('a deferred answer uses the chance worked out when the proposal was sent (LG-07)', async () => {
+    const s = states[0], c = CLIENTS.clinic;
+    const play = (ch: number, seed: number) => {
+      const x = JSON.parse(JSON.stringify(s)), d = x.deals.find((y: any) => y.id === 'clinic');
+      Object.assign(d, { stage: 'proposed', opt: c.options[0].id, price: c.budget, term: '30/40/30', estCost: 1, decide: x.month, ch });
+      return run(NEW, x, seed, (n) => n.resolveProp(L.getS().deals.find((y: any) => y.id === 'clinic')));
+    };
+    let hi = 0, lo = 0;
+    for (let k = 0; k < 30; k++) {
+      if ((await play(0.95, k)).S.deals.find((y: any) => y.id === 'clinic').stage === 'lost') hi++;
+      if ((await play(0.02, k)).S.deals.find((y: any) => y.id === 'clinic').stage === 'lost') lo++;
+    }
+    expect(hi).toBeLessThan(6);
+    expect(lo).toBeGreaterThan(24);
   }, 60_000);
 });

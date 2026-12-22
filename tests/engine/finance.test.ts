@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bankruptcyCheck, calendarItems, closeVat, forecast, inputVat, debtService, newClose, outflow, paidUpCapital, payOperating, runway, smeFor, taxToDate, taxYear, collectReceivables } from '../../src/engine/finance';
+import { addIncome, bankruptcyCheck, closePending, lossCarried, calendarItems, closeVat, forecast, inputVat, debtService, newClose, outflow, paidUpCapital, payOperating, runway, smeFor, taxToDate, taxYear, collectReceivables } from '../../src/engine/finance';
 import { cit } from '../../src/engine/tax';
 import { fresh, type GameState } from '../../src/engine/state';
 
@@ -105,7 +105,37 @@ describe('finance rules', () => {
     const hist = Array.from({ length: 30 }, (_, i) => ({ m: i + 1, cash: 0, rev: 200000, cost: 100000, cin: 0, dc: 0 }));
     const s = co({ month: 31, hist, years: [{ y: 1, tax: 135000 }, { y: 2, tax: 135000 }], whtCredit: 50000, whtUsed: 30000 } as never);
     // 6 months of year 3: profit 600k -> (600k-300k)*15% = 45,000, not cit(3M) on the whole game
-    expect(taxToDate(s)).toEqual({ closed: 270000, open: 45000, credit: 20000, sme: true });
+    expect(taxToDate(s)).toEqual({ closed: 270000, open: 45000, credit: 20000, sme: true, loss: 0 });
+  });
+
+  it('a loss lowers the tax of the next 5 years, oldest first (review 2026-12-22 LG-05)', () => {
+    expect(lossCarried([{ y: 1, pf: -500000 }], 2)).toBe(500000);
+    expect(lossCarried([{ y: 1, pf: -500000 }, { y: 2, pf: 200000 }], 3)).toBe(300000);
+    expect(lossCarried([{ y: 1, pf: -500000 }], 6)).toBe(500000);
+    expect(lossCarried([{ y: 1, pf: -500000 }], 7)).toBe(0); // expired
+    expect(lossCarried([{ y: 1, pf: -500000 }, { y: 5, pf: -100000 }, { y: 6, pf: 450000 }], 7)).toBe(100000);
+    const year2 = (m: number) => Array.from({ length: m - 12 }, (_, i) => ({ m: 13 + i, cash: 0, rev: 200000, cost: 100000, cin: 0, dc: 0 }));
+    const years = [{ y: 1, pf: -500000, tax: 0 }];
+    const half = co({ month: 18, hist: year2(18), years: [...years] } as never);
+    taxYear(half, newClose(half), false);
+    // estimate for the year: 1.2M - 0.5M loss = 700k -> 60,000 tax, half of it now
+    expect((half.pnd51 as { a: number }).a).toBe(30000);
+    const end = co({ month: 24, hist: year2(24), years: [...years] } as never), c = newClose(end);
+    taxYear(end, c, false);
+    expect((end.years as { tax: number; loss: number }[])[1]).toMatchObject({ tax: 60000, loss: 500000 });
+    expect(String(c.lines.at(-1)![0])).toContain('หักขาดทุนสะสมยกมา');
+    expect(taxToDate(end)).toMatchObject({ closed: 60000, open: 0, loss: 0 });
+  });
+
+  it('income and costs booked between month ends join the month (review 2026-12-22 LG-06)', () => {
+    const s = co({ pend: [['ค่าที่ปรึกษา', 20000]] } as never), c = newClose(s);
+    addIncome(s, 'ค่า PoC', 150000);
+    closePending(s, c);
+    expect([c.rev, c.cost, s.cash]).toEqual([150000, 20000, 0]); // cash comes with the receivable
+    expect([s.pend, s.pendRev]).toEqual([[], []]);
+    const again = newClose(s);
+    closePending(s, again);
+    expect([again.rev, again.cost, again.lines.length]).toEqual([0, 0, 0]);
   });
 
   it('a lost startup receivable is written off with its WHT (logic.md L2)', () => {

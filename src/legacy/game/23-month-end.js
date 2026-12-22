@@ -27,7 +27,7 @@ function endMonth(){
  ENGINE.startupBust(S,rnd);
  const idle=busy===0;
  if(S.tcgM&&S.od&&S.month>S.tcgM&&(S.month-S.tcgM)%12===0)xcost('ค่าธรรมเนียม บสย. ค้ำประกัน OD รายปี',CFG.OD_LIMIT*.0175); // review logic.md L1
- (S.pend||[]).forEach(([l,a])=>{mCost+=a;lines.push([`จ่ายไประหว่างเดือน: ${l} ${B(a)} (นับเป็นค่าใช้จ่ายเดือนนี้)`,0])});S.pend=[];
+ EF(ENGINE.closePending);
  {const c=ENGINE.newClose(S);Object.assign(c,{rev:mRev,cost:mCost,cin:mIn,dc:mDC});ENGINE.recordMonth(S,c)}
  {ENGINE.scoreOutcomes(S,util,outc);const ng=forecast(3).find(r=>r.end<0);if(ng){S.fneg=(S.fneg||0)+1;mail('CFO','exec','เตือน: Cash Flow Forecast ติดลบ',`ถ้าเป็นไปตามแผน เงินสดจะติดลบในเดือน ${ng.m} ครับ\nควรเร่งเก็บเงิน ขอมัดจำงานใหม่ ชะลอการจ้าง หรือเตรียมวงเงิน OD`,{act:{l:'ดู Forecast',go:'finance'}})}if(ng)lines.push([`CFO เตือน: forecast บอกว่าเงินสดจะติดลบเดือน ${ng.m}`,0])}
  lst(S.hist).lg=lgScores();

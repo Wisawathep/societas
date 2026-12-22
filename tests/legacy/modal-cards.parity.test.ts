@@ -15,6 +15,7 @@ describe('learning-card pop-ups match the v10 build', async () => {
   it('every card body (legacy cardHTML)', () => {
     expect(Object.keys(L.ev<object>('CARDS'))).toEqual(Object.keys(CARDS));
     for (const id of Object.keys(CARDS)) {
+      if (id === 'smepref') continue; // rewritten for the SME-GP rules of 1 Oct 2026 (review 2026-12-22 H3)
       const old = L.ev<(i: string) => string>('cardHTML')(id);
       expect(norm(renderToStaticMarkup(createElement(LearningCard, { id }))), id).toBe(norm(old));
     }

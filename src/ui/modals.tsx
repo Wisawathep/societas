@@ -162,14 +162,14 @@ export type ModalView =
   | { k: 'fire'; name: string; ten: number; sev: number; tot: number }
   | { k: 'annual'; y: number; pf: number; rows: [l: string, v: string, pv?: string | number | false | null][]; bsc: [string, string][]; planRev: number; avgRev: number; pay: number; raise: [number, string, string][]; bonus: [number, string, string][]; bonusDefault: number }
   | { k: 'annualDone'; y: number; r: number; b: number; bonusAmt: number; newPay: number; lossBonus: boolean }
-  | { k: 'proposal'; id: string; name: string; type: string; budget: number; cp: number; oh: number; tv: number; gm: number; opts: { id: string; name: string; effort: number }[] }
+  | { k: 'proposal'; id: string; name: string; type: string; budget: number; cp: number; oh: number; tv: number; gm: number; opts: { id: string; name: string; effort: number; need?: boolean }[]; /** What the CEO knows, for the warnings (none in blind mode). */ tips?: { pain: boolean; value: boolean } | null }
   | { k: 'propLost'; who: string; known: number; total: number; rival: string; compWin: number; price: number }
   | { k: 'neg'; who: string; disc: string; price: number; term: string; batna: Batna | null; opts: Opt[] }
   | { k: 'negWalk'; lv: string; others: number; rw: number }
   | { k: 'negLost' }
   | { k: 'signed'; msg: string; price: number; term: string; wht: 'gov' | 'ewht' | 'priv' }
   | { k: 'tor'; rows: [string, string][]; more: boolean }
-  | { k: 'bidPrep'; id: string; name: string; type: string; budget: number; bond: number; sme: boolean; govYear: number; revRef: number; okRef: boolean; refMax: number; reqV: number; w: number; eff: number; mig: boolean; cp: number }
+  | { k: 'bidPrep'; id: string; name: string; type: string; budget: number; bond: number; sme: boolean; govYear: number; okRef: boolean; refMax: number; reqV: number; w: number; eff: number; mig: boolean; cp: number }
   | { k: 'month'; m: number; next: number; lines: [string, number][]; net: number; cash: number; rev: number; cost: number; util: number; busy: number; team: number; gov: GovResult[]; over: boolean; end: MonthEnd | null; done: boolean }
   | { k: 'reflect'; title: string; dims: [n: string, v: number, t: string][]; score: number; why: string }
   | { k: 'five'; seg: string; sc: number; attr: number; rows: [l: string, note: string, mine: string, expert: string, hit: boolean][] }
@@ -204,6 +204,9 @@ function Proposal({ v }: { v: Extract<ModalView, { k: 'proposal' }> }) {
   const priceEl = useRef<HTMLInputElement>(null);
   const c = { type: v.type }, gov = v.type === 'govs', o = v.opts.find((x) => x.id === oid);
   let hint = '', wbs = null;
+  const over = Math.round((+price / v.budget - 1) * 100), warn: string[] = [];
+  if (v.tips && over > 0) warn.push(gov ? `ราคาเกินวงเงิน ${over}% หน่วยงานรัฐแทบรับไม่ได้` : `ราคาเกินงบลูกค้า ${over}% โอกาสชนะลดลง${v.tips.value ? ' ลูกค้าที่เห็นมูลค่าแล้วยอมเกินได้ราว 10-15%' : ' และคุณยังไม่รู้มูลค่าของปัญหาที่จะใช้อธิบายราคา'}`);
+  if (v.tips && o && !o.need) warn.push(v.tips.pain ? 'ขอบเขตนี้ไม่ได้ออกแบบจาก Pain ที่คุณรู้ ลูกค้าจะยอมจ่ายน้อยลง และอาจขอแก้งานฟรีหรือไม่พอใจหลังส่งมอบ' : 'ยังไม่รู้ Pain จริงของลูกค้า จึงยังไม่มีขอบเขตที่ตรงปัญหาให้เลือก');
   if (o) {
     const cost = o.effort * v.cp, p = netPrice(+price || 0, c), tv = Math.max(1, v.tv);
     hint = `ต้นทุนตรง ${baht(cost)} · กำไรขั้นต้น ${baht(p - cost)} (${p ? Math.round((p - cost) / p * 100) : 0}%) · หลังหักค่าใช้จ่ายส่วนกลาง ${p ? Math.round((p - cost - o.effort * v.oh) / p * 100) : 0}% · ระยะเวลา ≈ ${(o.effort / tv).toFixed(1)} เดือนถ้าลงทั้งทีม · ${(o.effort / Math.max(1, v.tv / 2)).toFixed(1)} เดือนถ้าลงครึ่งทีม`;
@@ -234,7 +237,7 @@ function Proposal({ v }: { v: Extract<ModalView, { k: 'proposal' }> }) {
       </div>
       <div style={{ marginTop: 10 }}><label htmlFor="pType">รูปแบบสัญญา</label><select id="pType"><option value="fixed">Fixed Price</option><option value="tm">Time &amp; Material (มีเพดานงบ)</option></select></div>
       <div style={{ marginTop: 10 }}><label htmlFor="pIP">ลิขสิทธิ์ซอร์สโค้ด</label><select id="pIP"><option value="client">ยกลิขสิทธิ์ให้ลูกค้า (ปกติในงานจ้างทำ)</option>{gov ? null : <option value="keep">บริษัทเก็บลิขสิทธิ์ ลูกค้าได้สิทธิใช้งาน (นำโค้ดไปใช้ซ้ำได้ แต่ลูกค้าบางรายไม่ชอบ)</option>}</select></div>
-      <p className="note" id="pHint">{hint}</p><div id="pWbs">{wbs}</div>
+      <p className="note" id="pHint">{hint}</p>{warn.length ? <p className="warn" id="pRisk">{warn.join(' · ')}</p> : null}<div id="pWbs">{wbs}</div>
       <label htmlFor="pWhy">เหตุผลในการเลือกขอบเขตและราคานี้ (จะถูกใช้ประเมินการตัดสินใจ)</label><textarea id="pWhy" rows={2} placeholder="เช่น ลูกค้า no-show 25% แก้ได้เพิ่มรายได้เดือนละ 150,000 ราคานี้คืนทุนใน 5 เดือน และได้ GM ตามเป้า" />
       <div className="acts"><button className="pri" data-act="sendprop" data-id={v.id}>ส่ง Proposal (2)</button><button data-act="close">ยกเลิก</button></div>
     </>
@@ -252,7 +255,7 @@ function BidPrep({ v }: { v: Extract<ModalView, { k: 'bidPrep' }> }) {
       <h2><span className="ptitle">เตรียมยื่นซอง e-Bidding</span></h2>
       <p className="note">
         {v.name} · วงเงินงบประมาณ {baht(v.budget)} · {v.bond ? 'หลักประกันซอง ' + baht(v.bond) + ' (ถูกล็อกจนรู้ผล)' : 'วงเงินไม่เกิน 5 ล้านบาท ไม่ต้องวางหลักประกันซอง'} · ถ้าชนะต้องวางหลักประกันสัญญา 5%<br />
-        สถานะ SME: {v.sme ? 'ใช้สิทธิ SME ได้ (งานรัฐปีนี้รวมกับงานนี้ไม่เกินรายได้ต่อปี)' : <b className="warn">ใช้สิทธิ SME ไม่ได้: งานรัฐปีนี้ {baht(v.govYear)} รวมงานนี้จะเกินรายได้ต่อปี {baht(v.revRef)}</b>} · ข้อเสนอเทคนิคต้องได้ 70 คะแนนขึ้นไป
+        สถานะ SME: {v.sme ? 'ใช้แต้มต่อ SME-GP 10% ได้ในงานที่ตัดสินด้วยราคา (สัญญารัฐสะสมไม่เกิน 500 ล้านบาท)' : <b className="warn">ใช้สิทธิ SME ไม่ได้: งานรัฐปีนี้ {baht(v.govYear)} รวมงานนี้จะเกิน 500 ล้านบาท</b>} · ข้อเสนอเทคนิคต้องได้ 70 คะแนนขึ้นไป
       </p>
       <label htmlFor="gWay">วิธียื่น</label>
       <select id="gWay" defaultValue={v.okRef ? 'self' : undefined} onChange={(e) => setWay(e.target.value)}>

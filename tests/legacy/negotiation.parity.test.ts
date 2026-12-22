@@ -51,6 +51,8 @@ type Realm = Awaited<ReturnType<typeof reactInRealm>>;
 const snap = (L: BuildOracle, realm: Realm) => JSON.parse(JSON.stringify({ S: L.getS(), modal: realm.mbox(), errors: realm.errors }));
 function both(L: BuildOracle, realm: Realm, OLD: Side, NEW: Side, s: any, seed: number, act: (side: Side) => void) {
   const out = [OLD, NEW].map((side) => { L.setS(JSON.parse(JSON.stringify(s))); realm.sync(); L.ev("document.getElementById('mbox').innerHTML='';document.getElementById('modal').classList.remove('open')"); L.seed(seed); act(side); return snap(L, realm); });
+  // signed deals keep how well the scope fits the client's pain (review 2026-12-22 LG-03)
+  for (const d of out[1].S.deals) { if (d.stage === 'won' && d.opt) expect(d.fit).toBeGreaterThan(0); delete d.fit; }
   expect(out[1]).toEqual(out[0]);
 }
 

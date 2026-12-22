@@ -11,6 +11,7 @@ import { cal } from './calendar';
 import { clamp, type Rng } from './rng';
 import { whtRate } from './tax';
 import { burn, employerSso, expense, type MonthClose, type Receivable } from './finance';
+import { FIT_OK } from './sales';
 import type { Employee, GameState } from './state';
 import rolesJson from '../content/legacy/ROLES.json';
 import ceoJson from '../content/legacy/CEO_BG.json';
@@ -30,6 +31,8 @@ export interface Deal {
   id: string; stage: string; price: number; proj?: Project; term?: string; type?: string; facts?: string[];
   ko?: { acc?: unknown; scope?: unknown } | null; uat?: number; wonM?: number; due?: number; paused?: boolean; ewht?: boolean;
   pbond?: number; pbRet?: number; ip?: string; estGM?: number; actGM?: number; doneM?: number; maOffer?: boolean; fineT?: number;
+  /** How well the sold scope fits the client's real pain (deals signed since 2026-12-22). */
+  fit?: number;
   [k: string]: unknown;
 }
 export interface Ma { id: string; fee: number; pts: number; until: number; w?: boolean; rn?: number; bug?: boolean; sla?: boolean }
@@ -167,6 +170,15 @@ export function runProjects(s: GameState, c: MonthClose, e: ProjectEnv): { act: 
       lines.push([`${e.projName(d.id)}: ยังไม่มี Kick-off ทีมกับลูกค้าเข้าใจขอบเขตไม่ตรงกัน คุณภาพลดลง`, 0]);
     }
     p.done = Math.min(p.effort, p.done + add);
+    // A scope that misses the real pain may be sent back once at UAT, unpaid (review 2026-12-22 LG-03)
+    if (p.done >= p.effort && misfit(d) && !p.redo) {
+      p.redo = 1;
+      if (e.rng() < 1 - d.fit!) {
+        p.effort = Math.round(p.effort * 1.4);
+        lines.push([`${e.projName(d.id)}: ลูกค้าทดลองใช้แล้วยังแก้ Pain จริงไม่ได้ ขอแก้งานก่อนตรวจรับ งานเพิ่ม 40% โดยไม่ได้เงินเพิ่ม`, 0]);
+        learn('jtbd');
+      }
+    }
     if (p.ot) { otCost += mem.reduce((x, m) => x + m.s * 0.25, 0); learn('ot'); }
     // Change Requests add contract value (d.crV) that is earned with progress (review logic.md M2)
     const r = Math.max(0, (netPrice(d.price + n(d.crV), cl) * p.done) / p.effort - (p.rec || 0));
@@ -202,11 +214,19 @@ export function runProjects(s: GameState, c: MonthClose, e: ProjectEnv): { act: 
   return { act, activeProjects: act.length, otCost };
 }
 
+const misfit = (d: Deal) => d.fit !== undefined && d.fit < FIT_OK;
+
 /** Project finished: bond back, code library, actual GM, post-delivery bugs, warranty or MA offer, reputation, portfolio. */
 function deliver(s: GameState, c: MonthClose, e: ProjectEnv, d: Deal, cl: Client, p: Project) {
   const lines = c.lines, learn = learnOf(c, e);
   d.doneM = s.month;
   lines.push([`ส่งมอบงานครบ: ${cl.name}`, 0]);
+  if (misfit(d)) {
+    // delivered to spec, but the problem is still there: caps how happy the client is (LG-03)
+    p.q = Math.min(p.q, Math.round(22 + 75 * d.fit!));
+    lines.push([`${e.projName(d.id)}: ส่งงานครบตามสเปก แต่ขอบเขตไม่ตรงกับ Pain จริง ลูกค้าพอใจ ${Math.round(p.q)}/100`, 0]);
+    learn('jtbd');
+  }
   if (d.pbond && !d.pbRet) { d.pbRet = 1; s.bonds -= d.pbond; s.cash += d.pbond; lines.push(['ได้รับหลักประกันสัญญาคืนหลังส่งมอบครบ', d.pbond]); }
   if (d.ip === 'keep') {
     const lib = ((s.lib as Record<string, number> | undefined) ??= {});
