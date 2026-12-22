@@ -31,6 +31,7 @@ export interface SimText {
     qMail: { from: string; subj: string; bodyAc: string; body: string; opts: SimOpt[] };
   };
   mails: Record<'cr' | 'fear' | 'n8' | 'n9' | 'status', MailTx>;
+  dims: Record<string, string>; end: [string, string, string];
 }
 export interface SimDef {
   role: string; id: string; t: string; client: string; weeks: number; ap: number; cap: number; devStart: number; brief: string;

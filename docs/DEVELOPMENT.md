@@ -112,10 +112,12 @@ bundle, so eval sees the engine version; `clashPrelude()` puts today's legacy de
     (`tests/legacy/advisor.parity.test.ts`, e2e "mentor chat"); the AI executive answer is React state in Meeting.tsx. Saved meetings on the log page:
     `src/ui/MeetingHistory.tsx` (`tests/legacy/meetings.parity.test.ts`).
     Side Story screens (home, role pages, chapter play, debrief, card overlay, toast): `src/ui/side/SideStory.tsx`
-    on #v-side (`tests/legacy/side-ui.parity.test.ts`); the BA project sim views stay legacy HTML shown inside it (step 14).
-14. ✱ Side Story BA project sim (James approved the prototype 2026-12-22). Rules: `src/engine/sim.ts` (start, act, item,
+    on #v-side (`tests/legacy/side-ui.parity.test.ts`).
+14. ✅ Side Story BA project sim (James approved the prototype 2026-12-22). Rules: `src/engine/sim.ts` (start, act, item,
     answer, endWeek, score, finish; the sim keeps its own LCG seed), texts in `SIMS.json` `tx`;
     `tests/legacy/sim.parity.test.ts` plays 120 random projects on v10 and the engine.
+    Screens: `src/ui/side/Sim.tsx` (`tests/legacy/sim-ui.parity.test.ts`: every tab after each random move,
+    brief and debrief); legacy file 31 keeps only state, thin rule wrappers and the click handler.
 
 Each step is a PR. The live artifact can be republished from `dist/index.html` at any step,
 because the bot parity test checks whole bot games against a baseline recorded from the build
