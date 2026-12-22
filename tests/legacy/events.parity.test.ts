@@ -2,7 +2,7 @@
 // runEvent/evChoose/XEV; the same realm then runs today's src/legacy/game/13-events.js with
 // ENGINE.xevTable/baseEvent (src/engine/events.ts + src/content/events.json). For every event
 // and every choice on random companies, the whole game state, the event modal and the result
-// modal must match. The pop-ups are React views now (src/ui/modals.tsx event/evResult): compared
+// modal must match, except the wording and order of the choices (see choices()). The pop-ups are React views now (src/ui/modals.tsx event/evResult): compared
 // with reactInRealm().mbox().
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -74,9 +74,21 @@ async function setup() {
   return { L, NEW, OLD };
 }
 
+/**
+ * The choices are reworded and shuffled on purpose (review 2026-12-22 H2, LG-19; tests/engine/events.test.ts):
+ * keep only which choices are offered, and which one the probe points to.
+ */
+function choices(html: string): string {
+  const vs: string[] = [], label: Record<string, string> = {};
+  return html.replace(/<button[^>]*data-act="ev"[^>]*>.*?<\/button>/gs, (b) => {
+    const v = /data-v="([^"]*)"/.exec(b)![1]!;
+    vs.push(v); label[/<b>(.*?)<\/b>/s.exec(b)![1]!] = v;
+    return '';
+  }).replace(/แนวทาง "(.*?)" น่าจะ/, (_, l: string) => `แนวทาง "${label[l]}" น่าจะ`) + vs.sort().join();
+}
 const snap = (L: BuildOracle) => {
   expect(realm.errors).toEqual([]);
-  return JSON.parse(JSON.stringify({ S: L.getS(), modal: realm.mbox() }));
+  return JSON.parse(JSON.stringify({ S: L.getS(), modal: choices(realm.mbox()) }));
 };
 
 /** Income that now reaches the P&L (review 2026-12-22 LG-06): what the legacy result should have been. */

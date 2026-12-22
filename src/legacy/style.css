@@ -436,7 +436,6 @@ button.logtoast:hover:not(:disabled){background:#fff;color:#0a0a0a;box-shadow:8p
 .ssvn{background:radial-gradient(circle,#ffffff22 1.3px,transparent 1.7px) 0 0/8px 8px,linear-gradient(165deg,var(--acc) 0 58%,color-mix(in srgb,var(--acc) 62%,#000) 58%)}
 .ssvn b{color:#fff}
 .ssopts{display:grid;gap:10px}.ssopts .opt{text-align:start}
-.ssnew{display:inline-block;margin-top:6px;background:var(--acc);color:var(--acck);font-size:12px;font-weight:700;padding:0 8px;transform:skew(-8deg)}
 .ssdm{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.ssdm span{border:2px solid currentColor;padding:1px 10px;font-weight:700;font-size:14px}
 .ssendh{display:grid;grid-template-columns:auto 1fr;gap:22px;align-items:center}.ssbig{font-family:"Anton","Kanit",sans-serif;font-size:120px;line-height:1;color:var(--acck);background:var(--acc);padding:6px 30px 10px;transform:skew(-8deg)}
 .sspick{display:flex;flex-direction:column;gap:2px;border-bottom:1px solid #2a2a2a;padding:10px 0}.sspick span:last-child{color:#d6d6d6;font-size:14px}

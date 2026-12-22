@@ -19,3 +19,10 @@ export const pick = <T>(rng: Rng, xs: readonly T[]): T => {
 };
 
 export const clamp = (x: number, a: number, b: number): number => Math.max(a, Math.min(b, x));
+
+/** A fixed number in [0, 1) for a key: orders answer options without a draw from the game's Rng. */
+export const placeOf = (key: string): number => {
+  let h = 2166136261;
+  for (const c of key) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return mulberry32(h)();
+};

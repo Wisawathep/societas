@@ -1,7 +1,11 @@
 // A simple bot that plays the game through the UI: starts a company, then ends months,
 // answering every pop-up (primary button, else the first option, else Esc). Math.random and
 // Date.now are fixed, so the same build plays the same game every run.
+import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
+
+type Ev = Record<string, { o: string[][] }>;
+const EV = JSON.parse(readFileSync(new URL('../src/content/events.json', import.meta.url), 'utf8')) as { xev: Ev; base: Ev };
 
 export interface BotResult { months: number; errors: string[]; heads: string[]; stats: string }
 
@@ -24,7 +28,12 @@ async function answerModals(page: Page, heads: string[], log: boolean) {
     const btn = chips < 4 && (await chip.count()) ? (chips++, chip) : (await end.count()) ? end : (await pri.count()) ? pri : (await opt.count()) ? opt : null;
     const stuck = heads.length > 4 && heads.slice(-5).every((x) => x === h);
     if (!btn || stuck) await page.keyboard.press('Escape');
-    else await btn.evaluate((b: HTMLElement) => b.click());
+    else {
+      // events shuffle their choices: take the first one of the content file, so the baselines still compare the same game
+      const k = (await btn.getAttribute('data-act')) === 'ev' ? (await btn.getAttribute('data-k'))! : '';
+      const first = k && (EV.xev[k] ?? EV.base[k])!.o[0]![0];
+      await (first ? page.locator(`#mbox [data-act="ev"][data-v="${first}"]`) : btn).evaluate((b: HTMLElement) => b.click());
+    }
     await page.waitForTimeout(80);
   }
   return false;

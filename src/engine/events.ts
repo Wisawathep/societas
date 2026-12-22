@@ -6,7 +6,7 @@
 // Mail, the decision modal, process scores (EVQ / cx swaps) and reputation context stay in
 // the legacy event screen for now; they reach these rules through EventEnv.
 import { CFG } from './config';
-import { clamp, pick, type Rng } from './rng';
+import { clamp, pick, placeOf, type Rng } from './rng';
 import { costPerPoint, type Client, type Deal, type Ma } from './projects';
 import { addIncome, type Receivable } from './finance';
 import type { Employee, GameState } from './state';
@@ -290,6 +290,15 @@ function invest(s: GameState, inv: number) {
   s.cash += inv; s.capIn = num(s.capIn) + inv;
   s.equity = Math.min(0.9, (s.equity || 0) + (1 - (s.equity || 0)) * 0.3);
 }
+
+/**
+ * An event's choices in the order the pop-up shows them (review 2026-12-22 H2, LG-19: the content
+ * file lists the best one first most of the time). The place of a choice depends only on the
+ * company, the month and the event, so a postponed or reloaded event keeps its order, and the
+ * game's own random numbers are not used.
+ */
+export const shownChoices = (s: GameState, k: string, opts: readonly Opt[]): Opt[] =>
+  opts.map((o) => ({ o, at: placeOf(`${s.profile?.name ?? ''}|${s.month}|${k}|${o[0]}`) })).sort((a, b) => a.at - b.at).map((x) => x.o);
 
 const result = (txt: EventText, r: ReturnType<Def['fx'][string]>) => { const [k, v] = typeof r === 'string' ? [r] : r; return fill(txt.r[k]!, v); };
 
