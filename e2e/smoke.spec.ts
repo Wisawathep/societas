@@ -339,11 +339,12 @@ test('Side Story plays from JSON content and saves only to saves/side', async ({
   expect(errors).toEqual([]);
 });
 
-test('Side Story role story: six chapters, choices move the meters, the ending is saved to saves/side', async ({ page }) => {
+test('Side Story role story: prologue, chapters played in order, ending from all four chapters', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.addInitScript(() => {
-    const docs: Record<string, unknown> = {};
+    const best = (out: number) => ({ g: 'A', proc: 80, out, at: 1 });
+    const docs: Record<string, unknown> = { 'saves/side': { state: JSON.stringify({ v: 1, best: { pm1: best(80), pm2: best(70), pm3: best(60), pm4: best(70) }, cards: [], cur: null, runs: 4 }) } };
     const ref = (p: string) => ({
       get: async () => ({ exists: p in docs, data: () => docs[p] }),
       set: async (v: unknown) => { docs[p] = v; },
@@ -355,49 +356,40 @@ test('Side Story role story: six chapters, choices move the meters, the ending i
   });
   const side = () => page.evaluate(() => JSON.parse((window as any).__docs['saves/side']?.state || '{}'));
   const V = page.locator('#v-side');
+  const play = async () => { // investigate nothing, take the first option in every scene
+    await V.locator('[data-ss="go"]').click();
+    while (await V.locator('[data-ss="pick"]').count()) {
+      await V.locator('[data-ss="pick"]').first().click();
+      await V.locator('[data-ss="next"]').click();
+    }
+  };
   await page.goto('/');
   await page.locator('#tmenu [data-ss="open"]').click();
-  await expect(V.locator('[data-ss="role"][data-r="ux"]')).toContainText('เนื้อเรื่อง 6 บท');
   await V.locator('[data-ss="role"][data-r="ux"]').first().click();
-  await expect(V.locator('.ssstory')).toContainText('ยังไม่เริ่ม');
-  await V.locator('.ssstory button', { hasText: 'เริ่มอ่าน' }).click();
-  await expect(V.locator('.ssread h2')).toHaveText('กระดาษที่พิมพ์มาจากหน้าจอ');
-  await expect(V.locator('.ssdots button')).toHaveCount(6);
-  await V.getByRole('button', { name: 'อ่านบทต่อไป' }).click();
-  // chapter 2: the full investigation scene can be played separately
-  await expect(V.locator('.ssread [data-ss="start"][data-id="ux1"]')).toBeVisible();
-  await expect(V.getByRole('button', { name: 'อ่านบทต่อไป' })).toHaveCount(0); // a decision comes first
-  for (let ch = 2; ch <= 5; ch++) {
-    await V.locator('.ssread .ssopts .opt').nth(1).click();
-    await expect(V.locator('.ssread .ssres')).toContainText('ผลที่ตามมา');
-    await expect(V.locator('.ssread .ssdm span').first()).toBeVisible();
-    if (ch === 2) { // the chapter's knowledge card opens in the Side Story overlay
-      await V.locator('.ssread [data-ss="card"]').click();
-      await expect(V.locator('.ssov')).toBeVisible();
-      await page.keyboard.press('Escape');
-      await expect(V.locator('.ssov')).toBeHidden();
-      await expect(V.locator('.ssread .ssres')).toBeVisible(); // still reading after the overlay redraw
-    }
-    await V.getByRole('button', { name: ch === 5 ? 'อ่านบทจบ' : 'อ่านบทต่อไป' }).click();
-  }
-  await expect(V.locator('.ssendc h4')).toHaveText('ตอนจบที่ดี');
+  await expect(V.locator('.ssstory')).toContainText('เล่นแล้ว 0/4 บท');
+  await expect(V.locator('.ssstory .sschap.lock')).toHaveCount(4); // chapters 2-4 and the ending
+  await V.locator('.ssstory button', { hasText: 'อ่านบทนำ' }).click();
+  await expect(V.locator('.ssread h2')).toBeVisible();
+  await V.locator('.ssread [data-ss="start"][data-id="ux1"]').click(); // prologue leads into chapter 1
+  await play();
+  await expect(V.locator('[data-ss="start"][data-id="ux2"]')).toContainText('บทต่อไป');
+  await V.locator('[data-ss="start"][data-id="ux2"]').click();
+  await expect(V.locator('.ssbrief')).toBeVisible();
+  await play();
   let s = await side();
-  expect(s.story.ux.done).toBe(true);
-  expect(s.story.ux.best).toBe('good');
-  expect(s.story.ux.picks).toEqual([null, 1, 1, 1, 1, null]);
-  expect(s.cards).toEqual(expect.arrayContaining(['ux_dd', 'ux_5', 'ux_err', 'ux_wcag']));
-  // re-read an earlier chapter, then back to the role page
-  await V.locator('.ssdots button').nth(2).click();
-  await expect(V.locator('.ssread .ssres')).toBeVisible();
+  expect(Object.keys(s.best)).toEqual(expect.arrayContaining(['ux1', 'ux2']));
   await V.getByRole('button', { name: /กลับหน้า/ }).click();
-  await expect(V.locator('.ssstory')).toContainText('อ่านจบแล้ว · ตอนจบที่ดี');
-  await expect(V.locator('.sscards')).toContainText('Error Prevention และ User Control');
-  // start again: the best ending is kept
-  await V.locator('.ssstory button', { hasText: 'เริ่มเรื่องใหม่' }).click();
-  await expect(V.locator('.ssdots button.on')).toHaveText('1');
+  await expect(V.locator('.ssstory')).toContainText('เล่นแล้ว 2/4 บท');
+  await expect(V.locator('.ssstory [data-ss="start"][data-id="ux3"]')).toBeVisible();
+  // a finished story opens its ending, picked from the four chapters' outcomes
+  await V.locator('[data-ss="home"]').first().click();
+  await V.locator('[data-ss="role"][data-r="pm"]').first().click();
+  await V.locator('.ssstory button', { hasText: 'อ่านบทจบ' }).click();
+  await expect(V.locator('.ssendc h4')).toHaveText('ตอนจบที่ดี');
+  await V.getByRole('button', { name: /กลับหน้า/ }).click();
+  await expect(V.locator('.ssstory')).toContainText('เล่นแล้ว 4/4 บท');
   s = await side();
-  expect(s.story.ux.i).toBe(0);
-  expect(s.story.ux.best).toBe('good');
+  expect(s.story).toBeUndefined();
   const keys = await page.evaluate(() => Object.keys((window as any).__docs));
   expect(keys.filter((k) => k.startsWith('saves/slot'))).toEqual([]);
   expect(errors).toEqual([]);

@@ -112,10 +112,13 @@ describe('Side Story content matches legacy', () => {
     const c = content(), plain = (x: unknown) => JSON.parse(JSON.stringify(x));
     // SIMS[id].tx holds the sim texts that were inline in the legacy code (checked by sim.parity.test.ts)
     const noTx = (x: Record<string, object>) => Object.fromEntries(Object.entries(x).map(([k, v]) => [k, { ...v, tx: undefined }]));
+    // SSCH also holds the story chapters added later (ARCS.json); the legacy chapters come first, unchanged
+    const legacyOnly = (x: Record<string, unknown>) => Object.fromEntries(Object.entries(x).filter(([k]) => k in L.SSCH));
     for (const k of ['SSR', 'SSORDER', 'SSCH', 'SIMS', 'SACT'] as const) {
-      expect(k === 'SIMS' ? noTx(c[k] as Record<string, object>) : c[k]).toEqual(plain(L[k]));
-      expect(Object.keys(c[k])).toEqual(Object.keys(L[k]));
+      const v = k === 'SIMS' ? noTx(c[k] as Record<string, object>) : k === 'SSCH' ? legacyOnly(c[k]) : c[k];
+      expect(v).toEqual(plain(L[k]));
+      expect(Object.keys(v)).toEqual(Object.keys(L[k]));
     }
-    expect(Object.keys(c.SSCH)).toHaveLength(8);
+    expect(Object.keys(c.SSCH).slice(0, 8)).toEqual(Object.keys(L.SSCH));
   });
 });

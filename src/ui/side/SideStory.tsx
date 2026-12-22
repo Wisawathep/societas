@@ -1,7 +1,8 @@
 // Side Story screens (legacy ssRender and its views: home, role, play, result, end, card overlay,
 // toast). Side Story state (SS) never touches the CEO game. Legacy still owns the state and the
 // click handling ([data-ss] buttons); after each change it publishes a snapshot here. The BA
-// project-sim screens are in ./Sim.tsx, the 6-chapter role stories in ./Story.tsx.
+// project-sim screens are in ./Sim.tsx, the role stories (prologue, chapters,
+// ending) in ./Story.tsx.
 import { useEffect, useRef, useSyncExternalStore, type CSSProperties } from 'react';
 import { grade, visibleOptions, type Run, type SideSave } from '../../engine/side';
 import { CLOOK, EXL, hsh, PLOOK, type Look } from '../portrait';
@@ -9,8 +10,8 @@ import { Portrait } from '../Portraits';
 import type { SimDef } from '../../engine/sim';
 import { SoundControl } from '../SoundControl';
 import { SimBrief, SimEnd, SimView, type SimSnap } from './Sim';
-import { StoryCard, StoryHost, storyClose, storyOpen } from './Story';
-import type { StoryDef, StoryRun } from '../../engine/story';
+import { StoryChapters, StoryHost, storyClose, storyOpen, storyRead } from './Story';
+import { complete, type StoryDef } from '../../engine/story';
 import STORY from '../../content/side/STORY.json';
 
 export interface Role { n: string; s: string; tag: string; c: string; k: string; look: string }
@@ -25,9 +26,8 @@ export interface SideSnap {
   SS: Save; view: SideView; ov: string | null; ch: Record<string, Ch>; roles: Record<string, Role>; order: string[]; sims: Record<string, Sim>;
   /** The running project sim (legacy SIM, SIMT tab, SIMR result box) and its actions. */
   sim?: SimSnap;
-  /** The 6-chapter story of each role (added by sidePublish) and the legacy save + redraw. */
-  story?: Record<string, StoryDef & { cards: Record<string, Card> }>;
-  save?: () => void;
+  /** The story of each role (added by sidePublish). */
+  story?: Record<string, StoryDef>;
 }
 
 // ---- published snapshot + toast ----
@@ -56,7 +56,7 @@ export function SsPor({ look, o = {} }: { look: string; o?: Look & { alt?: boole
 const chaptersOf = (S: SideSnap, r: string) => Object.values(S.ch).filter((c) => c.role === r);
 const simsOf = (S: SideSnap, r: string) => Object.entries(S.sims).filter(([, c]) => c.role === r).map(([id, c]) => ({ ...c, id }));
 export function cardOf(S: SideSnap, id: string): Card | null {
-  for (const c of [...Object.values(S.ch), ...Object.values(S.sims), ...Object.values(S.story || {})]) if (c.cards[id]) return c.cards[id]!;
+  for (const c of [...Object.values(S.ch), ...Object.values(S.sims)]) if (c.cards[id]) return c.cards[id]!;
   return null;
 }
 const bar = (v: number, lo: number, hi: number) => ({ width: `${v}%`, background: v < lo ? 'var(--red)' : v < hi ? 'var(--yel)' : 'var(--acc)' });
@@ -73,11 +73,6 @@ function Head({ S }: { S: SideSnap }) {
     </div></header>
   );
 }
-
-const storyMeta = (SS: Save, r: string, n: number) => {
-  const R = (SS.story as Record<string, StoryRun> | undefined)?.[r];
-  return !R ? `เนื้อเรื่อง ${n} บท` : R.done ? `อ่านจบแล้ว ${n}/${n} บท` : `เนื้อเรื่อง ${R.i + 1}/${n} บท`;
-};
 
 function Home({ S }: { S: SideSnap }) {
   const SS = S.SS, cur = SS.cur ? S.ch[SS.cur.ch] : undefined, sim = SS.sim && S.sims[SS.sim.id];
@@ -98,7 +93,7 @@ function Home({ S }: { S: SideSnap }) {
             <span className="ssband" />
             <span className="sspor"><SsPor look={R.look} o={{ h: 170, w: 142, d: -(hsh(r) % 30) / 10 + 's' }} /></span>
             <span className="sstx"><b>{R.s}</b><span className="ssn">{R.n}</span><small>{R.tag}</small>
-              <span className="ssmeta">{simsOf(S, r).length ? 'มีโปรเจค · ' : ''}{S.story?.[r] ? storyMeta(SS, r, S.story[r]!.ch.length) : `${done}/${ch.length} เรื่อง`}{bg ? <> · เกรดดีที่สุด <em>{bg.g}</em></> : null}</span></span>
+              <span className="ssmeta">{simsOf(S, r).length ? 'มีโปรเจค · ' : ''}{done}/{ch.length} เรื่อง{bg ? <> · เกรดดีที่สุด <em>{bg.g}</em></> : null}</span></span>
           </button>
         );
       })}</div>
@@ -111,7 +106,7 @@ function RolePage({ S }: { S: SideSnap }) {
   const C: Record<string, Card> = {};
   sims.forEach((c) => Object.assign(C, c.cards)); ch.forEach((c) => Object.assign(C, c.cards));
   const st = S.story?.[r];
-  st?.ch.forEach((c) => { const k = c.k && cardOf(S, c.k); if (k) C[c.k!] = k; });
+  const sp = st ? { r, roleS: R.s, D: st, best: SS.best, cur: SS.cur?.ch ?? null, ch: S.ch } : null;
   const best = (b?: { g: string; proc: number; out: number }) => (b ? <>เกรดดีที่สุด <b className="ssg">{b.g}</b> · กระบวนการ {b.proc} · ผลลัพธ์ {b.out}</> : 'ยังไม่เคยเล่น');
   const page = (
     <>
@@ -119,7 +114,7 @@ function RolePage({ S }: { S: SideSnap }) {
         <div className="sspor big"><SsPor look={R.look} o={{ h: 260, w: 216 }} /></div>
         <div><p className="note">Side Story · แยกจากเกม CEO</p><h2><span className="ptitle">{R.n}</span></h2><p>{R.tag}</p><div className="acts"><button data-ss="home">เลือกตำแหน่งอื่น</button></div></div>
       </section>
-      {st ? <StoryCard r={r} roleS={R.s} story={st} SS={SS as never} save={S.save} card={(k) => cardOf(S, k)} /> : null}
+      {sp ? <StoryChapters {...sp} /> : null}
       {sims.length ? (
         <section className="pan"><h2><span className="ptitle">โปรเจค</span> <span className="note">เล่นแบบ CEO ย่อส่วน ทีละสัปดาห์</span></h2>
           {sims.map((c) => {
@@ -133,18 +128,18 @@ function RolePage({ S }: { S: SideSnap }) {
           })}
         </section>
       ) : null}
-      <section className="pan"><h2><span className="ptitle">{st ? 'ฉากสืบข้อมูล (เรื่องสั้น)' : sims.length ? 'บทนำ (เรื่องสั้น)' : 'บท'}</span></h2>
+      {sp ? null : <section className="pan"><h2><span className="ptitle">{sims.length ? 'บทนำ (เรื่องสั้น)' : 'บท'}</span></h2>
         {ch.map((c, i) => {
           const b = SS.best[c.id], cur = !!SS.cur && SS.cur.ch === c.id;
           return (
             <div className="sschap" key={c.id}>
-              <div><p className="note">{st ? 'ฉาก' : 'บทที่'} {i + 1} · {c.client}</p><h3>{c.t}</h3><p className="note">{best(b)}</p></div>
+              <div><p className="note">บทที่ {i + 1} · {c.client}</p><h3>{c.t}</h3><p className="note">{best(b)}</p></div>
               <div className="acts">{cur ? <button className="pri" data-ss="resume">เล่นต่อ</button> : null}<button className={cur ? '' : 'pri'} data-ss="start" data-id={c.id}>{b ? 'เล่นอีกครั้ง' : 'เริ่มบทนี้'}</button></div>
             </div>
           );
         })}
-        {st ? null : <div className="sschap lock"><div><p className="note">บทที่ {ch.length + 1}</p><h3>กำลังเขียนบทต่อไป</h3></div></div>}
-      </section>
+        <div className="sschap lock"><div><p className="note">บทที่ {ch.length + 1}</p><h3>กำลังเขียนบทต่อไป</h3></div></div>
+      </section>}
       <section className="pan"><h2><span className="ptitle">การ์ดความรู้ของ {R.s}</span> <span className="note">{Object.keys(C).filter((k) => SS.cards.includes(k)).length}/{Object.keys(C).length}</span></h2>
         <div className="sscards">{Object.entries(C).map(([k, c]) => (SS.cards.includes(k)
           ? <button key={k} data-ss="card" data-id={k}><b>{c.t}</b></button>
@@ -152,8 +147,7 @@ function RolePage({ S }: { S: SideSnap }) {
       </section>
     </>
   );
-  if (!st) return page;
-  return <StoryHost r={r} roleS={R.s} story={st} SS={SS as never} save={S.save} card={(k) => cardOf(S, k)}>{page}</StoryHost>;
+  return sp ? <StoryHost {...sp}>{page}</StoryHost> : page;
 }
 
 function Meters({ R, C }: { R: Run; C: Ch }) {
@@ -234,6 +228,10 @@ function End({ S }: { S: SideSnap }) {
   if (!R) return <Home S={S} />;
   const C = S.ch[R.ch]!, RL = S.roles[C.role]!, sc = R.sc!, ei = sc.out < 45 ? 0 : sc.out < 65 ? 1 : 2, g = grade(sc.proc);
   const dn = (k: string) => (C.dims.find((x) => x[0] === k) || [, k])[1], miss = C.probes.filter((p) => !R.f.includes(p.id));
+  // in a role story: go on to the next chapter, or read the ending after the last one
+  const st = S.story?.[C.role], k = st ? st.chapters.indexOf(R.ch) : -1, nid = st?.chapters[k + 1];
+  const nx = !st || k < 0 ? null : nid ? <button className="pri" data-ss="start" data-id={nid}>บทต่อไป: {S.ch[nid]!.t}</button>
+    : complete(S.SS.best, st) ? <button className="pri" data-ss="role" data-r={C.role} onClick={() => storyRead(C.role, 'end')}>อ่านบทจบ</button> : null;
   return (
     <>
       <section className="pan ssendh"><div className="ssbig">{g}</div><div><p className="note">{RL.n} · จบบท</p><h2><span className="ptitle">{C.t}</span></h2><p>{C.end[ei]}</p></div></section>
@@ -250,7 +248,7 @@ function End({ S }: { S: SideSnap }) {
         {R.picks.map((p, i) => <div className="sspick" key={i}><span className="note">ฉาก {p.i + 1} · {C.sc[p.i]!.h}</span><b>{p.l}</b><span>{p.r}</span></div>)}</section>
       <section className="pan"><h2><span className="ptitle">การ์ดความรู้ที่ได้</span></h2>
         <div className="sscards">{Object.entries(C.cards).map(([k, c]) => <button key={k} data-ss="card" data-id={k}><b>{c.t}</b></button>)}</div>
-        <div className="acts" style={{ marginTop: 14 }}><button className="pri" data-ss="start" data-id={C.id || R.ch}>เล่นบทนี้อีกครั้ง</button><button data-ss="role" data-r={C.role}>กลับหน้า {RL.s}</button><button data-ss="home">เลือกตำแหน่งอื่น</button></div>
+        <div className="acts" style={{ marginTop: 14 }}>{nx}<button className={nx ? '' : 'pri'} data-ss="start" data-id={C.id || R.ch}>เล่นบทนี้อีกครั้ง</button><button data-ss="role" data-r={C.role}>กลับหน้า {RL.s}</button><button data-ss="home">เลือกตำแหน่งอื่น</button></div>
       </section>
     </>
   );

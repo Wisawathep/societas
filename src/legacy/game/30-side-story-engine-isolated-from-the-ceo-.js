@@ -22,7 +22,7 @@ function ssRender(){if(!SSON)return;SIMOK=0;const el=$('v-side');Object.keys(SSC
  if(SSV.v==='sim'){if(!SIM)SIM=SS.sim;if(!SIM)SSV={v:'home',r:null}}
  if(SSV.v==='simend'){if(SS.simLast)SIM=SS.simLast;else SSV={v:'home',r:null}}
  const r=SSV.v==='home'?null:SSV.r;el.setAttribute('style',r?ssStyle(r):'');
- UI.sidePublish({SS,view:SSV,ov:SSOV,ch:SSCH,roles:SSR,save:()=>{ssSave();ssRender()},order:SSORDER,sims:typeof SIMS==='undefined'?{}:SIMS,sim:typeof SIM==='undefined'?undefined:{S:SIM,tab:SIMT,res:SIMR,acts:SACT}})}
+ UI.sidePublish({SS,view:SSV,ov:SSOV,ch:SSCH,roles:SSR,order:SSORDER,sims:typeof SIMS==='undefined'?{}:SIMS,sim:typeof SIM==='undefined'?undefined:{S:SIM,tab:SIMT,res:SIMR,acts:SACT}})}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-ss]');if(!t)return;const a=t.dataset.ss,id=t.dataset.id;
  if(a==='open')return openSide();if(!SSON)return;if(!SSRDY&&!['exit','home','card','ovclose'].includes(a))return; // review flows #19: wait for saves/side
  if(a==='exit')return exitSide();

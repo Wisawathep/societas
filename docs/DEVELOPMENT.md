@@ -121,15 +121,21 @@ bundle, so eval sees the engine version; `clashPrelude()` puts today's legacy de
 
 ## Side Story role stories (new feature, 2026-12-22)
 
-Each of the 8 roles has a 6-chapter story (prologue, 4 decision chapters, ending) from the story doc
-(https://claude.ai/artifact/M1a1k3NS157yz4r5XbLrJq). Content: `src/content/side/STORY.json` (per role:
-three meters, the two key meters that decide the ending, chapters with options `{l, m, r, alt?}`,
-the knowledge card `k`, the real case `ref` + `links`, the existing short scene `scene`, endings, new cards).
-Rules: `src/engine/story.ts` (start, pick, next, ending: average of the key meters >= 65 with both >= 55 is
-good, < 45 is bad; `bad: [chapter, option]` forces a bad ending). Progress is `SS.story[role]` in
-`saves/side`. Screens: `src/ui/side/Story.tsx` (story box on the role page and the reader; React handles
-its own clicks and saves through the snapshot's `save()`). Tests: `tests/engine/story.test.ts`
-(content checks, every role can reach all three endings) and the e2e "Side Story role story" test.
+Each of the 8 roles has a story from the story doc (https://claude.ai/artifact/M1a1k3NS157yz4r5XbLrJq):
+a prologue to read, 4 playable chapters, and an ending to read. The playable chapters use the same
+chapter rules as before (`src/engine/side.ts`: brief, investigation hours, scenes, debrief grade):
+chapter 1 is the role's existing chapter (`ba1`..`pm1`, so old saves keep their best), chapters 2-4
+are `ba2`..`pm4` in `src/content/side/ARCS.json` (merged into `SSCH` by `src/content/side/index.ts`;
+same meters and process dimensions as chapter 1, 13 new knowledge cards).
+`src/content/side/STORY.json` holds per role the title, project, cast, prologue, ending text with three
+endings, and the chapter ids. Rules in `src/engine/story.ts`: a chapter opens when the one before it has a
+best result; the ending opens after all four and is picked from the average outcome (`best[id].out`) of the
+four chapters (< 45 bad, < 65 mid, else good). Nothing new is saved: progress is `SS.best`.
+Screens: `src/ui/side/Story.tsx` (story section on the role page, prologue/ending reader) and the chapter
+end in `SideStory.tsx` ("บทต่อไป", or "อ่านบทจบ" after the last chapter). The v9.1 side parity test only
+plays the 8 legacy chapters; `tests/engine/story.test.ts` checks content, plays every path of every new
+chapter (each can end well or badly and reach grade S), the story rules and the screens; e2e
+"Side Story role story" plays chapters 1-2 in order and opens an ending.
 
 Each step is a PR. The live artifact can be republished from `dist/index.html` at any step,
 because the bot parity test checks whole bot games against a baseline recorded from the build
