@@ -122,7 +122,7 @@ main.cmain{display:grid}
 .tip{border-inline-start:4px solid #666;padding:6px 10px;margin:6px 0;background:#141414}.tip b{display:block}.tip span{display:block;font-size:13px;color:var(--mute)}.tip.l3{border-color:var(--red)}.tip.l2{border-color:var(--yel)}.tip.l1{border-color:#3fe0d0}.tip .sm{margin-top:4px}
 .tag.ok{background:#2bd46b;color:#000}.tag.warn{background:var(--yel);color:#000}.tag.bad{background:var(--red);color:#fff}
 .aiNote{font-size:13px;margin:4px 0;color:var(--mute)}.aiNote summary{cursor:pointer;color:var(--yel)}
-.overbar[hidden]{display:none}.overbar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;background:#fff;color:#0b0b0b;padding:12px 18px;margin:8px 0 4px;transform:skewX(-4deg);box-shadow:6px 6px 0 var(--red)}.overbar b{font-size:18px}.overbar span{flex:1}.overbar button{background:#0b0b0b;color:#fff}
+.overbar[hidden]{display:none}.overbar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;background:#fff;color:#0b0b0b;padding:12px 18px;margin:8px 0 4px;transform:skewX(-4deg);box-shadow:6px 6px 0 var(--red)}.overbar b{font-size:18px}.overbar button{background:#0b0b0b;color:#fff}
 .appbar{position:sticky;top:0;z-index:8;background:#0a0a0a;border-bottom:3px solid var(--hot)}
 .appbar .wrap,header.top .wrap,.wrap.shell{max-width:1440px}
 .abw{display:flex;align-items:center;gap:10px;height:60px}
@@ -426,7 +426,7 @@ button.logtoast:hover:not(:disabled){background:#fff;color:#0a0a0a;box-shadow:8p
 .ssg{background:var(--acc);color:var(--acck);padding:0 6px}
 .sscards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}.sscards button{text-align:start;min-height:64px;display:flex;flex-direction:column;justify-content:center;border-left:6px solid var(--acc)}.sscards button small{font-weight:400;color:#bbb}
 .ssplay{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
-.ssaside{position:sticky;top:76px}.ssaside h3{margin:14px 0 6px;font-size:16px}.ssaside h3:first-child{margin-top:0}
+.ssaside h3{margin:14px 0 6px;font-size:16px}.ssaside h3:first-child{margin-top:0}
 .sstime{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.sstime i{width:22px;height:22px;border:2px solid #fff;transform:skew(-10deg)}.sstime i.on{background:var(--acc)}.sstime span{margin-left:6px;font-size:14px}
 .ssm{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin:6px 0 10px;font-size:14px}.ssm b{font-family:"Anton","Kanit",sans-serif;font-weight:400;font-size:18px}.ssm i{grid-column:1/-1;height:8px;background:#2a2a2a;display:block}.ssm u{display:block;height:100%;text-decoration:none;transition:width .4s}
 .ssfact{font-size:14px;line-height:1.6;border-left:4px solid var(--acc);padding:4px 0 4px 10px;margin:8px 0;background:#ffffff08}.ssfact b{display:block;color:var(--acct,var(--acc));font-size:13px}.ssfact.new{animation:ssNew 1.2s ease-out}
@@ -442,7 +442,7 @@ button.logtoast:hover:not(:disabled){background:#fff;color:#0a0a0a;box-shadow:8p
 .sspick{display:flex;flex-direction:column;gap:2px;border-bottom:1px solid #2a2a2a;padding:10px 0}.sspick span:last-child{color:#d6d6d6;font-size:14px}
 .ssov{position:fixed;inset:0;z-index:40;background:#000000d8;display:flex;align-items:flex-start;justify-content:center;padding:28px 12px;overflow:auto}.ssov[hidden]{display:none}.ssov .box{box-shadow:12px 12px 0 var(--acc)}
 .sstoast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#fff;color:#0a0a0a;font-weight:700;padding:8px 18px;z-index:50;box-shadow:4px 4px 0 var(--acc)}
-@media(max-width:1000px){.ssgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.ssplay{grid-template-columns:1fr}.ssaside{position:static}}
+@media(max-width:1000px){.ssgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.ssplay{grid-template-columns:1fr}}
 @media(max-width:560px){.ssvn .vme{left:-16%}.ssvn .vcl{right:-14%}.ssgrid{grid-template-columns:1fr 1fr;gap:10px}.ssrole .sspor{height:130px}.ssrole .sstx b{font-size:21px}.ssrole small{display:none}.ssrh{grid-template-columns:1fr}.ssrh .sspor.big{margin:-18px -18px 0;height:220px}.ssendh{grid-template-columns:1fr}.ssbig{font-size:80px;justify-self:start}#v-side .sslogo{font-size:18px}}
 /* ----- Side Story project sim ----- */
 #v-side .ok{color:#69f0ae}#v-side .warn{color:#ffd740}#v-side .bad{color:#ff6e6e}
@@ -476,11 +476,11 @@ button.pri:focus-visible,button.on:focus-visible{box-shadow:inset 0 0 0 3px #0a0
 .kv div:nth-child(3n+2) .ok{color:#0a7a3a}.kv div:nth-child(3n+2) .warn{color:#8a6d00}.kv div:nth-child(3n+2) .bad{color:#c40018}
 /* #4 Side Story titles and tags use the role's contrast colour */
 #v-side .ptitle,#v-side .tag.st,#v-side .mtag{color:var(--acck)}
-#v-side{--acct:color-mix(in srgb,var(--acc),#fff 30%)} /* accent as text: SA violet was too dark on black */
+#v-side,.ssrole{--acct:color-mix(in srgb,var(--acc),#fff 30%)} /* accent as text: SA violet was too dark on black */
 /* #6 mail pop-up fits phone screens */
 @media(max-width:560px){.mpop{position:fixed;left:12px;right:12px;width:auto;top:calc(var(--abh,63px) + 8px)}}
 /* #9 role cards keep their text white on hover */
-.ssrole:hover,.ssrole:focus-visible,.sscards button:hover:not(:disabled){color:#fff}
+#v-side .ssrole:hover,.ssrole:focus-visible,.sscards button:hover:not(:disabled){color:#fff}
 /* #10 wide tables scroll inside their card, numbers stay on one line */
 .scroll{overflow-x:auto;background:linear-gradient(to left,#0a0a0a 0,transparent 24px) right/24px 100% no-repeat local,linear-gradient(to left,#ffffff22,transparent 14px) right/14px 100% no-repeat scroll}.fct td:not(:first-child){white-space:nowrap}
 /* #11 touch targets */

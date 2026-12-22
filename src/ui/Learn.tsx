@@ -51,11 +51,11 @@ export function Learn() {
             <div className="rbar w" key={n}><span>{n}</span><i style={{ width: `${L[i] || 0}%` }} /><span>{L[i] == null ? 'ยังไม่มีข้อมูล' : L[i] + '/100'}</span></div>
           ))}
           <div className="kv" style={{ marginTop: 12 }}>
-            <div><span>Business Acumen</span><b>{ac == null ? '-' : ac}</b></div>
-            <div><span>Financial Literacy</span><b>{fl == null ? '-' : fl}</b></div>
+            <div><span>คะแนนรวมด้านธุรกิจ</span><b>{ac == null ? '-' : ac}</b></div>
+            <div><span>คะแนนรวมด้านการเงิน</span><b>{fl == null ? '-' : fl}</b></div>
             <div><span>แบบทดสอบ</span><b>{quiz.length} ข้อ{qa != null ? ' · ถูก ' + qa + '%' : ''}</b></div>
           </div>
-          <p className="note">คะแนนมาจากกระบวนการตัดสินใจ (ไม่ใช่ผลลัพธ์) ความสามารถ CEO 8 ด้าน และแบบทดสอบที่ใช้ตัวเลขบริษัทของคุณเอง</p>
+          <p className="note">คะแนนมาจากกระบวนการตัดสินใจ (ไม่ใช่ผลลัพธ์) ความสามารถ CEO 8 ด้าน และแบบทดสอบที่ใช้ตัวเลขบริษัทของคุณเอง คะแนนรวมด้านธุรกิจและการเงินเฉลี่ยจากหลายแหล่งนี้ จึงไม่เท่ากับแท่งความสามารถรายด้าน</p>
           <div className="acts">
             <button className="pri" data-act="quiz" disabled={quizDone}>{quizDone ? 'เดือนนี้ทำแบบทดสอบแล้ว' : 'ทำแบบทดสอบประจำเดือน'}</button>
             <button className="sm" data-act="card" data-id="acumen">Business Acumen</button>

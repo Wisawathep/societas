@@ -1,0 +1,137 @@
+// Screen fixes from the review of 2026-12-22 (reviews/2026-12-22/ux.md, U1-U13).
+import { expect, test, type Page } from '@playwright/test';
+
+type Docs = Record<string, any>;
+const PHONE = { width: 390, height: 844 };
+
+async function boot(page: Page, docs: Docs) {
+  await page.addInitScript((docs) => {
+    const ref = (p: string) => ({ get: async () => ({ exists: p in docs, data: () => docs[p] }), set: async (v: unknown) => { docs[p] = v; }, delete: async () => { delete docs[p]; } });
+    const col = () => ({ orderBy: () => col(), limit: () => col(), get: async () => ({ docs: [] }) });
+    (window as any).claude = { use: async (c: string) => (c === 'db' ? { doc: ref, collection: col } : null) };
+    (window as any).__docs = docs;
+  }, docs);
+  await page.goto('/');
+}
+const isOpen = (page: Page) => page.evaluate(() => document.getElementById('modal')!.classList.contains('open'));
+/** Closing a pop-up can queue the next one (learning cards). */
+async function closeAll(page: Page) {
+  for (let i = 0; i < 10 && await isOpen(page); i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(300); }
+  await expect(page.locator('#modal')).not.toHaveClass(/open/);
+}
+async function start(page: Page) {
+  await boot(page, {});
+  await page.getByRole('button', { name: /^เริ่มเกม/ }).click();
+  await page.locator('#sName').fill('UxCo');
+  for (let i = 0; i < 3; i++) await page.locator('#mbox button.pri').last().click();
+  await closeAll(page);
+}
+/** Start a company, change its save, then continue it in a new page. */
+async function continueWith(page: Page, change: (s: any) => void): Promise<Page> {
+  await start(page);
+  const slot = () => page.evaluate(() => Object.keys((window as any).__docs).find((k) => k.startsWith('saves/slot')));
+  await expect.poll(slot).toBeTruthy();
+  const docs: Docs = await page.evaluate(() => (window as any).__docs), k = (await slot())!;
+  const s = JSON.parse(docs[k].state);
+  change(s);
+  docs[k].state = JSON.stringify(s);
+  const p = await page.context().newPage();
+  await p.setViewportSize(page.viewportSize()!);
+  await boot(p, docs);
+  await p.locator('#tmenu button[data-go]').first().click();
+  await p.waitForTimeout(300);
+  await closeAll(p);
+  return p;
+}
+const go = (page: Page, v: string) => page.evaluate((v) => { location.hash = v; }, v);
+const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+const top = (page: Page, sel: string) => page.locator(sel).evaluate((e) => e.getBoundingClientRect().top + scrollY);
+
+test('U1: a log toast never covers a pop-up and comes back after it closes', async ({ page }) => {
+  await start(page);
+  await page.locator('#market [data-act="hire"]').first().evaluate((b: HTMLElement) => b.click());
+  await expect(page.locator('#logToast')).toContainText('จ้าง');
+  await page.locator('#game [data-act="card"]').first().evaluate((b: HTMLElement) => b.click());
+  await expect(page.locator('#modal')).toHaveClass(/open/);
+  await expect(page.locator('#logToast')).toBeHidden({ timeout: 500 });
+  await page.waitForTimeout(1000);
+  await expect(page.locator('#logToast')).toBeHidden();
+  await page.locator('#mbox .mx').click({ timeout: 2000 }); // nothing on top of the close button
+  await closeAll(page);
+  await expect(page.locator('#logToast')).toContainText('จ้าง');
+});
+
+test('U4: decisions and CEO time come before the office, at most 3 decisions are open', async ({ page }) => {
+  await start(page);
+  await go(page, 'hq');
+  expect(await top(page, '#ap')).toBeLessThan(await top(page, '#office'));
+  expect(await top(page, '#dDec')).toBeLessThan(await top(page, '#office'));
+  expect(await page.locator('#dDec > .tip').count()).toBeLessThanOrEqual(3);
+});
+
+test('U2, U13: bankruptcy on a phone shows a readable bar and a review of where the money went', async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  const p = await continueWith(page, (s) => { s.over = true; s.broke = true; s.cash = -212000; s.recv = [{ id: 'clinic', l: 'งวด 1', a: 300000, v: 0, wht: 0, m: 9 }]; });
+  await go(p, 'hq');
+  const bar = p.locator('#overBar');
+  await expect(bar).toContainText('จ่ายเงินเดือนไม่ได้');
+  expect((await bar.locator('span').first().boundingBox())!.width).toBeGreaterThan(200);
+  await bar.locator('button').first().click();
+  await expect(p.locator('#gameOver')).toContainText('เงินที่ลูกค้ายังไม่จ่าย: 300,000');
+  expect(await sideways(p)).toBeLessThanOrEqual(0);
+});
+
+test('U3, U11: phone: picking a mail brings it into view, with a way back; tables do not push the page sideways', async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await start(page);
+  await go(page, 'inbox');
+  await page.locator('#inboxx .mrow').first().click();
+  const back = page.getByRole('button', { name: 'กลับไปที่รายการอีเมล' });
+  await expect(back).toBeVisible();
+  await expect(page.locator('#inboxx .pan').last().locator('.ptitle')).toBeInViewport();
+  await back.click();
+  await expect(page.locator('#inboxx .mrow').first()).toBeInViewport();
+  for (const v of ['finance', 'team', 'sales', 'hq']) { await go(page, v); await page.waitForTimeout(150); expect(await sideways(page), v).toBeLessThanOrEqual(0); }
+});
+
+test('U6: every setup step opens at its top', async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await boot(page, {});
+  await page.getByRole('button', { name: /^เริ่มเกม/ }).click();
+  await page.locator('#sName').fill('TopCo');
+  for (let i = 0; i < 2; i++) {
+    await page.locator('#mbox button.pri').last().click();
+    await expect.poll(() => page.evaluate(() => document.getElementById('modal')!.scrollTop)).toBe(0);
+    await expect(page.locator('#mbox h2').first()).toBeInViewport();
+  }
+});
+
+for (const mode of ['guided', 'real'] as const) {
+  test(`U8: proposal margin next to the price, only in guided mode (${mode})`, async ({ page }) => {
+    const p = await continueWith(page, (s) => { s.profile.mode = mode; s.ap = 10; const d = s.deals.find((x: any) => x.id === 'clinic'); d.stage = 'met'; delete d.proj; });
+    await go(p, 'sales');
+    await p.locator('[data-act="propose"]').first().evaluate((b: HTMLElement) => b.click());
+    await expect(p.locator('#pPrice')).toBeVisible();
+    const box = p.locator('#pGm');
+    if (mode === 'real') { await expect(box).toHaveCount(0); return; }
+    await p.locator('#pPrice').fill('100000');
+    await expect(box).toHaveClass(/bad/);
+    await expect(box).toContainText('ขาดทุน');
+    await box.getByRole('button').click();
+    await expect(box).toHaveClass(/ok/);
+  });
+}
+
+test('U5, U12: Side Story roles keep their own colour and the status panel stays in view', async ({ page }) => {
+  await boot(page, {});
+  await page.locator('#tmenu [data-ss="open"]').click();
+  const colours = await page.locator('.ssrole .sstx b').evaluateAll((e) => e.map((x) => getComputedStyle(x).color));
+  expect(new Set(colours).size).toBe(8);
+  await page.locator('.ssrole[data-r="qa"]').click();
+  await page.locator('[data-ss="start"][data-id="qa1"]').first().click();
+  await page.locator('[data-ss="go"]').click();
+  await expect(page.locator('.ssaside')).toHaveCSS('position', 'sticky');
+  await page.setViewportSize(PHONE);
+  await expect(page.locator('.ssaside')).toHaveCSS('position', 'relative');
+  expect(await sideways(page)).toBeLessThanOrEqual(0);
+});

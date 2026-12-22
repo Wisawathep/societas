@@ -49,4 +49,4 @@ export function GovResults({ rs }: { rs: GovResult[] }) {
 
 /** The same results as plain text for the e-GP mail (one line per result). */
 export const govText = (rs: GovResult[]) =>
-  rs.map((r) => segs(r).map((s) => (s === 'br' ? '\n' : typeof s === 'string' ? s : s[1])).join('')).join('\n');
+  rs.map((r) => segs(r).map((s) => (s === 'br' ? '\n' : typeof s === 'string' ? s : s[1])).join('')).join('\n').replace(/\u00a0/g, ' '); // stored in the save: plain spaces

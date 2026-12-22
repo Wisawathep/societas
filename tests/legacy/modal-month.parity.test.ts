@@ -44,7 +44,7 @@ describe('month-end summary matches the v10 build', async () => {
   const states = Array.from({ length: 30 }, () => company(r, base));
 
   it('three months in a row on random companies', () => {
-    let gov = 0, fixed = 0;
+    let gov = 0, fixed = 0, over = 0;
     const HID = L.ev<number>('CLIENTS.gov.hid');
     for (const [i, s] of states.entries()) {
       const play = (x: Side) => {
@@ -64,12 +64,16 @@ describe('month-end summary matches the v10 build', async () => {
       // "${c.hid}" (in the summary and the e-GP mail) instead of the extra work points
       const raw = JSON.stringify(a0), a = JSON.parse(raw.replaceAll('${c.hid}', String(HID)));
       if (raw.includes('${c.hid}')) fixed++;
-      expect(b.shown, `summary ${i}`).toEqual(a.shown);
+      // the news that the company is bankrupt moved from the foot of the summary to its top (review 2026-12-22 U13)
+      const noOver = (h: string) => h.replace(/<p class="bad big">เกมจบ[^<]*<\/p><p>[^<]*<\/p>/, '').replace(/>(ดูผล|ดูสรุปจบเกม)</, '>ดูผล<');
+      for (const h of b.shown.filter((x) => x.includes('เกมจบ'))) { over++; expect(h.indexOf('เกมจบ')).toBeLessThan(h.indexOf('<table')); }
+      expect(b.shown.map(noOver), `summary ${i}`).toEqual(a.shown.map(noOver));
       expect(b.S, `state ${i}`).toEqual(a.S);
       if (a.shown.some((h: string) => h.includes('e-Bidding') || h.includes('คะแนนคุณ') || h.includes('ไม่ผ่าน'))) gov++;
     }
     expect(gov).toBeGreaterThan(5);
     expect(fixed).toBeGreaterThan(0);
+    expect(over).toBeGreaterThan(0);
   }, 120_000);
 
   it('each e-Bidding result: same text in the summary and the mail, same state', () => {
@@ -77,7 +81,7 @@ describe('month-end summary matches the v10 build', async () => {
     const w0 = L.ev<number>('CLIENTS.gov.w');
     // the SME-GP ceiling is 500M THB of contracts now, not the company's own revenue (review 2026-12-22 H3)
     const cap = (h: string) => h.replace('เพราะงานรัฐปีนี้รวมจะเกินรายได้ต่อปี', 'เพราะสัญญารัฐสะสมปีนี้จะเกิน 500 ล้านบาท');
-    const html = (h: string) => { const d = L.ev<any>('document.createElement("div")'); d.innerHTML = h; return d.innerHTML as string; };
+    const html = (h: string) => { const d = L.ev<any>('document.createElement("div")'); d.innerHTML = h; return (d.innerHTML as string).replace(/&nbsp;/g, ' '); };
     for (let i = 0; i < 300; i++) {
       const s = company(r, base);
       s.deals = [{ id: 'gov', stage: 'bid', decide: s.month, way: pick(r, ['jv', 'self']), price: pick(r, [900000, 1600000, 2000000, 2300000]), qual: pick(r, [0, 1]), facts: ['req', 'crit', 'ref', 'pay', 'fine', 'bond', 'mig'].filter(() => r() < 0.6), meet: 0 }];

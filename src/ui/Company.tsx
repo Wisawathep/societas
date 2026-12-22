@@ -9,6 +9,7 @@ import { CARDS } from '../content/cards';
 import { Reputation } from './Reputation';
 import { ClientAvatar } from './Portraits';
 import { AchCard } from './Achievements';
+import { GameOver } from './GameOver';
 import { baht } from './format';
 import rolesJson from '../content/legacy/ROLES.json';
 import ceoJson from '../content/legacy/CEO_BG.json';
@@ -36,6 +37,7 @@ export function Company() {
   const profit = s.fin.rev - s.fin.cost;
   return (
     <>
+      {s.over && (s.broke || s.cash < 0) ? <GameOver s={s} /> : null}
       <div className="hero">
         <section className="pan">
           <h2><span className="ptitle">โปรไฟล์บริษัท</span></h2>

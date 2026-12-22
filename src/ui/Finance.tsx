@@ -7,9 +7,10 @@ import { taxToDate, type Receivable } from '../engine/finance';
 import { Html } from './Html';
 import { baht } from './format';
 
-interface Hist { m: number; cash: number; rev: number; cin: number; cost: number }
+export interface Hist { m: number; cash: number; rev: number; cin: number; cost: number }
 
-function CashChart({ hist, color }: { hist: Hist[]; color: string }) {
+/** Cash at the end of each month (finance screen, game-over review). */
+export function CashChart({ hist, color }: { hist: Hist[]; color: string }) {
   if (hist.length <= 1) return <p className="note">กราฟจะขึ้นหลังจบเดือนที่ 2</p>;
   const W = 640, Hh = 200, mx = Math.max(1, ...hist.map((h) => Math.abs(h.cash)));
   const x = (i: number) => 40 + i * (W - 60) / Math.max(1, hist.length - 1), y = (v: number) => Hh / 2 - v / mx * (Hh / 2 - 20);
@@ -81,23 +82,23 @@ export function Finance() {
       </section>
       <section className="pan">
         <h2><span className="ptitle">ลูกหนี้ (Accounts Receivable)</span></h2>
-        {recv.length ? <table><tbody>
+        {recv.length ? <div className="scroll"><table><tbody>
           <tr><td>รายการ</td><td>ยอดรับสุทธิ (หลังหัก ณ ที่จ่าย)</td><td>สถานะ</td></tr>
           {recv.slice().sort((a, b) => a.m - b.m).map((r, i) => (
             <tr key={i}><td>{r.l}</td><td>{baht(r.a)}</td><td>{r.m <= s.month ? <span className="warn">ครบกำหนดสิ้นเดือนนี้</span> : 'อีก ' + (r.m - s.month) + ' เดือน'}</td></tr>
           ))}
-        </tbody></table> : <p className="note">ไม่มี</p>}
+        </tbody></table></div> : <p className="note">ไม่มี</p>}
       </section>
       <section className="pan">
         <h2><span className="ptitle">กำไรรายโปรเจค</span></h2>
         {projs.length ? <>
-          <table><tbody>
+          <div className="scroll"><table><tbody>
             <tr><td>โปรเจค</td><td>มูลค่าสัญญา</td><td>รายได้ที่รับรู้</td><td>ต้นทุนคน</td><td>กำไรขั้นต้น</td></tr>
             {projs.map((d) => {
               const p = d.proj, rec = p.rec || 0, cs = p.cost || 0, g = rec ? Math.round((rec - cs) / rec * 100) : 0;
               return <tr key={d.id}><td>{H.projName(d.id)}</td><td>{baht(d.price)}</td><td>{baht(rec)}</td><td>{baht(-cs)}</td><td className={g < gmTarget ? 'bad' : 'ok'}>{rec ? g + '%' : '-'}</td></tr>;
             })}
-          </tbody></table>
+          </tbody></table></div>
           <p className="note">เป้ากำไรขั้นต้นตามแผน {gmTarget}%</p>
         </> : <p className="note">ยังไม่มีโปรเจค</p>}
       </section>

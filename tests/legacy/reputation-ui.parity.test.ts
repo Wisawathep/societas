@@ -15,7 +15,7 @@ describe('reputation panels match the v10 build', async () => {
   const norm = (h: string) => L.ev<(h: string) => string>(`(h)=>{const d=document.createElement('div');d.innerHTML=h;
     const walk=n=>{for(const c of [...n.childNodes]){if(c.nodeType===3&&!c.textContent.trim()&&(c.previousSibling||c.nextSibling))c.remove();else if(c.nodeType===1)walk(c)}};walk(d);
     for(const e of d.querySelectorAll('*')){const at=[...e.attributes].map(a=>[a.name,a.value]).sort();for(const [n] of at)e.removeAttribute(n);for(const [n,v] of at)e.setAttribute(n,v)}
-    d.normalize();return d.innerHTML}`)(h);
+    d.normalize();return d.innerHTML.replace(/&nbsp;/g,' ')}`)(h); // the baht sign has a no-break space now (review 2026-12-22 U11)
   const base = L.getS() as Record<string, unknown>;
 
   it('content is unchanged', () => {
