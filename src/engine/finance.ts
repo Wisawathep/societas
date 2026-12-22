@@ -75,18 +75,35 @@ export const burn = (s: GameState): number =>
 /** Burn plus the family-loan instalment. */
 export const outflow = (s: GameState): number => burn(s) + (s.loan > 0 ? LOAN_PAY : 0);
 /**
+ * Losses of earlier years that year `y` can still deduct: each loss lasts 5 accounting years and
+ * the oldest is used first (Revenue Code s.65 ter (12); review 2026-12-22 LG-05).
+ */
+export function lossCarried(years: readonly { y: number; pf: number }[], y: number): number {
+  let pool: { y: number; a: number }[] = [];
+  for (const Y of years) {
+    if (Y.y >= y) break;
+    pool = pool.filter((l) => l.y >= Y.y - 5);
+    if (Y.pf < 0) { pool.push({ y: Y.y, a: -Y.pf }); continue; }
+    let left = Y.pf;
+    for (const l of pool) { const u = Math.min(l.a, left); l.a -= u; left -= u; }
+  }
+  return pool.filter((l) => l.y >= y - 5).reduce((a, l) => a + l.a, 0);
+}
+
+/**
  * Corporate income tax for the whole game so far (review logic.md M1): closed years as filed,
  * plus this open year's estimate on its own profit, each year on its own SME bands.
  */
-export function taxToDate(s: GameState): { closed: number; open: number; credit: number; sme: boolean } {
+export function taxToDate(s: GameState): { closed: number; open: number; credit: number; sme: boolean; loss: number } {
   const years = (s.years as YearRow[] | undefined) ?? [];
   const closed = years.reduce((a, y) => a + y.tax, 0);
   const hist = s.hist as HistRow[], last = hist[hist.length - 1];
   const y = yr(last ? last.m : s.month), done = years.some((x) => x.y === y);
   const H = hist.filter((h) => yr(h.m) === y);
   const sme = smeFor(s, H.reduce((a, h) => a + h.rev, 0));
-  const open = done ? 0 : Math.round(cit(H.reduce((a, h) => a + h.rev - h.cost, 0), sme));
-  return { closed, open, credit: Math.max(0, num(s.whtCredit) - num(s.whtUsed)), sme };
+  const loss = lossCarried(years, done ? y + 1 : y);
+  const open = done ? 0 : Math.round(cit(H.reduce((a, h) => a + h.rev - h.cost, 0) - loss, sme));
+  return { closed, open, credit: Math.max(0, num(s.whtCredit) - num(s.whtUsed)), sme, loss };
 }
 
 /** Paid-up capital: the founder's money at setup (a family loan is debt, not capital) plus later raises. */
@@ -260,8 +277,27 @@ export function debtService(s: GameState, c: MonthClose) {
   }
 }
 
+/** Income earned between month ends joins the P&L and tax base at the next close (review 2026-12-22 LG-06). */
+export const addIncome = (s: GameState, label: string, a: number) => { ((s.pendRev as [string, number][] | undefined) ??= []).push([label, a]); };
+
+/** Costs already paid (legacy S.pend) and income earned (S.pendRev) during the month join its P&L. */
+export function closePending(s: GameState, c: MonthClose) {
+  for (const [l, a] of (s.pend as [string, number][] | undefined) ?? []) {
+    c.cost += a;
+    c.lines.push([`จ่ายไประหว่างเดือน: ${l} ${baht(a)} (นับเป็นค่าใช้จ่ายเดือนนี้)`, 0]);
+  }
+  s.pend = [];
+  const inc = s.pendRev as [string, number][] | undefined;
+  if (!inc?.length) return;
+  for (const [l, a] of inc) {
+    c.rev += a;
+    c.lines.push([`รายได้ระหว่างเดือน: ${l} ${baht(a)} (นับเป็นรายได้เดือนนี้ เงินเข้าตามกำหนดชำระ)`, 0]);
+  }
+  s.pendRev = [];
+}
+
 export interface HistRow { m: number; cash: number; rev: number; cost: number; cin: number; dc: number; lg?: unknown }
-export interface YearRow { y: number; rev: number; cost: number; pf: number; tax: number; cash: number; cards: number; team: number; rep: number }
+export interface YearRow { y: number; rev: number; cost: number; pf: number; tax: number; cash: number; cards: number; team: number; rep: number; /** Loss brought forward and used this year. */ loss?: number }
 
 /** Add the month to running totals and history. */
 export function recordMonth(s: GameState, c: MonthClose) {
@@ -305,9 +341,10 @@ export function taxYear(s: GameState, c: MonthClose, gameDone: boolean) {
   const H = (s.hist as HistRow[]).filter((h) => yr(h.m) === y);
   const pf = H.reduce((a, h) => a + h.rev - h.cost, 0);
   const credit = num(s.whtCredit) - num(s.whtUsed);
+  const loss = lossCarried((s.years as YearRow[] | undefined) ?? [], y);
   if (cm === 6) {
     const rev = H.reduce((a, h) => a + h.rev, 0);
-    const a = Math.max(0, Math.round(cit(pf * 2, smeFor(s, rev * 2)) / 2 - credit));
+    const a = Math.max(0, Math.round(cit(pf * 2 - loss, smeFor(s, rev * 2)) / 2 - credit));
     s.pnd51 = { a, m: s.month + 2 };
     c.lines.push([`ครึ่งปีแรกกำไร ${baht(pf)} ยื่น ภ.ง.ด.51 ประมาณการภาษี ${baht(a)} ในเดือนสิงหาคม`, 0]);
     c.learn.push('pnd50');
@@ -315,16 +352,18 @@ export function taxYear(s: GameState, c: MonthClose, gameDone: boolean) {
   if (cm === 12) {
     s.whtUsed = num(s.whtCredit);
     const rev = H.reduce((a, h) => a + h.rev, 0);
-    const tax = Math.round(cit(pf, smeFor(s, rev))), due = tax - credit - num(s.p51Paid);
+    const tax = Math.round(cit(pf - loss, smeFor(s, rev))), due = tax - credit - num(s.p51Paid);
     s.p51Paid = 0;
     if (due > 0) s.citDue = { a: due, m: s.month + 5 };
     else if (due < 0) s.citRef = { a: -due, m: s.month + 8 };
+    const used = Math.round(Math.min(loss, Math.max(0, pf)));
     const years = ((s.years as YearRow[] | undefined) ??= []);
     years.push({
       y, rev: Math.round(H.reduce((a, h) => a + h.rev, 0)), cost: Math.round(H.reduce((a, h) => a + h.cost, 0)), pf: Math.round(pf), tax,
       cash: Math.round(s.cash), cards: s.cards.length, team: s.team.length, rep: s.rep,
+      ...(used > 0 ? { loss: used } : {}),
     });
-    c.lines.push([`ปิดปีที่ ${y}: กำไรทั้งปี ${baht(pf)} ภาษีเงินได้นิติบุคคลประมาณ ${baht(tax)} ${due > 0 ? 'จ่ายเพิ่ม ' + baht(due) + ' ตอนยื่น ภ.ง.ด.50 เดือนพฤษภาคม' : due < 0 ? 'ขอคืนภาษีได้ ' + baht(-due) + ' (ได้รับหลังสรรพากรตรวจ)' : ''}`, 0]);
+    c.lines.push([`ปิดปีที่ ${y}: กำไรทั้งปี ${baht(pf)}${used > 0 ? ` หักขาดทุนสะสมยกมา ${baht(used)}` : ''} ภาษีเงินได้นิติบุคคลประมาณ ${baht(tax)} ${due > 0 ? 'จ่ายเพิ่ม ' + baht(due) + ' ตอนยื่น ภ.ง.ด.50 เดือนพฤษภาคม' : due < 0 ? 'ขอคืนภาษีได้ ' + baht(-due) + ' (ได้รับหลังสรรพากรตรวจ)' : ''}`, 0]);
     if (!gameDone && !s.over) s.annual = true;
   }
 }

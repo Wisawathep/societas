@@ -79,6 +79,17 @@ const snap = (L: BuildOracle) => {
   return JSON.parse(JSON.stringify({ S: L.getS(), modal: realm.mbox() }));
 };
 
+/** Income that now reaches the P&L (review 2026-12-22 LG-06): what the legacy result should have been. */
+function booked(k: string, v: string, before: any, a: { after: any }) {
+  const S = a.after.S, sold = S.recv.length > before.recv.length;
+  if (k === 'ipask' && v === 'sell' && sold) {
+    const d = S.deals.find((x: any) => x.id === S.recv[S.recv.length - 1].id);
+    d.crV = (d.crV || 0) + d.price * 0.1;
+  }
+  if (k === 'pocask' && v === 'paid' && sold) S.pendRev = [[EVENTS.xev.pocask!.w!.recv!, 150000]];
+  return a;
+}
+
 function play(L: BuildOracle, side: { runEvent(): void; evChoose(k: string, v: string): void }, s: any, ev: any, v: string, seed: number) {
   L.setS(JSON.parse(JSON.stringify(s)));
   L.getS().event = JSON.parse(JSON.stringify(ev));
@@ -118,7 +129,7 @@ describe('events match the build before the port (legacy/index.v10.html)', () =>
         expect(JSON.stringify(L.getS())).toBe(sOld);
         const s1 = JSON.parse(sOld);
         for (const [v] of EVENTS.xev[k]!.o) {
-          const a = play(L, OLD, s1, ev, v, seed + 7), b = play(L, NEW, s1, ev, v, seed + 7);
+          const a = booked(k, v, s1, play(L, OLD, s1, ev, v, seed + 7)) as ReturnType<typeof play>, b = play(L, NEW, s1, ev, v, seed + 7);
           expect(b.shown, `${k} shown`).toEqual(a.shown);
           expect(b.after, `${k}/${v}`).toEqual(a.after);
           runs++;
@@ -172,7 +183,7 @@ describe('events match the build before the port (legacy/index.v10.html)', () =>
         const ev: any = { k }; if (EVENTS.xev[k] && OLD.XEV[k].t) ev.t = OLD.XEV[k].t();
         const s1 = JSON.parse(JSON.stringify(L.getS()));
         for (const [v] of (EVENTS.xev[k] ?? EVENTS.base[k])!.o) {
-          const a = probe(OLD, s1, ev, v, 300 + i), b = probe(NEW, s1, ev, v, 300 + i);
+          const a = booked(k, v, s1, probe(OLD, s1, ev, v, 300 + i)) as ReturnType<typeof probe>, b = probe(NEW, s1, ev, v, 300 + i);
           expect(a.shown.modal, `${k} probe shown`).toContain('ผลการทดลองเล็กๆ');
           expect(b, `${k}/${v} probe`).toEqual(a);
           n++;

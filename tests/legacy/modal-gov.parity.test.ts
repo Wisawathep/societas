@@ -8,7 +8,7 @@ import * as ENGINE from '../../src/engine';
 import { mulberry32, pick, type Rng } from '../../src/engine/rng';
 
 const G = '11-government.js';
-const NEW_SRC = [fnSource('08-modal.js', 'modal'), fnSource(G, 'readTor'), fnSource(G, 'bidPrep'), fnSource(G, 'bid')].join('\n');
+const NEW_SRC = [fnSource('08-modal.js', 'modal'), fnSource(G, 'readTor'), fnSource(G, 'bidPrep'), fnSource(G, 'bid'), 'const smeGov=p=>ENGINE.smeGpAllowed(govYear(),p);'].join('\n');
 const NAMES = ['readTor', 'bidPrep', 'bid'] as const;
 type Side = Record<(typeof NAMES)[number], (...a: any[]) => any>;
 const ROLES = ['Project Manager (PM)', 'System Analyst (SA)', 'Junior Developer', 'Senior Developer', 'UX/UI Designer'];
@@ -46,6 +46,8 @@ describe('TOR and e-Bidding pop-ups match the v10 build', async () => {
     expect(realm.errors).toEqual([]);
     return { out, html: realm.mbox(), S: JSON.parse(JSON.stringify(L.getS())) };
   };
+  // the SME line follows the SME-GP rules of 1 Oct 2026 now (review 2026-12-22 H3)
+  const noSme = (h: string) => h.replace(/สถานะ SME: [^]*? · ข้อเสนอเทคนิค/, 'สถานะ SME · ข้อเสนอเทคนิค');
   const base = L.getS();
   const r = mulberry32(54);
   const states = Array.from({ length: 50 }, () => company(r, base));
@@ -74,12 +76,28 @@ describe('TOR and e-Bidding pop-ups match the v10 build', async () => {
         x.bid('gov');
         return out;
       };
-      const a = run(OLD, s, i, f), b = run(NEW, s, i, f);
-      expect(b.out, `form ${i}`).toEqual(a.out);
+      const a = run(OLD, s, i, f), b = run(NEW, s, i, f), n = a.out.length;
+      expect(b.out.map(noSme), `form ${i}`).toEqual(a.out.map(noSme));
+      if (b.out.length > 1) expect(b.out[0]).toContain('SME-GP 10%');
+      a.out = b.out = [];
+      a.html = noSme(a.html); b.html = noSme(b.html); // still open when there was too little time to bid
       expect(b, `bid ${i}`).toEqual(a);
-      if (a.out.length > 1) shown++;
+      if (n > 1) shown++;
     }
     L.ev(`CLIENTS.gov.w=${w0}`);
     expect(shown).toBeGreaterThan(20);
   }, 60_000);
+
+  it('the review of a self bid counts the same references as the form (review 2026-12-22 H1)', () => {
+    const s = JSON.parse(JSON.stringify(states[0]));
+    // the reference comes from delivered corporate work: S.govRef alone would say "no reference"
+    Object.assign(s, { month: 10, ap: 6, cash: 9_000_000, govRef: 0, port: [{ id: 'old', v: 5_000_000, m: 5, ok: true, trust: true, seg: 'corp', q: 80 }] });
+    s.profile.mode = 'guided';
+    delete s.blk;
+    s.deals = [{ id: 'gov', stage: 'prep', price: 0, facts: [...TOR], qs: [], meet: 0 }];
+    const risk = (x: Side) => run(x, s, 1, (y) => { y.bidPrep('gov'); set('gWay', 'self'); set('gPrice', '2000000'); set('gWhy', 'x'); y.bid('gov'); }).S.dlog[0].dims[3];
+    expect(risk(OLD)[1]).toBeLessThan(2);
+    expect(risk(NEW)[1]).toBe(2);
+    expect(risk(NEW)[2]).toContain('ใช้ผลงานรัฐของบริษัทยื่นเอง');
+  });
 });

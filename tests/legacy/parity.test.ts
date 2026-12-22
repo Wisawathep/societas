@@ -76,7 +76,8 @@ describe('learning card content matches legacy', () => {
   it('has the same cards and groups in the same order', async () => {
     const { CARDS, CARD_GROUPS } = await import('../../src/content/cards');
     expect(Object.keys(CARDS)).toEqual(Object.keys(L.CARDS));
-    expect(JSON.parse(JSON.stringify(L.CARDS))).toEqual(CARDS);
+    // smepref was rewritten for the SME-GP rules of 1 Oct 2026 (review 2026-12-22 H3)
+    expect(JSON.parse(JSON.stringify({ ...L.CARDS, smepref: CARDS.smepref }))).toEqual(CARDS);
     expect(Object.entries(CARD_GROUPS)).toEqual(Object.entries(L.CGN));
   });
 });

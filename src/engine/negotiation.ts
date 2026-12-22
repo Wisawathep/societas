@@ -93,9 +93,10 @@ export interface ContractEnv {
  * budgeted cost and estimated GM, e-WHT for some private clients, deposit, people on the bench
  * join, planned months. Returns the bench people assigned (for the log).
  */
-export function startContract(s: GameState, d: Deal, c: Client & { options?: { id: string; effort: number }[]; months?: number }, rng: Rng, e: ContractEnv): Employee[] {
+export function startContract(s: GameState, d: Deal, c: Client & { options?: { id: string; effort: number; fit?: number }[]; months?: number }, rng: Rng, e: ContractEnv): Employee[] {
   const o = c.options ? c.options.find((x) => x.id === d.opt) : null, t = TERMS[String(d.term)] || TERMS['30/40/30']!, T = NEG.contract;
   d.stage = 'won'; d.wonM = s.month;
+  if (o?.fit !== undefined) d.fit = o.fit;
   e.repAdj(3, d.id, fill(T.won, { name: c.name }));
   if (d.price >= 2000000) { e.news('news', fill(T.news, { company: String(s.profile?.name), name: c.name, price: e.money(d.price) })); e.repAdj(1, 'talent', T.bigNews); }
   const cut = Number(d.scopeCut) || 0;

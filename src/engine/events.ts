@@ -8,7 +8,7 @@
 import { CFG } from './config';
 import { clamp, pick, type Rng } from './rng';
 import { costPerPoint, type Client, type Deal, type Ma } from './projects';
-import type { Receivable } from './finance';
+import { addIncome, type Receivable } from './finance';
 import type { Employee, GameState } from './state';
 import eventsJson from '../content/events.json';
 import termsJson from '../content/legacy/TERMS.json';
@@ -85,7 +85,7 @@ const XDEF: Record<string, Def> = {
     t: (s, e) => pick(e.rng, activeProjects(s).filter((d) => e.client(d.id) && !isGov(e.client(d.id)))).id,
     v: (s, ev, e) => ({ who: who(e, ev.t) }),
     fx: {
-      sell: (s, ev, e) => { const d = deal(s, ev.t!); if (d && e.rng() < 0.65) { e.addRecv(d, 0.1, EVENTS.xev.ipask!.w!.recv!, s.month + 1); return 'sell'; } return 'sell.no'; },
+      sell: (s, ev, e) => { const d = deal(s, ev.t!); if (d && e.rng() < 0.65) { e.addRecv(d, 0.1, EVENTS.xev.ipask!.w!.recv!, s.month + 1); d.crV = num(d.crV) + d.price * 0.1; return 'sell'; } return 'sell.no'; },
       give: (s, ev, e) => { e.rp(2); return 'give'; },
       refuse: (s, ev, e) => { e.rp(-3); return 'refuse'; },
     },
@@ -144,7 +144,7 @@ const XDEF: Record<string, Def> = {
     c: (s) => s.month >= 6,
     fx: {
       paid: (s, ev, e) => {
-        if (e.rng() < 0.5) { recv(s).push({ id: 'pilot', l: EVENTS.xev.pocask!.w!.recv!, a: 150000 * 0.97, v: 150000 * CFG.VAT, wht: 4500, m: s.month + 2 }); e.genClient(true, 'corp'); return 'paid'; }
+        if (e.rng() < 0.5) { recv(s).push({ id: 'pilot', l: EVENTS.xev.pocask!.w!.recv!, a: 150000 * 0.97, v: 150000 * CFG.VAT, wht: 4500, m: s.month + 2 }); addIncome(s, EVENTS.xev.pocask!.w!.recv!, 150000); e.genClient(true, 'corp'); return 'paid'; }
         return 'paid.no';
       },
       free: (s, ev, e) => { activeProjects(s).forEach((d) => (d.proj!.done = Math.max(0, d.proj!.done - 2))); if (e.rng() < 0.35) { e.genClient(true, 'corp'); return 'free'; } return 'free.no'; },

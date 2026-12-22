@@ -51,6 +51,7 @@ export function Finance() {
             <tr><td><b>กำไร (ขาดทุน) ก่อนภาษี</b></td><td><b className={profit < 0 ? 'bad' : 'ok'}>{baht(profit)}</b></td></tr>
             <tr><td>ภาษีนิติบุคคลปีที่ปิดบัญชีแล้ว</td><td>{baht(-tax.closed)}</td></tr>
             <tr><td>ภาษีนิติบุคคลปีนี้ประมาณการ ({tax.sme ? 'SME' : 'ไม่เข้าเงื่อนไข SME อัตรา 20%'})</td><td>{baht(-tax.open)}</td></tr>
+            {tax.loss > 0 ? <tr><td>ขาดทุนสะสมที่ยังหักภาษีได้ (ไม่เกิน 5 ปี)</td><td>{baht(tax.loss)}</td></tr> : null}
             <tr><td>ภาษีหัก ณ ที่จ่ายที่ยังไม่ได้ใช้เป็นเครดิต</td><td>{baht(tax.credit)}</td></tr>
           </tbody></table></div>
           <div><h3>ฐานะการเงินตอนนี้</h3><table><tbody>

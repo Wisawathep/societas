@@ -17,7 +17,7 @@ export interface ProposalInput {
   termPen: number;
 }
 
-/** Chance the client signs a private proposal (legacy resolveProp). */
+/** Rough chance for a proposal sent before `d.ch` was saved with the deal (legacy resolveProp). */
 export function proposalChance(x: ProposalInput): number {
   const r = x.facts / x.factsTotal;
   let ch = clamp(0.12 + 0.45 * x.fit + 0.3 * (x.price / x.budget <= 1 ? 1 : 0.4) + 0.2 * r - x.termPen, 0.05, 0.95);
@@ -25,6 +25,55 @@ export function proposalChance(x: ProposalInput): number {
   if (pr > 1.15) ch *= Math.max(0.06, 1 - (pr - 1.15) * 1.6);
   return ch;
 }
+
+/** From this scope fit up, the scope solves the client's real problem. */
+export const FIT_OK = 0.7;
+
+/**
+ * Highest price (as a share of the stated budget) the client accepts without holding it against
+ * us. The budget is a real ceiling: knowing the value of the problem stretches it by 12%, a
+ * differentiation strategy by 5%, and a scope that misses the real pain is worth less than the
+ * budget (review 2026-12-22 LG-02, LG-03; the legacy build allowed +35% and +15% for any scope).
+ */
+export const priceTolerance = (fit: number, knowsValue: boolean, strat: string): number =>
+  Math.min(1, 0.7 + 0.35 * fit) * (1 + (knowsValue ? 0.12 : 0) + (strat === 'diff' ? 0.05 : 0));
+
+export interface WinInput extends ProposalInput {
+  type: string;
+  knowsValue: boolean;
+  strat: string;
+  /** The client is in the segment the company focuses on (focus strategy). */
+  inFocus: boolean;
+  /** Reputation in the client's segment (legacy repWinAdj). */
+  rep: number;
+  /** Entered this market less than 6 months ago. */
+  newMarket: boolean;
+  /** Sum of the small bonuses and penalties: CEO background, UX, office, sales people, MEDDPICC, IP terms... */
+  bonus: number;
+}
+
+/** Chance the client accepts a proposal, worked out once when it is sent (legacy sendProp). */
+export function winChance(x: WinInput): number {
+  const p = x.price / x.budget, tol = priceTolerance(x.fit, x.knowsValue, x.strat), over = Math.max(0, p - tol);
+  let ch = clamp(0.12 + 0.45 * x.fit + 0.3 * Math.max(0, 1 - over * 3) + (0.2 * x.facts) / x.factsTotal - x.termPen, 0.05, 0.95);
+  ch = clamp(ch + x.bonus, 0.05, 0.95);
+  if (x.strat === 'cost' && p <= 0.9) ch += 0.08;
+  if (x.strat === 'focus') ch += x.inFocus ? 0.08 : -0.05;
+  ch = clamp(ch + x.rep, 0.05, 0.95);
+  if (x.newMarket) ch -= 0.05;
+  if (p > 1) ch *= 1 - 0.5 * Math.max(0, Math.min(p, tol) - 1); // asking above the budget always costs a little
+  if (over > 0) ch *= Math.max(0.06, 1 - over * 3);
+  if (x.type === 'govs' && p > 1) ch = 0.02;
+  return clamp(ch, 0.02, 0.95);
+}
+
+/**
+ * THAI SME-GP: the 10% price preference applies while the government contracts won add up to at
+ * most 500M THB (rule from 1 Oct 2026; before that the ceiling depended on the size of the
+ * business; review 2026-12-22 H3).
+ */
+export const SME_GP_CAP = 500_000_000;
+export const smeGpAllowed = (wonThisYear: number, price: number): boolean => wonThisYear + price <= SME_GP_CAP;
 
 /** Discount the client asks for, by how much that segment trusts us (legacy negAsk). */
 export const discountAsk = (segmentRep: number): number => (segmentRep >= 75 ? 0.08 : segmentRep >= 60 ? 0.1 : segmentRep >= 45 ? 0.15 : 0.2);

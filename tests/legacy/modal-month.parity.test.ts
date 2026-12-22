@@ -75,6 +75,8 @@ describe('month-end summary matches the v10 build', async () => {
   it('each e-Bidding result: same text in the summary and the mail, same state', () => {
     const seen = new Set<string>();
     const w0 = L.ev<number>('CLIENTS.gov.w');
+    // the SME-GP ceiling is 500M THB of contracts now, not the company's own revenue (review 2026-12-22 H3)
+    const cap = (h: string) => h.replace('เพราะงานรัฐปีนี้รวมจะเกินรายได้ต่อปี', 'เพราะสัญญารัฐสะสมปีนี้จะเกิน 500 ล้านบาท');
     const html = (h: string) => { const d = L.ev<any>('document.createElement("div")'); d.innerHTML = h; return d.innerHTML as string; };
     for (let i = 0; i < 300; i++) {
       const s = company(r, base);
@@ -85,7 +87,7 @@ describe('month-end summary matches the v10 build', async () => {
       const run = (x: Side) => { L.setS(JSON.parse(JSON.stringify(s))); realm.sync(); L.ev('CANDN=0'); L.seed(i); const out = x.govResult(L.getS().deals[0]); return { out, S: JSON.parse(JSON.stringify(L.getS())) }; };
       const a = run(OLD), b = run(NEW);
       expect(b.S, `state ${i}`).toEqual(a.S);
-      const old = String(a.out).replaceAll('${c.hid}', String(L.ev('CLIENTS.gov.hid'))); // the legacy bug fixed above
+      const old = cap(String(a.out).replaceAll('${c.hid}', String(L.ev('CLIENTS.gov.hid')))); // the legacy bug fixed above
       expect(html(renderToStaticMarkup(GovResults({ rs: [b.out] }))), `html ${i}`).toBe(html(old));
       expect(govText([b.out]), `mail ${i}`).toBe(old.replace(/<br>/g, '\n').replace(/<[^>]+>/g, ''));
       seen.add(b.out.k + (b.out.smeMiss ? '+sme' : '') + (b.out.mig ? '+mig' : '') + (b.out.sme ? '+smewin' : ''));
