@@ -110,8 +110,10 @@ describe('Side Story content matches legacy', () => {
   it('roles, chapters, project sims and actions in the same order', async () => {
     const { content } = await import('../../src/content/side');
     const c = content(), plain = (x: unknown) => JSON.parse(JSON.stringify(x));
+    // SIMS[id].tx holds the sim texts that were inline in the legacy code (checked by sim.parity.test.ts)
+    const noTx = (x: Record<string, object>) => Object.fromEntries(Object.entries(x).map(([k, v]) => [k, { ...v, tx: undefined }]));
     for (const k of ['SSR', 'SSORDER', 'SSCH', 'SIMS', 'SACT'] as const) {
-      expect(c[k]).toEqual(plain(L[k]));
+      expect(k === 'SIMS' ? noTx(c[k] as Record<string, object>) : c[k]).toEqual(plain(L[k]));
       expect(Object.keys(c[k])).toEqual(Object.keys(L[k]));
     }
     expect(Object.keys(c.SSCH)).toHaveLength(8);

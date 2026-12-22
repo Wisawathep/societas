@@ -10,6 +10,7 @@ export * from './sales';
 export * from './reputation';
 export * from './people';
 export * as side from './side';
+export * as sim from './sim';
 export * from './month';
 export * from './events';
 export * from './hr';

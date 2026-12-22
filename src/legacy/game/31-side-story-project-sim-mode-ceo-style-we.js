@@ -2,92 +2,22 @@
 // Scenarios and actions live in src/content/side/SIMS.json and SACT.json (SIDE module).
 const {SIMS,SACT}=SIDE.content();
 let SIM=null,SIMT='dash',SIMR=null;
-function simR(){SIM.rs=(SIM.rs*1664525+1013904223)%4294967296;return SIM.rs/4294967296}
+const SM=ENGINE.sim; // project-sim rules live in src/engine/sim.ts
+const simH={learn:k=>simLearn(k),toast:m=>ssToast(m)};
 const simD=()=>SIMS[SIM.id];
 const simIt=id=>SIM.items[id];
-const simSt=id=>SIM.st[id];
-const simName=id=>{const D=simD();return (D.needs.find(x=>x.id===id)||D.wants.find(x=>x.id===id)||{}).t||id};
-const simEff=id=>{const D=simD(),x=D.needs.find(x=>x.id===id)||D.wants.find(x=>x.id===id);return x.eff+(simIt(id).rw||0)};
-function simLog(t){SIM.log.unshift({w:SIM.w,t});if(SIM.log.length>80)SIM.log.length=80}
-function simMail(o){SIM.mail.unshift(Object.assign({id:'m'+(++SIM.mn),w:SIM.w,done:false,read:false},o))}
+const simName=id=>SM.name(simD(),id);
+const simEff=id=>SM.effort(SIM,simD(),id);
+const simValue=()=>SM.value(SIM,simD());
+const simQueue=()=>SM.queue(SIM,simD());
 function simLearn(k){if(k&&!SS.cards.includes(k))SS.cards.push(k)}
-function simStart(id){const D=SIMS[id];const st={};D.st.forEach(s=>st[s.id]={sup:s.sup,talk:[],con:false});
- SIM={id,w:1,ap:D.ap,rs:(Date.now()%100000)+7,st,items:{},order:[],mail:[],mn:0,log:[],tech:{},prior:0,proto:0,idle:0,cr:{free:0,proc:0,rej:0},late:[],honest:null,wr:[],fired:{}};
- const add=(id,k)=>{SIM.items[id]={k,disc:1,story:false,ac:false,ref:false,cut:false,built:0,done:0,def:false,q:false,rw:0};SIM.order.push(id)};
- add('n3','need');D.wants.forEach(w=>add(w.id,'want'));
- simMail({from:'ทพ.วรา',subj:'ยินดีที่ได้ร่วมงานครับ',body:'สิ่งที่อยากได้: ให้คนไข้จองคิวออนไลน์ได้เอง มีระบบสะสมแต้ม แชตกับหมอในแอป และแบนเนอร์โปรโมชัน อยากให้ทันสมัยเหมือนเชนใหญ่ครับ',k:'info'});
- simLog('เริ่มโครงการ ได้รายการคำขอจากเจ้าของ 4 ข้อ');SS.sim=SIM;SSV={v:'sim',r:D.role};SIMT='dash';SIMR=null;ssSave();ssRender();scrollTo(0,0)}
-function simSpend(n){if(SIM.ap<n){ssToast('แต้มเวลาสัปดาห์นี้ไม่พอ');return false}SIM.ap-=n;return true}
-function simDisc(tag,max,p){const D=simD();let got=[];for(const n of D.needs){if(got.length>=max)break;if(SIM.items[n.id]||!n.by.includes(tag))continue;if(simR()<p){SIM.items[n.id]={k:'need',disc:SIM.w,story:false,ac:false,ref:false,cut:false,built:0,done:0,def:false,q:false,rw:0};SIM.order.push(n.id);got.push(n)}}
- got.forEach(n=>simLog(`ค้นพบความต้องการ: ${n.t}`));return got}
-function simAct(a,arg){const D=simD(),A=SACT[a];
- if(a==='iv'){const s=simSt(arg),sd=D.st.find(x=>x.id===arg);if(!simSpend(1))return;SIM.tech.iv=(SIM.tech.iv||0)+1;s.talk.push(SIM.w);let msg='';
-  if(!s.con){s.con=true;msg+=`คุณรู้ว่า ${sd.n} ${sd.con} `}
-  const g=simDisc('i:'+arg,1,s.sup>=40?.8:.3);if(g.length)msg+=`ได้ความต้องการใหม่: ${g[0].t}`;else msg+=s.sup<40?`${sd.n} ยังไม่ค่อยเปิดใจ ตอบสั้น ๆ`:'ไม่มีความต้องการใหม่จากคนนี้แล้ว';
-  s.sup=Math.min(100,s.sup+(s.talk.length<=2?6:2));simLearn('ba_stake');SIMR={h:`สัมภาษณ์ ${sd.n}`,t:msg,g};return simDone()}
- if(!A||!simSpend(A.c))return;SIM.tech[a]=(SIM.tech[a]||0)+1;simLearn(A.k);let t='',g=[];
- if(a==='observe'){g=simDisc('observe',2,.85);t=g.length?'คุณเห็นปัญหาที่ไม่มีใครพูดถึงในห้องประชุม':'วันนี้หน้างานไม่มีอะไรใหม่';const s=simSt('cnt');s.sup=Math.min(100,s.sup+4)}
- if(a==='doc'){g=simDisc('doc',1,.9);t=g.length?'ข้อมูลในไฟล์บอกสิ่งที่คนจำไม่ได้':'เอกสารที่เหลือไม่มีอะไรใหม่'}
- if(a==='survey'){g=simDisc('survey',1,.9);t=g.length?'คำตอบของคนไข้ชี้ไปที่ปัญหาเดียวกันหลายคน':'คำตอบส่วนใหญ่ซ้ำกับสิ่งที่รู้แล้ว'}
- if(a==='workshop'){const ready=Object.values(SIM.st).filter(s=>s.sup>=40).length;if(ready>=3){g=simDisc('workshop',1,.9);Object.values(SIM.st).forEach(s=>s.sup=Math.min(100,s.sup+5));t='ทุกฝ่ายเห็นภาพเดียวกันมากขึ้น'}else{t='คนในห้องยังไม่ไว้ใจกันพอ หลายคนเงียบ เวิร์กช็อปได้ผลน้อย';simSt('cnt').sup-=3}}
- if(a==='proto'){SIM.proto++;g=simDisc('proto',1,.95);['own','dau','den'].forEach(i=>simSt(i).sup=Math.min(100,simSt(i).sup+5));t=g.length?'พอเห็นหน้าจอจริง หมอถามถึงกรณีที่ไม่มีใครพูดถึง':'ทุกคนเห็นภาพระบบชัดขึ้น'}
- if(a==='prior'){const own=simSt('own');SIM.prior=SIM.w;if(own.sup>=50){SIM.priv=1;t='เจ้าของยอมจัดลำดับตามคุณค่าทางธุรกิจ ทีม dev จะสร้างงานที่มีคุณค่าสูงก่อน และตัดคำขอที่ไม่ช่วยเป้าหมายออกได้'}else{SIM.priv=0;t='เจ้าของยังไม่ไว้ใจพอ ยืนยันให้ฟีเจอร์ที่ลูกสาวขอเป็น Must ทั้งหมด'}}
- if(a==='refine'){let n=0;SIM.order.forEach(id=>{const x=simIt(id);if(x.story&&!x.ref&&!x.cut&&!x.built&&n<4){x.ref=true;n++}});SIM.mail.filter(m=>m.k==='q'&&!m.done).forEach(m=>{m.done=true;m.res='ตอบในห้อง refinement';simIt(m.it).q=false});t=`ทำให้ story พร้อมสร้าง ${n} เรื่อง และเคลียร์คำถามค้างของทีม`}
- SIMR={h:A.l,t,g};simDone()}
-function simItem(a,id){const x=simIt(id);if(!x)return;
- if(a==='story'){if(x.story)return;if(!simSpend(1))return;x.story=true;simLog(`เขียน User Story: ${simName(id)}`);simLearn('ba_ac')}
- if(a==='ac'){if(!x.story||x.ac)return;if(!simSpend(1))return;x.ac=true;simLog(`เขียนเกณฑ์ตรวจรับ: ${simName(id)}`);simLearn('ba_ac')}
- if(a==='cut'){if(x.built)return;if(!SIM.prior)return ssToast('ต้องจัดลำดับกับเจ้าของก่อน จึงจะตัดหรือย้ายเฟสได้');if(!SIM.priv&&x.k==='want')return ssToast('เจ้าของยังยืนยันให้ทำข้อนี้');x.cut=!x.cut;const w=simD().wants.find(q=>q.id===id);if(x.cut&&w)simSt(w.own).sup-=5;simLog(`${x.cut?'ย้ายไปเฟส 2':'นำกลับเข้า backlog'}: ${simName(id)}`);simLearn('ba_value')}
- simDone()}
-function simAns(mid,v){const m=SIM.mail.find(q=>q.id===mid);if(!m||m.done)return;const o=(m.opts||[]).find(q=>q[0]===v);if(!o)return;if(o[2]&&!simSpend(o[2]))return;m.done=true;const r=SIMEV[m.k].fx(m,v)||'';m.res=r;simLog(r);SIMR={h:m.subj,t:r,g:[]};simDone()}
+function simStart(id){SIM=SM.start(SIMS[id],(Date.now()%100000)+7);SS.sim=SIM;SSV={v:'sim',r:SIMS[id].role};SIMT='dash';SIMR=null;ssSave();ssRender();scrollTo(0,0)}
+function simAct(a,arg){const r=SM.act(SIM,simD(),SACT,a,arg,simH);if(!r)return;SIMR=r;simDone()}
+function simItem(a,id){if(SM.item(SIM,simD(),a,id,simH))simDone()}
+function simAns(mid,v){const r=SM.answer(SIM,simD(),mid,v,simH);if(!r)return;SIMR=r;simDone()}
 function simDone(){SS.sim=SIM;ssSave();ssRender()}
-const SIMEV={
- info:{fx:()=>''},
- q:{fx(m,v){const x=simIt(m.it);x.q=false;if(v==='talk'){x.ac=true;return `ถามลูกค้าแล้วตอบทีม พร้อมเพิ่มเกณฑ์ตรวจรับให้ "${simName(m.it)}"`}if(x.ac)return 'ตอบจากเกณฑ์ตรวจรับที่เขียนไว้ ทีมเข้าใจตรงกัน';x.guess=true;return `ตอบตามความเข้าใจของคุณเอง ทีมสร้าง "${simName(m.it)}" ต่อ`}},
- cr:{fx(m,v){const x=simIt('f1'),d=simSt('dau');if(v==='free'){SIM.cr.free++;x.story=true;x.cut=false;x.top=true;d.sup+=10;return 'รับทำสะสมแต้มเพิ่มโดยไม่คิดเงิน ทีม dev ต้องแทรกงาน 5 แต้มเข้ามา'}
-  if(v==='proc'){SIM.cr.proc++;if(SIM.priv){x.cut=true;return 'เสนอผลกระทบเวลาและเงินให้เจ้าของ ทพ.วราตัดสินใจย้ายไปเฟส 2 คุณมิวเข้าใจเพราะเห็นตัวเลข'}x.story=true;x.cut=false;simSt('own').sup+=3;return 'เสนอผลกระทบให้เจ้าของ แต่ยังไม่ได้ตกลงเกณฑ์จัดลำดับกัน เจ้าของเลยสั่งให้ทำ อย่างน้อยทุกคนรู้ว่าแลกกับอะไร'}
-  SIM.cr.rej++;d.sup-=15;return 'ปฏิเสธทันที คุณมิวไม่พอใจ และไปบ่นกับคุณพ่อ'}},
- fear:{fx(m,v){const s=simSt('cnt');if(v==='co'){s.sup+=20;s.con=true;const g=simDisc('i:cnt',2,1);return 'ชวนคุณนกมาร่วมออกแบบขั้นตอน และบอกชัดว่าระบบช่วยลดงานโทร ไม่ได้มาแทนคน'+(g.length?` ได้ความต้องการใหม่: ${g.map(n=>n.t).join(', ')}`:'')}
-  if(v==='order'){s.sup-=15;return 'บอกว่าเป็นคำสั่งเจ้าของ คุณนกเงียบ แรงต้านยังอยู่'}s.sup-=8;return 'ไม่ได้ตอบ คุณนกรู้สึกว่าไม่มีใครฟัง'}},
- late:{fx(m,v){const x=simIt(m.it);if(v==='now'){x.story=true;x.rw=1;return `เขียน story ด่วนให้ "${simName(m.it)}" งานเพิ่ม 1 แต้มเพราะต้องแก้ส่วนที่สร้างไปแล้ว`}return 'เก็บไว้ก่อน ความเสี่ยงยังอยู่'}},
- status:{fx(m,v){const o=simSt('own');if(v==='demo'){o.sup+=10;SIM.honest=1;return 'เดโมต้นแบบและงานที่สร้างแล้ว ทพ.วราเห็นของจริงและมั่นใจขึ้น'}if(v==='true'){SIM.honest=1;const p=simValue(false);o.sup+=p>=35?5:-3;return `รายงานตามจริงว่าสร้างคุณค่าไปแล้วราว ${p}% เจ้าของ${p>=35?'พอใจ':'กังวลแต่ขอบคุณที่บอกตรง'}`}SIM.honest=0;o.sup+=3;return 'บอกว่าทุกอย่างตามแผน เจ้าของสบายใจไปก่อน'}}};
-function simValue(hidden){const D=simD();const tot=D.needs.reduce((a,n)=>a+n.val,0);const got=D.needs.reduce((a,n)=>{const x=SIM.items[n.id];return a+(x&&x.built?(x.def?n.val*.5:n.val):0)},0);return Math.round(got/tot*100)}
-function simQueue(){const D=simD();let q=SIM.order.filter(id=>{const x=simIt(id);return x.story&&!x.cut&&!x.built});
- const v=id=>{const n=D.needs.find(z=>z.id===id);return n?n.val:0};
- if(SIM.prior){q=q.slice().sort((a,b)=>{const xa=simIt(a),xb=simIt(b);if(xa.top!==xb.top)return xa.top?-1:1;if(!SIM.priv){const wa=xa.k==='want',wb=xb.k==='want';if(wa!==wb)return wa?-1:1}return v(b)-v(a)})}else q=q.slice().sort((a,b)=>(simIt(b).top?1:0)-(simIt(a).top?1:0));return q}
-function simEndWeek(){const D=simD(),rep=[];
- if(SIM.w>=D.devStart){let cap=D.cap;const q=simQueue();
-  for(const id of q){if(cap<=0)break;const x=simIt(id);if(x.q){rep.push(`ทีมรอคำตอบเรื่อง "${simName(id)}" งานนี้หยุดไว้`);x.rw=(x.rw||0)+0;continue}
-   const need=simEff(id)-x.done,use=Math.min(cap,need);x.done+=use;cap-=use;
-   if(x.done>=simEff(id)){x.built=SIM.w;const pd=(x.ac?.08:.4)+(x.ref?0:.12)+(x.guess?.25:0);x.def=simR()<pd;rep.push(`สร้างเสร็จ: ${simName(id)}${x.def?' (QA พบบั๊ก ต้องแก้ตามหลัง)':''}`)}
-   else if(!x.ac&&!x.ref&&!x.qa&&simR()<.6){x.q=true;x.qa=1;simMail({from:'ทีม dev',subj:`คำถามเรื่อง "${simName(id)}"`,body:x.ac?'ขอยืนยันกรณีขอบอีกนิดครับ':'Story นี้ยังไม่มีเกณฑ์ตรวจรับ ถ้าคนไข้ยกเลิกภายใน 2 ชั่วโมงก่อนนัด ระบบต้องทำอะไรครับ',k:'q',it:id,opts:[['guess','ตอบตามที่คิดว่าใช่',0],['talk','ถามลูกค้าแล้วตอบ พร้อมเขียนเกณฑ์ตรวจรับ',1]]});rep.push(`ทีม dev ติดคำถามเรื่อง "${simName(id)}"`)}}
-  if(cap>0){SIM.idle+=cap;rep.push(`ทีม dev ว่าง ${cap} แต้มงาน เพราะไม่มี story ที่พร้อมให้สร้าง`)}}
- else rep.push('ทีม dev ยังไม่เริ่มเขียนโค้ด (เริ่มสัปดาห์ที่ '+D.devStart+')');
- SIM.mail.filter(m=>!m.done&&m.k==='q'&&m.w<SIM.w).forEach(m=>{m.done=true;m.res='ไม่ได้ตอบภายในสัปดาห์ ทีมเดาเอง';const x=simIt(m.it);x.q=false;x.guess=true;x.rw=(x.rw||0)+1;rep.push(`คำถามเรื่อง "${simName(m.it)}" ไม่ได้รับคำตอบ ทีมเดาเองและงานเพิ่ม 1 แต้ม`)});
- Object.entries(SIM.st).forEach(([id,s])=>{const lt=s.talk.length?s.talk[s.talk.length-1]:0;if(SIM.w-lt>=3){s.sup=Math.max(0,s.sup-3)}s.sup=Math.max(0,Math.min(100,s.sup))});
- const w=SIM.w+1,F=SIM.fired;
- if(w===3&&!F.cr&&!simIt('f1').cut){F.cr=1;simMail({w,from:'คุณมิว',subj:'เพิ่มระบบสะสมแต้มให้หน่อยนะคะ',body:'ระบบสะสมแต้มน่าจะไม่ยาก ทำให้ด้วยนะคะ ไม่ต้องคิดเงินเพิ่มใช่ไหม ลูกค้าเชนใหญ่มีกันหมด',k:'cr',opts:[['free','รับทำเลย ไม่คิดเงิน',0],['proc','ประเมินผลกระทบ เสนอเจ้าของตัดสินใจ',1],['rej','ปฏิเสธ เพราะไม่อยู่ในขอบเขต',0]]})}
- if(w===4&&!F.fear&&simSt('cnt').sup<50){F.fear=1;simMail({w,from:'คุณนก',subj:'ระบบใหม่จะมาแทนพวกเราใช่ไหมคะ',body:'ทีมเคาน์เตอร์ได้ยินว่าคนไข้จะจองเองได้หมด พวกเรากังวลกันมากค่ะ',k:'fear',opts:[['co','ชวนมาร่วมออกแบบขั้นตอนจอง',1],['order','บอกว่าเป็นคำสั่งของเจ้าของ',0],['no','ยังไม่ตอบ',0]]})}
- if(w===6&&!F.n8&&!SIM.items.n8){F.n8=1;SIM.items.n8={k:'need',disc:w,story:false,ac:false,ref:false,cut:false,built:0,done:0,def:false,q:false,rw:0,late:1};SIM.order.push('n8');SIM.late.push('n8');simSt('den').sup-=10;simMail({w,from:'ทพญ.เกด',subj:'หมอลาแล้วคนไข้ยังจองได้',body:'ในระบบทดสอบ หมอลาวันศุกร์แต่ยังมีคนจองเข้ามา 3 คิว ทำไมไม่มีใครถามเรื่องนี้เลยคะ',k:'late',it:'n8',opts:[['now','เขียน story ด่วน',1],['later','เก็บไว้ก่อน',0]]})}
- if(w===7&&!F.n9&&!SIM.items.n9){F.n9=1;SIM.items.n9={k:'need',disc:w,story:false,ac:false,ref:false,cut:false,built:0,done:0,def:false,q:false,rw:0,late:1};SIM.order.push('n9');SIM.late.push('n9');simSt('acc').sup-=5;simMail({w,from:'พี่ปุ้ม ฝ่ายบัญชี',subj:'คนไข้ถามเรื่องข้อมูลส่วนตัว',body:'คนไข้ถามว่าระบบใหม่เก็บข้อมูลสุขภาพไปทำอะไร ใครเห็นได้บ้าง ตามกฎหมาย PDPA เราต้องขอความยินยอมไหมคะ',k:'late',it:'n9',opts:[['now','เขียน story ด่วน',1],['later','เก็บไว้ก่อน',0]]})}
- if(w===8&&!F.st){F.st=1;simMail({w,from:'ทพ.วรา',subj:'ความคืบหน้าเป็นยังไงบ้าง',body:'อีก 2 สัปดาห์จะส่งมอบแล้ว ตอนนี้ระบบไปถึงไหนครับ',k:'status',opts:[...(SIM.proto?[['demo','นัดเดโมต้นแบบและงานที่เสร็จแล้ว',1]]:[]),['true','รายงานตามจริงพร้อมความเสี่ยง',0],['fine','บอกว่าทุกอย่างตามแผน',0]]})}
- SIM.wr.push({w:SIM.w,rep});SIMR={h:`สรุปสัปดาห์ที่ ${SIM.w}`,t:'',rep,g:[]};
- if(SIM.w>=D.weeks)return simFinish();
- SIM.w=w;SIM.ap=D.ap;simDone();scrollTo(0,0)}
-function simScore(){const D=simD(),I=SIM.items,nd=D.needs;
- const disc5=nd.filter(n=>I[n.id]&&I[n.id].disc<=5&&!I[n.id].late).length,tech=['iv','observe','doc','survey','workshop','proto'].filter(k=>SIM.tech[k]).length;
- const elicit=Math.round(Math.min(1,disc5/nd.length)*70+Math.min(1,tech/4)*30);
- const cov=D.st.filter(s=>SIM.st[s.id].talk.length).length,low=Object.values(SIM.st).filter(s=>s.sup<35).length;
- const stake=Math.round(cov/D.st.length*60+Math.max(0,40-low*15));
- const wb=D.wants.filter(w=>I[w.id]&&I[w.id].built).length;
- const scope=Math.max(0,Math.min(100,100-wb*25-SIM.cr.free*15-SIM.cr.rej*10+(SIM.prior&&SIM.prior<=4?0:-15)));
- const built=Object.values(I).filter(x=>x.built);const spec=built.length?Math.round(built.filter(x=>x.ac).length/built.length*70+built.filter(x=>x.ref).length/built.length*30):0;
- const ds=[['elicit',elicit],['stake',stake],['scope',scope],['spec',spec]];const proc=Math.round(ds.reduce((a,[,v])=>a+v,0)/4);
- const value=simValue(),trust=Math.round(D.st.reduce((a,s)=>a+SIM.st[s.id].sup*s.inf,0)/D.st.reduce((a,s)=>a+s.inf,0)),defs=built.filter(x=>x.def).length,qual=Math.max(0,100-defs*12);
- const waste=D.wants.filter(w=>I[w.id]&&I[w.id].built).reduce((a,w)=>a+w.eff,0);
- const out=Math.round((value+Math.min(100,trust)+qual)/3);return {ds,proc,value,trust:Math.min(100,trust),qual,defs,waste,out,idle:SIM.idle}}
-function simFinish(){const sc=simScore();SIM.end=sc;SIM.done=1;Object.keys(simD().cards).forEach(simLearn);['ba_stake','ba_moscow','ba_ac','ba_change'].forEach(simLearn);
- const b=SS.best[SIM.id];if(!b||sc.proc>b.proc)SS.best[SIM.id]={proc:sc.proc,out:sc.out,g:ssGrade(sc.proc),at:Date.now()};SS.simLast=SIM;SS.sim=null;SSV={v:'simend',r:simD().role};SIMR=null;ssSave();ssRender();scrollTo(0,0)}
+function simEndWeek(){const {res,finished}=SM.endWeek(SIM,simD());SIMR=res;if(finished)return simFinish();simDone();scrollTo(0,0)}
+function simFinish(){SM.finish(SS,SIM,simD(),Date.now(),simLearn);SSV={v:'simend',r:simD().role};SIMR=null;ssSave();ssRender();scrollTo(0,0)}
 // ----- sim views -----
 function simBar(l,v,inv){return `<div class="ssm"><span>${esc(l)}</span><b>${v}</b><i><u style="width:${Math.max(0,Math.min(100,v))}%;background:${v<35?'var(--red)':v<60?'var(--yel)':'var(--acc)'}"></u></i></div>`}
 function simTop(){const D=simD();const un=SIM.mail.filter(m=>!m.done&&m.opts).length;
