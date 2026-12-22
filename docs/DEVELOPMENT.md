@@ -119,6 +119,18 @@ bundle, so eval sees the engine version; `clashPrelude()` puts today's legacy de
     Screens: `src/ui/side/Sim.tsx` (`tests/legacy/sim-ui.parity.test.ts`: every tab after each random move,
     brief and debrief); legacy file 31 keeps only state, thin rule wrappers and the click handler.
 
+## Side Story role stories (new feature, 2026-12-22)
+
+Each of the 8 roles has a 6-chapter story (prologue, 4 decision chapters, ending) from the story doc
+(https://claude.ai/artifact/M1a1k3NS157yz4r5XbLrJq). Content: `src/content/side/STORY.json` (per role:
+three meters, the two key meters that decide the ending, chapters with options `{l, m, r, alt?}`,
+the knowledge card `k`, the real case `ref` + `links`, the existing short scene `scene`, endings, new cards).
+Rules: `src/engine/story.ts` (start, pick, next, ending: average of the key meters >= 65 with both >= 55 is
+good, < 45 is bad; `bad: [chapter, option]` forces a bad ending). Progress is `SS.story[role]` in
+`saves/side`. Screens: `src/ui/side/Story.tsx` (story box on the role page and the reader; React handles
+its own clicks and saves through the snapshot's `save()`). Tests: `tests/engine/story.test.ts`
+(content checks, every role can reach all three endings) and the e2e "Side Story role story" test.
+
 Each step is a PR. The live artifact can be republished from `dist/index.html` at any step,
 because the bot parity test checks whole bot games against a baseline recorded from the build
 that matched legacy v9.1 (`e2e/baseline/*.json`; re-record with `UPDATE_BASELINE=1` only when a

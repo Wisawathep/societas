@@ -1,8 +1,5 @@
 // ===== Side Story engine: isolated from the CEO game (own state SS, own save doc saves/side, own overlay) =====
 let SS={v:1,best:{},cards:[],cur:null,runs:0},SSL=false,SSON=false,SSV={v:'home',r:null},SSOV=null;
-const ssCh=r=>Object.values(SSCH).filter(c=>c.role===r);
-const ssSims=r=>Object.values(typeof SIMS==='undefined'?{}:SIMS).filter(c=>c.role===r);
-const ssAll=r=>{const o={};ssSims(r).forEach(c=>Object.assign(o,c.cards));ssCh(r).forEach(c=>Object.assign(o,c.cards));return o};
 const SR=ENGINE.side; // Side Story chapter rules live in src/engine/side.ts
 let SSRDY=false,SIMOK=0; // SIMOK: end-week warning shown; the next click ends the week (until the screen redraws)
 function ssSave(){if(db&&!SSRDY)return;try{if(db)db.doc('saves/side').set({state:JSON.stringify(SS),at:Date.now()})}catch(e){}}
@@ -16,7 +13,6 @@ function ssPick(n){const R=SS.cur,r=SR.pick(R,SSCH[R.ch],n);if(!r.ok)return;
  if(r.card&&!SS.cards.includes(r.card))SS.cards.push(r.card);ssSave();ssRender()}
 function ssNext(){const R=SS.cur;if(SR.next(R,SSCH[R.ch])==='end'){ssFinish();return}ssSave();ssRender();scrollTo(0,0)}
 const ssOpts=SR.visibleOptions;
-const ssScore=SR.score;
 function ssFinish(){const R=SS.cur,C=SSCH[R.ch];SR.finish(SS,C,Date.now());
  SSV={v:'end',r:C.role};ssSave();ssRender();scrollTo(0,0)}
 function ssToast(t){UI.sideToast(t)}
@@ -26,7 +22,7 @@ function ssRender(){if(!SSON)return;SIMOK=0;const el=$('v-side');Object.keys(SSC
  if(SSV.v==='sim'){if(!SIM)SIM=SS.sim;if(!SIM)SSV={v:'home',r:null}}
  if(SSV.v==='simend'){if(SS.simLast)SIM=SS.simLast;else SSV={v:'home',r:null}}
  const r=SSV.v==='home'?null:SSV.r;el.setAttribute('style',r?ssStyle(r):'');
- UI.sidePublish({SS,view:SSV,ov:SSOV,ch:SSCH,roles:SSR,order:SSORDER,sims:typeof SIMS==='undefined'?{}:SIMS,sim:typeof SIM==='undefined'?undefined:{S:SIM,tab:SIMT,res:SIMR,acts:SACT}})}
+ UI.sidePublish({SS,view:SSV,ov:SSOV,ch:SSCH,roles:SSR,save:()=>{ssSave();ssRender()},order:SSORDER,sims:typeof SIMS==='undefined'?{}:SIMS,sim:typeof SIM==='undefined'?undefined:{S:SIM,tab:SIMT,res:SIMR,acts:SACT}})}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-ss]');if(!t)return;const a=t.dataset.ss,id=t.dataset.id;
  if(a==='open')return openSide();if(!SSON)return;if(!SSRDY&&!['exit','home','card','ovclose'].includes(a))return; // review flows #19: wait for saves/side
  if(a==='exit')return exitSide();
