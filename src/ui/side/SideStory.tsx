@@ -7,6 +7,7 @@ import { grade, visibleOptions, type Run, type SideSave } from '../../engine/sid
 import { CLOOK, EXL, hsh, PLOOK, type Look } from '../portrait';
 import { Portrait } from '../Portraits';
 import type { SimDef } from '../../engine/sim';
+import { SoundControl } from '../SoundControl';
 import { SimBrief, SimEnd, SimView, type SimSnap } from './Sim';
 
 export interface Role { n: string; s: string; tag: string; c: string; k: string; look: string }
@@ -58,6 +59,7 @@ function Head({ S }: { S: SideSnap }) {
       <button className="sslogo" data-ss="home" aria-label="หน้าเลือกตำแหน่ง Side Story">SOCIETAS <i>Side Story</i></button>
       {R ? <span className="sschip">{R.n}</span> : null}
       <span className="sp" />
+      <SoundControl />
       <button className="ib" data-ss="exit" aria-label="กลับเมนูหลัก" title="กลับเมนูหลัก"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4H6v16h8" /><path d="M10 12h10M17 9l3 3-3 3" /></svg></button>
     </div></header>
   );

@@ -90,11 +90,11 @@ export function mountScreens() {
   }
 }
 
-/** Sound button after the game layout (CSS places it above the CEO bar), then the scene watcher. */
+/** Settings buttons (app bar #setR, title corner #setT; Side Story's header renders its own), then the scene watcher. */
 export function mountSound() {
-  const el = document.createElement('div');
-  el.className = 'sndw';
-  document.body.appendChild(el);
-  createRoot(el).render(<SoundControl />);
+  for (const id of ['setR', 'setT']) {
+    const el = document.getElementById(id);
+    if (el) createRoot(el).render(<SoundControl />);
+  }
   startSound();
 }

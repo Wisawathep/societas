@@ -18,13 +18,17 @@
 
 /* Sound button and its settings (src/ui/SoundControl.tsx), bottom-left on every screen and
    above pop-ups (z 10), so the sound can be turned off at any moment. */
-.sndw{position:fixed;left:18px;bottom:18px;z-index:11;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
-#game:not(.noco):not([hidden])~.sndw{bottom:calc(var(--cbh,65px) + 14px)}
-.sndw .sndfab{width:48px;height:48px;min-height:0;padding:0;display:grid;place-items:center;background:#000;border:2px solid #fff;border-radius:50%;box-shadow:3px 3px 0 var(--hot);clip-path:none;transform:none}
-.sndw .sndfab svg{width:24px;height:24px}
-.sndpop{background:var(--panel);border:2px solid #fff;box-shadow:4px 4px 0 var(--hot);padding:12px 14px;min-width:230px;display:grid;gap:10px}
+#setR{display:contents}
+.sndw{position:relative;display:inline-flex}
+.bset{position:relative}
+.bset .sndoff{position:absolute;right:4px;bottom:4px;width:9px;height:9px;border-radius:50%;background:var(--red);border:1.5px solid #000}
+.sndpop{position:absolute;right:0;top:calc(100% + 12px);z-index:30;width:min(300px,calc(100vw - 24px));background:#141414;border:2px solid #fff;box-shadow:8px 8px 0 var(--hot);padding:12px 14px;display:grid;gap:10px;text-align:left}
+.sndpop .mph b{font-size:18px;font-style:italic}
+.setsec{display:grid;gap:10px}.setsec h3{margin:0;font-size:14px;color:var(--mute);letter-spacing:.04em}
 .sndrow{display:grid;grid-template-columns:72px 1fr;align-items:center;gap:10px;font-size:14px}
-.sndrow:first-child{grid-template-columns:auto 1fr}
+.sndrow:first-of-type{grid-template-columns:auto 1fr}
 .sndrow input[type=range]{width:100%;accent-color:var(--hot)}
 .sndnow{margin:0;font-size:12px;color:var(--mute)}
-@media(max-width:560px){.sndw{left:12px;bottom:12px}.sndw .sndfab{width:42px;height:42px}}
+.tset{position:absolute;top:14px;right:14px;z-index:5}
+.tset .bset{background:#000;border:2px solid #fff}
+@media(max-width:560px){.sndpop{position:fixed;left:12px;right:12px;width:auto;top:calc(var(--abh,63px) + 8px)}}

@@ -457,25 +457,38 @@ test('music follows the scene, the sound button saves its settings, effects play
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/');
+  // the settings (gear) button: title corner, app bar between mail and exit, Side Story header
+  const gear = () => page.locator('.bset:visible');
   const track = async () => {
-    await page.locator('#bSound').click();
-    const t = await page.locator('#sndPop .sndnow').textContent();
-    await page.locator('#bSound').click();
+    await gear().click();
+    const t = await page.locator('.sndpop .sndnow').textContent();
+    await gear().click();
     return t;
   };
   await expect.poll(track).toContain('Night City Plaza');
   await page.getByRole('button', { name: /^เริ่มเกม/ }).click();
   await page.locator('#sName').fill('SoundCo');
   for (let i = 0; i < 3; i++) await page.locator('#mbox button.pri').last().click();
-  // the sound button sits above pop-ups, so the learning cards can stay open
+  // close the setup's learning cards so the app bar can be used
+  // (cards can queue a moment after one closes: wait until no pop-up shows twice in a row)
+  for (let calm = 0, i = 0; calm < 2 && i < 30; i++) {
+    if (await page.locator('#modal.open').count()) { calm = 0; await page.keyboard.press('Escape'); } else calm++;
+    await page.waitForTimeout(400);
+  }
+  await expect(page.locator('.appbar #setR .bset')).toBeVisible();
+  // it sits between the mail and the exit buttons
+  const xs = await page.evaluate(() => ['#bMail', '#setR .bset', '#bExit'].map((q) => document.querySelector(q)!.getBoundingClientRect().x));
+  expect(xs[0]! < xs[1]! && xs[1]! < xs[2]!).toBe(true);
   await expect.poll(track).toContain('Open Office');
   await page.evaluate(() => { location.hash = 'finance'; });
   await expect.poll(track).toContain('Balance Sheet');
   // turning the sound off is kept for the next visit
-  await page.locator('#bSound').click();
-  await page.locator('#sndPop input[type=checkbox]').uncheck();
+  await gear().click();
+  await page.locator('.sndpop input[type=checkbox]').uncheck();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.sndpop')).toHaveCount(0);
   await page.reload();
-  await expect(page.locator('#bSound')).toHaveAttribute('aria-label', /ปิดอยู่/);
+  await expect(gear()).toHaveAttribute('aria-label', /ปิดอยู่/);
   await page.locator('#tmenu [data-ss="open"]').click();
   await page.locator('#v-side [data-ss="role"][data-r="qa"]').first().click();
   await expect.poll(track).toContain('Side Story');
