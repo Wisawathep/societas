@@ -10,7 +10,9 @@ import { CARDS } from '../content/cards';
 import { legacyHelpers, useLegacy } from '../store/bridge';
 import { baht } from './format';
 import { CFG } from '../engine/config';
+import { shownChoices } from '../engine/events';
 import { netPrice, vatIncluded } from '../engine/projects';
+import type { GameState } from '../engine/state';
 import { useRef, useState } from 'react';
 import TAGS from '../content/tags.json';
 import { GovResults, type GovResult } from './GovResult';
@@ -771,7 +773,7 @@ export function View({ v }: { v: ModalView }) {
           <PcTags pe={v.mail.pe} cy={v.mail.cy} />
           <h2><span className="ptitle">{v.h}</span></h2>
           <div className="msg them" style={{ maxWidth: '100%' }}>{v.b}</div>
-          <Options k={v.ek} opts={v.opts} />
+          <Options k={v.ek} opts={shownChoices(useLegacy.getState().s as GameState, v.ek, v.opts)} />
           <Advisor card={v.card} />
         </>
       );

@@ -216,7 +216,7 @@ function Play({ S }: { S: SideSnap }) {
         <div className="msg them" style={{ maxWidth: '100%' }}>{S0.say}</div>
         {R.ph === 'res' ? <Result S={S} R={R} C={C} /> : <>
           <h3>คุณจะทำอย่างไร</h3>
-          <div className="ssopts">{shownOptions(S0 as never, R, S.SS.runs || 0).map(({ o, n }) => <button key={n} className="opt" data-ss="pick" data-n={n}><b>{o.l}</b>{o.show ? <span className="ssnew">เปิดได้จากข้อมูลที่คุณสืบมา</span> : null}</button>)}</div>
+          <div className="ssopts">{shownOptions(S0 as never, R, S.SS.runs || 0).map(({ o, n }) => <button key={n} className="opt" data-ss="pick" data-n={n}><b>{o.l}</b></button>)}</div>
           {S0.o.some((o) => o.show && !R.f.includes(o.show)) ? <p className="note">ฉากนี้ยังมีทางเลือกที่ซ่อนอยู่ ถ้าคุณรู้ข้อมูลบางอย่าง</p> : null}
         </>}
       </section>

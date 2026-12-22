@@ -135,3 +135,18 @@ test('U5, U12: Side Story roles keep their own colour and the status panel stays
   await expect(page.locator('.ssaside')).toHaveCSS('position', 'relative');
   expect(await sideways(page)).toBeLessThanOrEqual(0);
 });
+
+test('H2: event choices are shuffled, keep their order when postponed, and the clicked one is applied', async ({ page }) => {
+  const p = await continueWith(page, (s) => { s.profile.mode = 'guided'; s.month = 5; s.event = null; s.evPend = { k: 'conflict' }; });
+  const open = async () => { await p.locator('#dDec [data-act="pendev"]').first().evaluate((b: HTMLElement) => b.click()); await expect(p.locator('#mbox [data-act="ev"]')).toHaveCount(3); };
+  const order = () => p.locator('#mbox [data-act="ev"]').evaluateAll((b) => b.map((x) => (x as HTMLElement).dataset.v));
+  await go(p, 'hq');
+  await open();
+  const first = await order();
+  await p.keyboard.press('Escape');
+  await closeAll(p);
+  await open();
+  expect(await order()).toEqual(first);
+  await p.locator('#mbox [data-act="ev"][data-v="ignore"]').click();
+  await expect(p.locator('#mbox')).toContainText('สองคนไม่คุยกันหลายวัน');
+});
