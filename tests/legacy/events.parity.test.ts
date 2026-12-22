@@ -182,6 +182,7 @@ describe('events match the build before the port (legacy/index.v10.html)', () =>
       L.seed(seed);
       side.runEvent(); side.probeDo(ev.k);
       const shown = snap(L);
+      delete shown.S.probe.v; // which choice the probe pointed to: kept since review F8
       side.evChoose(ev.k, v);
       return { shown, after: snap(L) };
     };

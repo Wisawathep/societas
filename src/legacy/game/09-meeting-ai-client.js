@@ -33,14 +33,14 @@ async function ask(q){
  M.mood=(Array.isArray(res.revealed)&&res.revealed.length)?'open':(res.qtype==='X'?'cross':'stand');
  M.busy=false;drawMeet();save();
 }
-async function endMeet(){
+function endMeet(){
  const m=M;if(!m)return;M=null; // once only, even if clicked twice while the transcript saves (review bugs #5)
  const d=deal(m.id),c=CLIENTS[m.id];if(d.stage==='lead'||d.stage==='qual')d.stage='met';
  const all=Object.keys(c.facts),miss=all.filter(k=>!d.facts.includes(k));
  const cnt=t=>m.qt.filter(x=>x===t).length;
  log(`ประชุมกับ ${c.who}: รู้ข้อมูลแล้ว ${d.facts.length}/${all.length} ข้อ`);
  learn('spin');if(d.facts.includes('pain'))learn('jtbd');if(m.id==='district')learn('specific');if(m.id==='factory'&&d.facts.includes('quote'))learn('quote');if(d.facts.includes('pdpa'))learn('pdpa');
- if(db)try{await db.doc(`meetings/${m.id}-${S.month}-${Date.now()}`).set({client:m.id,month:S.month,turns:m.turns,qtypes:m.qt,at:Date.now(),run:S.run||0})}catch(e){}
+ if(db)db.doc(`meetings/${m.id}-${S.month}-${Date.now()}`).set({client:m.id,month:S.month,turns:m.turns,qtypes:m.qt,at:Date.now(),run:S.run||0}).catch(()=>{}); // the summary does not wait for it (review F6, F10)
  modal('',{k:'meetEnd',spin:['S','P','I','N','X'].map(cnt),miss:miss.slice(0,3).map(k=>c.facts[k].k),missN:miss.length});
 }
 

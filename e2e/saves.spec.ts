@@ -2,13 +2,15 @@
 // the client whose offer is open (F5). The fake DB has the real 256 KiB document limit.
 import { expect, test, type Page } from '@playwright/test';
 
-type Opts = { docs?: Record<string, unknown>; failGet?: string[]; failSet?: string[] };
+type Opts = { docs?: Record<string, unknown>; failGet?: string[]; failSet?: string[]; hangGet?: string[]; hangSet?: string[] };
 const fakeDb = (o: Opts) => {
   const w = window as any, docs: Record<string, any> = o.docs || {};
-  w.__docs = docs; w.__db = { failGet: o.failGet || [], failSet: o.failSet || [] };
+  w.__docs = docs; w.__db = { failGet: o.failGet || [], failSet: o.failSet || [], hangGet: o.hangGet || [], hangSet: o.hangSet || [] };
+  const hang = (l: string[], p: string) => (l.some((x) => p.includes(x)) ? new Promise<void>(() => {}) : undefined);
   const ref = (p: string) => ({
-    get: async () => { if (w.__db.failGet.some((x: string) => p.includes(x))) throw new Error('offline'); return { exists: p in docs, data: () => docs[p] }; },
+    get: async () => { await hang(w.__db.hangGet, p); if (w.__db.failGet.some((x: string) => p.includes(x))) throw new Error('offline'); return { exists: p in docs, data: () => docs[p] }; },
     set: async (v: unknown) => {
+      await hang(w.__db.hangSet, p);
       if (w.__db.failSet.some((x: string) => p.includes(x))) throw new Error('offline');
       const t = JSON.stringify(v);
       if (new TextEncoder().encode(t).length > 262144) throw Object.assign(new Error('document too large'), { code: 'invalid_argument' });
@@ -161,4 +163,75 @@ test('the MA answer goes to the client whose offer is open (F5)', async ({ page 
   await click(p, '[data-act="maoffer"][data-id="factory"]');
   await click(p, '[data-act="machoose"][data-v="none"]');
   expect(await p.evaluate(() => (window as any).__S().deals.map((x: any) => [x.id, !!x.maDone]))).toEqual([['clinic', false], ['factory', true]]);
+});
+
+// ---- the database never answers (F6) and the late meeting summary (F10)
+
+test('the title opens when a slot read never answers, and that slot is not written over (F6)', async ({ page }) => {
+  const docs = await companies(page, 'Alpha', 'Beta');
+  const p = await page.context().newPage();
+  p.on('pageerror', (e) => errors.push(e.message));
+  await p.clock.install();
+  await p.addInitScript(fakeDb, { docs, hangGet: ['slot2', 'meta'] });
+  await p.goto('/');
+  await expect(p.locator('#tmenu')).toContainText('กำลังโหลด');
+  await p.clock.runFor(11000);
+  await expect(p.locator('#tmenu')).toContainText('Alpha');
+  await p.locator('#tmenu [data-act="slots"]').click();
+  const row = p.locator('#mbox .slot').nth(1);
+  await expect(row).toContainText('อ่านสล็อตนี้ไม่ได้');
+  await expect(row.locator('[data-act="slotnew"]')).toHaveCount(0);
+});
+
+test('switching slots does not hang when a save or a read never answers (F6)', async ({ page }) => {
+  const docs = await companies(page, 'Alpha', 'Beta');
+  const p = await page.context().newPage();
+  p.on('pageerror', (e) => errors.push(e.message));
+  await p.clock.install();
+  await p.addInitScript(fakeDb, { docs });
+  await p.goto('/');
+  await expect(p.locator('#tmenu')).toContainText('Alpha');
+  const db = (o: object) => p.evaluate((o) => Object.assign((window as any).__db, o), o);
+  const load2 = async () => {
+    await p.locator('#tmenu [data-act="slots"]').click();
+    await p.locator('#mbox [data-act="slotload"][data-id="2"]').click();
+    await p.clock.runFor(600);
+    await expect(p.locator('#mbox')).toContainText('กำลังรอฐานข้อมูล');
+  };
+  // the target slot cannot be read: say so in the pop-up
+  await db({ hangGet: ['slot2'] });
+  await load2();
+  await p.clock.runFor(10500);
+  await expect(p.locator('#mbox [role="alert"]')).toContainText('โหลดสล็อต 2 ไม่สำเร็จ');
+  await closeModal(p);
+  // the player cancels the wait: nothing is switched when the answer never comes
+  await load2();
+  await p.locator('#mbox .acts [data-act="slotx"]').click();
+  await p.clock.runFor(10500);
+  await expect(p.locator('#modal')).not.toHaveClass(/open/);
+  await expect(p.locator('#tmenu')).toContainText('Alpha');
+  // the save of the old company never answers: offer the choice instead of doing nothing
+  await db({ hangGet: [], hangSet: ['slot1'] });
+  await load2();
+  await p.clock.runFor(10500);
+  await expect(p.locator('#mbox')).toContainText('ยังบันทึกบริษัทเดิมไม่ได้');
+  await p.locator('#mbox [data-force]').click();
+  await expect(p.locator('#mbox')).not.toContainText('ยังบันทึกบริษัทเดิมไม่ได้');
+  await expect.poll(() => p.evaluate(() => (window as any).__docs['saves/meta'].cur)).toBe(2);
+  await expect(p).toHaveURL(/#hq/);
+});
+
+test('the meeting summary opens at once and never covers a later pop-up (F6, F10)', async ({ page }) => {
+  const docs = await companies(page, 'MeetCo');
+  const p = await reopen(page, { docs, hangSet: ['meetings/'] });
+  await expect(p.locator('#tmenu')).toContainText('MeetCo');
+  await p.locator('#tmenu [data-act="slots"]').click();
+  await p.locator('#mbox [data-act="slotplay"]').click();
+  await click(p, '#aTeam'); await closeModal(p);
+  await p.evaluate(() => { const S = (window as any).__S(); S.deals.find((d: any) => d.id === 'clinic').stage = 'met'; });
+  await click(p, '#aTeam'); await closeModal(p);
+  await click(p, '[data-act="meet"][data-id="clinic"]');
+  await p.locator('#mbox [data-act="endmeet"]').click();
+  await expect(p.locator('#mbox [data-act="endmeet"]')).toHaveCount(0, { timeout: 1000 });
+  await expect(p.locator('#modal')).toHaveClass(/open/);
 });

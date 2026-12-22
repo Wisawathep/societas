@@ -8,6 +8,13 @@ describe('askJson', () => {
     expect(await askJson({ json: async () => { throw new Error('net'); } }, 'x')).toEqual({ ok: false, revoked: false });
     expect(await askJson({ json: async () => { throw Object.assign(new Error('no'), { code: 'not_granted' }); } }, 'x')).toEqual({ ok: false, revoked: true });
   });
+
+  it('stops waiting for an AI that never answers (review 2026-12-22 F7)', async () => {
+    let signal: AbortSignal | undefined;
+    const hung = { json: (_: string, o?: { signal?: AbortSignal }) => { signal = o?.signal; return new Promise<never>(() => {}); } };
+    expect(await askJson(hung, 'x', 20)).toEqual({ ok: false, revoked: false });
+    expect(signal?.aborted).toBe(true);
+  });
 });
 
 describe('client NPC reply', () => {
