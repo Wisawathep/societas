@@ -32,6 +32,10 @@ node scripts/render-banner.mjs   # re-render README art docs/*.png from docs/ban
 Same documents as the legacy build: `saves/slot1..5` = `{state: JSON, month, sum, at}`,
 `saves/meta` = `{cur}`, `saves/side` = Side Story, `meetings/*` = chat transcripts.
 `GameState.v` stays `2`. Fields the new engine does not know yet are kept untouched.
+The DB refuses documents over 256 KiB (a busy company gets there around month 27-31), so a big save
+is stored as `{pack: base64 gzip of the JSON, month, sum, at}` instead; `src/platform/saves.ts` reads
+and writes both. Builds before this change cannot open a packed save. A document that could not be
+read (`readDoc` returns `'err'`) is never written to: the title and slot list offer a retry.
 
 ## How the game is built today
 

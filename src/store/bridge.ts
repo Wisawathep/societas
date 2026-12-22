@@ -110,7 +110,7 @@ export interface LegacyHelpers {
   /** Whether the AI sample capability is available. */
   ai(): boolean;
   /** Title menu facts: DB available, filled save slots, slot count, game length, card count. */
-  titleInfo(): { booted: boolean; db: boolean; slots: number; nSlot: number; len: number; nCards: number };
+  titleInfo(): { booted: boolean; db: boolean; slots: number; unread: number; nSlot: number; len: number; nCards: number };
   /** Client record incl. AI-made clients added at runtime (legacy `CLIENTS[id]`). */
   client(id: string): any; // eslint-disable-line @typescript-eslint/no-explicit-any
   /** Project as the CEO sees it: team-reported progress unless a PM or audit (legacy `viewP`). */

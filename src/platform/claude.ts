@@ -1,6 +1,6 @@
 // Typed access to the Claude Artifact runtime (window.claude). Outside claude.ai these are
 // undefined and the game runs without saves or AI, like the legacy build.
-export interface DocSnap<T> { exists: boolean; data(): T }
+export interface DocSnap<T> { exists: boolean; data(): T; metadata?: { fromCache?: boolean } }
 export interface DocRef<T> { get(): Promise<DocSnap<T>>; set(v: T): Promise<void>; delete(): Promise<void> }
 export interface Query<T> { orderBy(f: string, dir?: 'asc' | 'desc'): Query<T>; limit(n: number): Query<T>; get(): Promise<{ docs: DocSnap<T>[] }> }
 export interface Db { doc<T = unknown>(path: string): DocRef<T>; collection<T = unknown>(path: string): Query<T> }

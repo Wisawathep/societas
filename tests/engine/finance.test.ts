@@ -68,12 +68,30 @@ describe('finance rules', () => {
   });
 
   it('the fixed deposit pledged for OD is used before the company is declared bankrupt (logic.md M7)', () => {
-    const s = co({ cash: -100000, bonds: 250000, odCollat: 250000, od: true } as never), c = newClose(s);
+    const s = co({ cash: -100000, bonds: 250000, odCollat: 250000, od: true, odUsed: 500000 } as never), c = newClose(s);
     expect(bankruptcyCheck(s, c)).toBe(false);
     expect([s.cash, s.bonds, s.odCollat, s.over]).toEqual([150000, 0, 0, false]);
     const t = co({ cash: -300000, bonds: 250000, odCollat: 250000 } as never);
     expect(bankruptcyCheck(t)).toBe(true);
     expect(t.cash).toBe(-50000);
+  });
+
+  it('OD left over is drawn before the company is declared bankrupt (review 2026-12-22 LG-01)', () => {
+    // a tender won at month end takes its performance bond after debtService drew the OD
+    const s = co({ month: 5, cash: -52000, od: true, odUsed: 0, hist: [{ m: 5, cash: -52000, rev: 0, cost: 0, cin: 0, dc: 0 }] } as never), c = newClose(s);
+    expect(bankruptcyCheck(s, c)).toBe(false);
+    expect([s.cash, s.odUsed, !!s.over, !!s.broke]).toEqual([0, 52000, false, false]);
+    expect(c.lines).toEqual([['เบิก OD เพิ่มมาปิดยอดติดลบสิ้นเดือน', 52000]]);
+    expect((s.hist as { cash: number }[])[0]!.cash).toBe(0);
+    // only what is left of the limit; then the pledged deposit; then it is over
+    const t = co({ cash: -300000, od: true, odUsed: 450000, bonds: 250000, odCollat: 250000 } as never);
+    expect(bankruptcyCheck(t)).toBe(false);
+    expect([t.cash, t.odUsed, t.odCollat]).toEqual([0, 500000, 0]);
+    const u = co({ cash: -60000, od: true, odUsed: 450000 } as never);
+    expect(bankruptcyCheck(u)).toBe(true);
+    expect([u.cash, u.odUsed, u.broke]).toEqual([-10000, 500000, true]);
+    const v = co({ cash: -1 } as never); // no OD opened
+    expect(bankruptcyCheck(v)).toBe(true);
   });
 
   it('input VAT only on tools and co-working; own-office rent is VAT-exempt (logic.md M6)', () => {
