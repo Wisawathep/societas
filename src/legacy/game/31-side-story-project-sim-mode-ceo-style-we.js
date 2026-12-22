@@ -5,11 +5,6 @@ let SIM=null,SIMT='dash',SIMR=null;
 const SM=ENGINE.sim; // project-sim rules live in src/engine/sim.ts
 const simH={learn:k=>simLearn(k),toast:m=>ssToast(m)};
 const simD=()=>SIMS[SIM.id];
-const simIt=id=>SIM.items[id];
-const simName=id=>SM.name(simD(),id);
-const simEff=id=>SM.effort(SIM,simD(),id);
-const simValue=()=>SM.value(SIM,simD());
-const simQueue=()=>SM.queue(SIM,simD());
 function simLearn(k){if(k&&!SS.cards.includes(k))SS.cards.push(k)}
 function simStart(id){SIM=SM.start(SIMS[id],(Date.now()%100000)+7);SS.sim=SIM;SSV={v:'sim',r:SIMS[id].role};SIMT='dash';SIMR=null;ssSave();ssRender();scrollTo(0,0)}
 function simAct(a,arg){const r=SM.act(SIM,simD(),SACT,a,arg,simH);if(!r)return;SIMR=r;simDone()}
@@ -18,46 +13,7 @@ function simAns(mid,v){const r=SM.answer(SIM,simD(),mid,v,simH);if(!r)return;SIM
 function simDone(){SS.sim=SIM;ssSave();ssRender()}
 function simEndWeek(){const {res,finished}=SM.endWeek(SIM,simD());SIMR=res;if(finished)return simFinish();simDone();scrollTo(0,0)}
 function simFinish(){SM.finish(SS,SIM,simD(),Date.now(),simLearn);SSV={v:'simend',r:simD().role};SIMR=null;ssSave();ssRender();scrollTo(0,0)}
-// ----- sim views -----
-function simBar(l,v,inv){return `<div class="ssm"><span>${esc(l)}</span><b>${v}</b><i><u style="width:${Math.max(0,Math.min(100,v))}%;background:${v<35?'var(--red)':v<60?'var(--yel)':'var(--acc)'}"></u></i></div>`}
-function simTop(){const D=simD();const un=SIM.mail.filter(m=>!m.done&&m.opts).length;
- return `<section class="pan simtop"><div><p class="note">${esc(D.client)}</p><h2><span class="ptitle">${esc(D.t)}</span></h2></div>
- <div class="simwk"><span class="note">สัปดาห์</span><b>${SIM.w}<small>/${D.weeks}</small></b></div>
- <div class="simap"><span class="note">แต้มเวลา (วันทำงาน)</span><div class="sstime">${Array.from({length:D.ap},(_,i)=>`<i class="${i<SIM.ap?'on':''}"></i>`).join('')}</div></div>
- <button class="pri simend" data-ss="week">${SIM.w>=D.weeks?'ส่งมอบและ UAT':'จบสัปดาห์นี้'}</button></section>
- <nav class="simtabs" role="tablist">${[['dash','ภาพรวม'],['st','ผู้มีส่วนได้เสีย'],['bl','Backlog'],['mail','อีเมล'+(un?` <em>${un}</em>`:'')],['log','บันทึก']].map(([k,l])=>`<button role="tab" aria-selected="${SIMT===k}" class="${SIMT===k?'cur':''}" data-ss="tab" data-id="${k}">${l}</button>`).join('')}</nav>`}
-function simRes(){if(!SIMR)return '';return `<section class="pan simres"><button class="mx" data-ss="resx" aria-label="ปิดผลลัพธ์">✕</button><h3>${esc(SIMR.h)}</h3>${SIMR.t?`<p>${esc(SIMR.t)}</p>`:''}${SIMR.rep?`<ul>${SIMR.rep.map(r=>`<li>${esc(r)}</li>`).join('')}</ul>`:''}${(SIMR.g||[]).map(n=>`<p class="ssfact new"><b>ค้นพบ</b>${esc(n.t)}<br><span class="note">${esc(n.f)}</span></p>`).join('')}</section>`}
-function simDash(){const D=simD(),I=SIM.items,q=simQueue(),ready=q.reduce((a,id)=>a+simEff(id)-simIt(id).done,0),disc=D.needs.filter(n=>I[n.id]).length,built=Object.values(I).filter(x=>x.built).length;
- const trust=Math.round(D.st.reduce((a,s)=>a+SIM.st[s.id].sup*s.inf,0)/D.st.reduce((a,s)=>a+s.inf,0)),openQ=SIM.mail.filter(m=>!m.done&&m.k==='q').length;
- return `<div class="grid2"><section class="pan"><h2><span class="ptitle">สถานะโครงการ</span></h2>
- ${simBar('ความเชื่อใจของคนในคลินิก (ถ่วงตามอิทธิพล)',Math.min(100,trust))}
- <div class="simkv"><div><b>${disc}</b><span>ความต้องการที่ค้นพบ<br><small>ยังอาจมีที่ไม่รู้</small></span></div><div><b>${ready}</b><span>แต้มงานที่พร้อมให้ dev<br><small>ทีมสร้างได้ ${D.cap}/สัปดาห์</small></span></div><div><b>${built}</b><span>งานที่สร้างเสร็จ</span></div><div><b>${SIM.idle}</b><span>แต้มงานที่ dev ว่าง<br><small>สะสม</small></span></div></div>
- ${SIM.w<D.devStart?`<p class="warn">ทีม dev เริ่มสัปดาห์ที่ ${D.devStart} ถ้าตอนนั้นไม่มี story ที่พร้อม ทีมจะว่างงาน</p>`:ready<D.cap?`<p class="warn">Story ที่พร้อมให้ทีม dev มีไม่ถึงหนึ่งสัปดาห์ เขียนเพิ่มก่อนทีมว่าง</p>`:''}
- ${openQ?`<p class="bad">ทีม dev มีคำถามค้าง ${openQ} เรื่อง ถ้าไม่ตอบภายในสัปดาห์ ทีมจะเดาเอง</p>`:''}
- ${SIM.prior?`<p class="note">จัดลำดับกับเจ้าของแล้วสัปดาห์ที่ ${SIM.prior}${SIM.priv?' ตามคุณค่าทางธุรกิจ':' แต่เจ้าของยังยึดคำขอของลูกสาวเป็นหลัก'}</p>`:'<p class="note">ยังไม่ได้จัดลำดับกับเจ้าของ ทีม dev จะสร้างตามลำดับที่ story ถูกเขียน</p>'}</section>
- <section class="pan"><h2><span class="ptitle">งานของ BA สัปดาห์นี้</span></h2><div class="simacts">${Object.entries(SACT).map(([k,a])=>`<button data-ss="act" data-id="${k}" ${SIM.ap<a.c?'disabled':''}><b>${esc(a.l)}</b><small>${esc(a.h)} · ${a.c} วัน</small></button>`).join('')}</div><p class="note">สัมภาษณ์รายคนได้ที่แท็บผู้มีส่วนได้เสีย เขียน story และเกณฑ์ตรวจรับที่แท็บ Backlog</p></section></div>`}
-function simStH(){const D=simD();return `<section class="pan"><h2><span class="ptitle">ผู้มีส่วนได้เสีย</span></h2><div class="simst">${D.st.map(s=>{const x=SIM.st[s.id];return `<div class="simsc"><div class="simpor">${ssPor(s.look,{flip:1})}</div><div><b>${esc(s.n)}</b><span class="note">${esc(s.r)}</span><span class="note">อิทธิพล ${'●'.repeat(s.inf)}${'○'.repeat(5-s.inf)}</span>${simBar('ความเชื่อใจ',x.sup)}<p class="note">${x.con?esc(s.con):'ยังไม่รู้ว่าเขากังวลอะไร'}</p><p class="note">${x.talk.length?'คุยล่าสุดสัปดาห์ที่ '+x.talk[x.talk.length-1]:'ยังไม่เคยคุยตัวต่อตัว'}</p><button data-ss="iv" data-id="${s.id}" ${SIM.ap<1?'disabled':''}>สัมภาษณ์ (1 วัน)</button></div></div>`}).join('')}</div><p class="note">คนที่ไม่ได้คุยด้วยนาน 3 สัปดาห์ ความเชื่อใจจะลดลงเอง</p></section>`}
-function simBl(){const D=simD(),q=simQueue();const rows=SIM.order.map(id=>{const x=simIt(id),w=x.k==='want';const st=x.built?(x.def?'<span class="warn">เสร็จ มีบั๊ก</span>':'<span class="ok">เสร็จ</span>'):x.cut?'<span class="note">เฟส 2</span>':x.done?`<span>กำลังสร้าง ${x.done}/${simEff(id)}</span>`:x.story?`<span>${q.indexOf(id)+1>0?'คิวที่ '+(q.indexOf(id)+1):''}</span>`:'<span class="note">ยังไม่เขียน</span>';
-  return `<div class="simbi${x.cut?' cut':''}"><div><span class="simtag ${w?'w':''}">${w?'คำขอ':'ความต้องการ'}</span>${x.late?'<span class="simtag late">มารู้ช้า</span>':''}<b>${esc(simName(id))}</b><span class="note">ขนาด ${simEff(id)} แต้ม · ${st}${x.q?' · <span class="bad">ทีมติดคำถาม</span>':''}</span></div>
-  <div class="simchips"><span class="${x.story?'on':''}">Story</span><span class="${x.ac?'on':''}">เกณฑ์ตรวจรับ</span><span class="${x.ref?'on':''}">Refined</span></div>
-  <div class="acts">${!x.story&&!x.built&&!x.cut?`<button class="sm" data-ss="it" data-a="story" data-id="${id}" ${SIM.ap<1?'disabled':''}>เขียน story (1)</button>`:''}${x.story&&!x.ac&&!x.built&&!x.cut?`<button class="sm" data-ss="it" data-a="ac" data-id="${id}" ${SIM.ap<1?'disabled':''}>เขียนเกณฑ์ตรวจรับ (1)</button>`:''}${!x.built?`<button class="sm" data-ss="it" data-a="cut" data-id="${id}">${x.cut?'นำกลับ':'ย้ายไปเฟส 2'}</button>`:''}</div></div>`}).join('');
- return `<section class="pan"><h2><span class="ptitle">Backlog</span> <span class="note">${SIM.order.length} รายการ</span></h2><p class="note">ทีม dev สร้างเฉพาะรายการที่มี story แล้ว ${SIM.prior?'เรียงตามลำดับที่ตกลงกับเจ้าของ':'เรียงตามลำดับที่เขียน'} Story ที่ไม่มีเกณฑ์ตรวจรับหรือยังไม่ refine มีโอกาสเกิดบั๊กและคำถามกลางทางสูงกว่า</p>${rows}</section>`}
-function simMailH(){const M=SIM.mail;return `<section class="pan"><h2><span class="ptitle">อีเมล</span></h2>${M.length?M.map(m=>`<div class="simmail${!m.done&&m.opts?' pend':''}"><p class="note">สัปดาห์ ${m.w} · จาก ${esc(m.from)}</p><b>${esc(m.subj)}</b><p>${esc(m.body)}</p>${m.done&&m.res?`<p class="ssfact"><b>สิ่งที่คุณทำ</b>${esc(m.res)}</p>`:''}${!m.done&&m.opts?`<div class="ssopts">${m.opts.map(([v,l,c])=>`<button class="opt" data-ss="ans" data-id="${m.id}" data-v="${v}" ${c&&SIM.ap<c?'disabled':''}><b>${esc(l)}</b>${c?`<span class="note">ใช้ ${c} วัน</span>`:''}</button>`).join('')}</div>`:''}</div>`).join(''):'<p class="note">ยังไม่มีอีเมล</p>'}</section>`}
-function simLogH(){return `<section class="pan"><h2><span class="ptitle">บันทึก</span></h2>${SIM.wr.slice().reverse().map(r=>`<div class="sspick"><span class="note">สัปดาห์ ${r.w}</span>${r.rep.map(t=>`<span>${esc(t)}</span>`).join('')}</div>`).join('')}${SIM.log.map(l=>`<p class="note">สัปดาห์ ${l.w} · ${esc(l.t)}</p>`).join('')}</section>`}
-function simView(){if(!SIM)SIM=SS.sim;if(!SIM){SSV={v:'home',r:null};return null}const body=SIMT==='st'?simStH():SIMT==='bl'?simBl():SIMT==='mail'?simMailH():SIMT==='log'?simLogH():simDash();return simTop()+simRes()+body}
-function simBrief(id){const D=SIMS[id];return `<section class="pan"><h2><span class="ptitle">${esc(D.t)}</span></h2><p class="note">${esc(D.client)}</p><p class="ssbrief">${esc(D.brief)}</p>
- <div class="tip"><b>วิธีเล่น</b><span>ทุกสัปดาห์มีแต้มเวลา ${D.ap} วัน ใช้สืบความต้องการ คุยกับคนในคลินิก เขียน story และเกณฑ์ตรวจรับ แล้วกด "จบสัปดาห์" ทีม dev จะสร้างงานจาก Backlog ตามลำดับ เหตุการณ์และอีเมลจะตามมาจากสิ่งที่คุณทำหรือไม่ได้ทำ สัปดาห์ที่ ${D.weeks} คือวันส่งมอบและตรวจรับ</span></div>
- <div class="acts"><button class="pri" data-ss="simgo" data-id="${id}">เริ่มโปรเจค</button><button data-ss="role" data-r="${D.role}">กลับ</button></div></section>`}
-function simEnd(){const R=SS.simLast;if(!R){SSV={v:'home',r:null};return null}SIM=R;const D=simD(),sc=R.end,g=ssGrade(sc.proc),I=R.items,RL=SSR[D.role];
- const dn={elicit:'เก็บความต้องการ (ค้นพบก่อนสัปดาห์ 6 และใช้หลายเทคนิค)',stake:'ดูแลผู้มีส่วนได้เสีย (คุยครบทุกคน ไม่มีใครต่อต้าน)',scope:'คุมขอบเขต (ไม่สร้างคำขอที่ไม่สร้างคุณค่า ใช้กระบวนการ CR)',spec:'Story พร้อมสร้าง (มีเกณฑ์ตรวจรับ ผ่าน refinement)'};
- const ei=sc.out<45?0:sc.out<65?1:2,endT=['คลินิกได้ระบบที่ครบตามคำขอบางส่วน แต่ปัญหาคิวว่างยังอยู่ เจ้าของเริ่มคุยกับเจ้าอื่นสำหรับเฟส 2','ระบบช่วยคลินิกได้จริงบางส่วน มีงานแก้ตามหลังและความต้องการที่มารู้ช้า','อัตราคนไข้ไม่มาตามนัดลดลงชัดเจนตั้งแต่เดือนแรก ทพ.วราขอให้คุณเป็น BA ของเฟส 2'][ei];
- return `<section class="pan ssendh"><div class="ssbig">${g}</div><div><p class="note">${esc(RL.n)} · ส่งมอบและ UAT สัปดาห์ที่ ${D.weeks}</p><h2><span class="ptitle">${esc(D.t)}</span></h2><p>${esc(endT)}</p></div></section>
- <div class="grid2"><section class="pan"><h2><span class="ptitle">คะแนนกระบวนการ ${sc.proc}</span></h2>${sc.ds.map(([k,v])=>simBar(dn[k],v)).join('')}</section>
- <section class="pan"><h2><span class="ptitle">ผลลัพธ์ ${sc.out}</span></h2>${simBar('คุณค่าทางธุรกิจที่ส่งมอบ',sc.value)}${simBar('ความเชื่อใจของคลินิก',sc.trust)}${simBar('คุณภาพ (บั๊ก '+sc.defs+' จุด)',sc.qual)}<p class="note">แรงงานที่ใช้กับคำขอที่ไม่สร้างคุณค่า ${sc.waste} แต้ม · dev ว่างงานรวม ${sc.idle} แต้ม</p></section></div>
- <section class="pan"><h2><span class="ptitle">ความต้องการจริงทั้งหมด</span></h2><p class="note">ตอนนี้เปิดเผยทุกข้อ รวมข้อที่คุณไม่เคยค้นพบ</p>${D.needs.map(n=>{const x=I[n.id];return `<div class="sspick"><b>${esc(n.t)} <span class="note">คุณค่า ${'★'.repeat(n.val)}</span></b><span>${!x?'<span class="bad">ไม่เคยค้นพบ</span>':x.built?(x.def?'<span class="warn">สร้างแล้ว แต่มีบั๊ก</span>':'<span class="ok">สร้างและส่งมอบแล้ว</span>'):x.cut?'ย้ายไปเฟส 2':'ค้นพบแต่สร้างไม่ทัน'}${x?` · ค้นพบสัปดาห์ที่ ${x.disc}${x.late?' (รู้จากปัญหา ไม่ใช่จากการสืบ)':''}`:''}</span><span class="note">${esc(n.f)}</span></div>`}).join('')}
- ${D.wants.map(w=>{const x=I[w.id];return x&&x.built?`<div class="sspick"><b>${esc(w.t)} <span class="simtag w">คำขอ</span></b><span class="warn">สร้างแล้ว ใช้แรงงาน ${w.eff} แต้ม แต่ไม่ได้ช่วยเป้าหมายของคลินิก</span></div>`:''}).join('')}</section>
- <section class="pan"><h2><span class="ptitle">การ์ดความรู้ที่ได้</span></h2><div class="sscards">${Object.entries(Object.assign({},D.cards)).map(([k,c])=>`<button data-ss="card" data-id="${k}"><b>${esc(c.t)}</b></button>`).join('')}${['ba_stake','ba_moscow','ba_ac','ba_change'].map(k=>`<button data-ss="card" data-id="${k}"><b>${esc(ssCard(k).t)}</b></button>`).join('')}</div>
- <div class="acts" style="margin-top:14px"><button class="pri" data-ss="simbrief" data-id="${D.id}">เล่นโปรเจคนี้อีกครั้ง</button><button data-ss="role" data-r="${D.role}">กลับหน้า ${esc(RL.s)}</button><button data-ss="home">เลือกตำแหน่งอื่น</button></div></section>`}
+// The sim screens are React (src/ui/side/Sim.tsx); ssRender publishes SIM, SIMT and SIMR.
 document.addEventListener('click',e=>{const t=e.target.closest('[data-ss]');if(!t||!SSON)return;const a=t.dataset.ss,id=t.dataset.id;
  if(a==='simbrief'){SSV={v:'simbrief',r:SIMS[id].role,id};ssRender();return scrollTo(0,0)}
  if(a==='simgo')return simStart(id);
@@ -69,7 +25,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-ss]');if(!
  if(a==='iv')return simAct('iv',id);
  if(a==='it')return simItem(t.dataset.a,id);
  if(a==='ans')return simAns(id,t.dataset.v);
- if(a==='week'){const pend=SIM.mail.filter(m=>!m.done&&m.opts&&m.k!=='q').length;if(pend&&!t.dataset.ok){ssToast('ยังมีอีเมลที่รอคุณตัดสินใจ กดอีกครั้งเพื่อจบสัปดาห์');t.dataset.ok=1;return}return simEndWeek()}});
+ if(a==='week'){const pend=SIM.mail.filter(m=>!m.done&&m.opts&&m.k!=='q').length;if(pend&&!SIMOK){ssToast('ยังมีอีเมลที่รอคุณตัดสินใจ กดอีกครั้งเพื่อจบสัปดาห์');SIMOK=1;return}return simEndWeek()}});
 
 // ----- achievements -----
 const ACG={sales:'การขายและลูกค้า',gov:'งานภาครัฐ',del:'ส่งมอบโครงการ',fin:'การเงิน',ppl:'คนและทีม',str:'กลยุทธ์และการอยู่รอด',lrn:'การเรียนรู้'};

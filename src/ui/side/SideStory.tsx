@@ -1,25 +1,26 @@
 // Side Story screens (legacy ssRender and its views: home, role, play, result, end, card overlay,
 // toast). Side Story state (SS) never touches the CEO game. Legacy still owns the state and the
 // click handling ([data-ss] buttons); after each change it publishes a snapshot here. The BA
-// project sim (legacy file 31, step 14) still draws its own HTML, embedded as is.
+// project-sim screens are in ./Sim.tsx.
 import { useEffect, useRef, useSyncExternalStore, type CSSProperties } from 'react';
 import { grade, visibleOptions, type Run, type SideSave } from '../../engine/side';
 import { CLOOK, EXL, hsh, PLOOK, type Look } from '../portrait';
 import { Portrait } from '../Portraits';
-import { Html } from '../Html';
+import type { SimDef } from '../../engine/sim';
+import { SimBrief, SimEnd, SimView, type SimSnap } from './Sim';
 
 export interface Role { n: string; s: string; tag: string; c: string; k: string; look: string }
 interface Card { t: string; th: string; ex: string; use: string; src?: string }
 interface Probe { id: string; c: number; l: string; tech: string; f: string }
 interface Scene { h: string; who: [string, string]; say: string; o: { l: string; show?: string }[] }
 interface Ch { id: string; role: string; time: number; m: [string, string, number][]; dims: [string, string][]; probes: Probe[]; sc: Scene[]; cards: Record<string, Card>; t: string; client: string; brief: string; end: string[] }
-interface Sim { role: string; t: string; client: string; weeks: number; cards: Record<string, Card> }
-type Save = SideSave & { sim?: { id: string; w: number } | null };
+type Sim = SimDef & { cards: Record<string, Card> };
+type Save = SideSave & { sim?: { id: string; w: number } | null; simLast?: SimSnap['S'] };
 export interface SideView { v: string; r: string | null; id?: string }
 export interface SideSnap {
   SS: Save; view: SideView; ov: string | null; ch: Record<string, Ch>; roles: Record<string, Role>; order: string[]; sims: Record<string, Sim>;
-  /** HTML of a project-sim view (legacy simView / simBrief / simEnd), when one is shown. */
-  simHtml?: string;
+  /** The running project sim (legacy SIM, SIMT tab, SIMR result box) and its actions. */
+  sim?: SimSnap;
 }
 
 // ---- published snapshot + toast ----
@@ -44,7 +45,7 @@ export function SsPor({ look, o = {} }: { look: string; o?: Look & { alt?: boole
 
 const chaptersOf = (S: SideSnap, r: string) => Object.values(S.ch).filter((c) => c.role === r);
 const simsOf = (S: SideSnap, r: string) => Object.entries(S.sims).filter(([, c]) => c.role === r).map(([id, c]) => ({ ...c, id }));
-function cardOf(S: SideSnap, id: string): Card | null {
+export function cardOf(S: SideSnap, id: string): Card | null {
   for (const c of [...Object.values(S.ch), ...Object.values(S.sims)]) if (c.cards[id]) return c.cards[id]!;
   return null;
 }
@@ -255,7 +256,10 @@ export function SideBody({ S }: { S: SideSnap }) {
     <>
       <Head S={S} />
       <main className="wrap ssmain">
-        {S.simHtml !== undefined ? <Html html={S.simHtml} /> : v === 'role' ? <RolePage S={S} /> : v === 'play' ? <Play S={S} /> : v === 'end' ? <End S={S} /> : <Home S={S} />}
+        {v === 'sim' && S.sim?.S ? <SimView D={S.sims[S.sim.S.id]!} sim={S.sim} />
+          : v === 'simbrief' && S.view.id ? <SimBrief id={S.view.id} D={S.sims[S.view.id]!} />
+          : v === 'simend' && S.SS.simLast ? <SimEnd R={S.SS.simLast} D={S.sims[S.SS.simLast.id]!} RL={S.roles[S.sims[S.SS.simLast.id]!.role]!} card={(k) => cardOf(S, k)} />
+          : v === 'role' ? <RolePage S={S} /> : v === 'play' ? <Play S={S} /> : v === 'end' ? <End S={S} /> : <Home S={S} />}
       </main>
       <div className="ssov" hidden={!S.ov} role="dialog" aria-modal="true"><div className="box">{c ? <CardBox c={c} /> : null}</div></div>
     </>

@@ -320,6 +320,22 @@ test('Side Story plays from JSON content and saves only to saves/side', async ({
   await page.locator('#v-side [data-ss="role"][data-r="ba"]').first().click();
   await page.locator('#v-side [data-ss="simbrief"]').first().click();
   await expect(page.locator('#v-side')).toContainText('ระบบจองคิวคลินิก');
+  // play a little of the project: React screens, engine rules (src/engine/sim.ts)
+  await page.locator('#v-side [data-ss="simgo"]').click();
+  await expect(page.locator('#v-side .simtop')).toContainText('1/10');
+  await page.locator('#v-side [data-ss="act"][data-id="doc"]').click();
+  await expect(page.locator('#v-side .simres h3')).toContainText('วิเคราะห์เอกสาร');
+  await page.locator('#v-side [data-ss="tab"][data-id="bl"]').click();
+  await page.locator('#v-side [data-ss="it"][data-a="story"]').first().click();
+  await page.locator('#v-side [data-ss="tab"][data-id="st"]').click();
+  await page.locator('#v-side [data-ss="iv"][data-id="own"]').click();
+  await expect(page.locator('#v-side .simres h3')).toContainText('สัมภาษณ์');
+  await page.locator('#v-side [data-ss="week"]').click();
+  await expect(page.locator('#v-side .simtop')).toContainText('2/10');
+  await page.locator('#v-side [data-ss="tab"][data-id="log"]').click();
+  await expect(page.locator('#v-side')).toContainText('เขียน User Story');
+  const sim = await page.evaluate(() => JSON.parse((window as any).__docs['saves/side'].state).sim);
+  expect(sim.w).toBe(2);
   expect(errors).toEqual([]);
 });
 
