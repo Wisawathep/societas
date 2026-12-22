@@ -83,6 +83,65 @@ describe('Side Story role stories: content', () => {
   }, 120_000);
 });
 
+describe('Side Story answers cannot be guessed from the layout (review finding S1)', () => {
+  const total = (o: SD.SceneOption, b?: SD.Branch) => Object.values({ ...o.d, ...b?.d }).reduce((a, v) => a + v, 0);
+  const points = (o: SD.SceneOption) => Math.max(total(o, o.y), total(o));
+  const scenes = Object.entries(C.SSCH).flatMap(([id, c]) => c.sc.map((s, i) => ({ id, i, s, best: Math.max(...s.o.map(points)) })));
+  const share = (xs: typeof scenes, f: (s: (typeof scenes)[number]) => boolean) => xs.filter(f).length / xs.length;
+  it('the best option is the longest, or the shortest, about as often as chance', () => {
+    const len = (s: (typeof scenes)[number], pick: (...n: number[]) => number) => {
+      const L = pick(...s.s.o.map((o) => o.l.length));
+      return s.s.o.some((o) => o.l.length === L && points(o) === s.best);
+    };
+    expect(scenes.length).toBe(160);
+    for (const xs of [scenes, scenes.filter((s) => s.id in ARCS), scenes.filter((s) => !(s.id in ARCS))]) {
+      expect(share(xs, (s) => len(s, Math.max))).toBeLessThanOrEqual(0.45);
+      expect(share(xs, (s) => len(s, Math.min))).toBeLessThanOrEqual(0.45);
+    }
+    expect(share(scenes, (s) => len(s, Math.max))).toBeGreaterThan(0.2);
+  });
+  it('options are shuffled per run: the best one comes first about one time in three', () => {
+    let first = 0, all = 0;
+    for (const { id, i, s, best } of scenes) for (let run = 1; run <= 20; run++) {
+      const R = { ...SD.startRun(id, C.SSCH[id]!), i, f: C.SSCH[id]!.probes.map((p) => p.id) };
+      const v = SD.shownOptions(s, R, run);
+      expect(v.map((x) => x.n).sort()).toEqual(s.o.map((_, n) => n));
+      all++; if (points(v[0]!.o) === best) first++;
+    }
+    expect(first / all).toBeGreaterThan(0.25);
+    expect(first / all).toBeLessThan(0.45);
+  });
+  it('the order holds for the whole run, a revealed option does not move the others, and n picks the option shown', () => {
+    for (const { id, i, s } of scenes) for (let run = 1; run <= 5; run++) {
+      const C0 = C.SSCH[id]!, R = { ...SD.startRun(id, C0), i }, before = SD.shownOptions(s, R, run).map((x) => x.o.l);
+      R.f = C0.probes.map((p) => p.id);
+      const after = SD.shownOptions(s, R, run);
+      expect(after.map((x) => x.o.l).filter((l) => before.includes(l))).toEqual(before);
+      for (const { o, n } of after) { const X = structuredClone(R); SD.pick(X, C0, n); expect(X.last!.l).toBe(o.l); }
+    }
+  });
+});
+
+describe('Side Story role stories: facts', () => {
+  it('the ending text before the result does not give it away (review finding S2)', () => {
+    const told: Record<string, RegExp> = { ba: /ยืนยันแล้ว|ลบ/, sa: /ไม่มีเรื่องไหนหาย|เห็นเรื่องครบ/, dev: /จับได้ทันที/, ux: /ส่งคำขอแล้ว/, am: /45 วัน/ };
+    for (const [r, x] of Object.entries(told)) expect(C.STORY[r]!.ending.p.join(' '), r).not.toMatch(x);
+    expect(JSON.stringify(C.STORY)).not.toContain('(ถ้าเปิดใช้');
+  });
+  it('facts carry over from chapter 1 to the later chapters (review finding S3)', () => {
+    const t = (id: string) => JSON.stringify(C.SSCH[id]);
+    expect(t('ux1')).toContain('41%'); expect(t('ux1')).not.toContain('62%');
+    expect(t('dev1')).toContain('4,200 บรรทัด'); expect(t('dev1')).not.toContain('2,000 บรรทัด');
+    expect(t('sa1')).not.toMatch(/SOAP|4,000/);
+    expect(t('pm1')).not.toContain('เพิ่ม 3 คน');
+  });
+  it('the 15 days to report a delay count from the day after its cause ends (review finding S4)', () => {
+    const c = C.SSCH.pm2!, all = JSON.stringify(c);
+    expect((c.cards.pm_delay as { th: string }).th).toContain('ภายใน 15 วันนับถัดจากวันที่เหตุนั้นสิ้นสุด');
+    expect(all).not.toMatch(/นับจากเหตุเกิด|นับจากวันที่เกิดเหตุ|ทันกำหนด 15 วัน/);
+  });
+});
+
 describe('Side Story role stories: rules', () => {
   const D = C.STORY.ba!;
   const b = (...outs: number[]) => Object.fromEntries(outs.map((out, i) => [D.chapters[i]!, { out }]));

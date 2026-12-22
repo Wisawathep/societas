@@ -113,11 +113,16 @@ describe('Side Story content matches legacy', () => {
     const c = content(), plain = (x: unknown) => JSON.parse(JSON.stringify(x));
     // SIMS[id].tx holds the sim texts that were inline in the legacy code (checked by sim.parity.test.ts)
     const noTx = (x: Record<string, object>) => Object.fromEntries(Object.entries(x).map(([k, v]) => [k, { ...v, tx: undefined }]));
-    // SSCH also holds the story chapters added later (ARCS.json); the legacy chapters come first, unchanged
+    // SSCH also holds the story chapters added later (ARCS.json); the legacy chapters come first
     const legacyOnly = (x: Record<string, unknown>) => Object.fromEntries(Object.entries(x).filter(([k]) => k in L.SSCH));
+    // review findings S1 and S3 rewrote the texts of the legacy chapters: ids, costs, points,
+    // meters, cards and the shape stay as they were
+    const TEXT = new Set(['brief', 'l', 'f', 'h', 'say', 'r', 'end']);
+    const noText = (x: unknown): unknown => Array.isArray(x) ? x.map(noText)
+      : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, TEXT.has(k) && k !== 'cards' ? typeof v : noText(v)])) : x;
     for (const k of ['SSR', 'SSORDER', 'SSCH', 'SIMS', 'SACT'] as const) {
       const v = k === 'SIMS' ? noTx(c[k] as Record<string, object>) : k === 'SSCH' ? legacyOnly(c[k]) : c[k];
-      expect(v).toEqual(plain(L[k]));
+      if (k === 'SSCH') expect(noText(v)).toEqual(noText(plain(L[k]))); else expect(v).toEqual(plain(L[k]));
       expect(Object.keys(v)).toEqual(Object.keys(L[k]));
     }
     expect(Object.keys(c.SSCH).slice(0, 8)).toEqual(Object.keys(L.SSCH));

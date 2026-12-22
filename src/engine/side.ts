@@ -3,6 +3,8 @@
 // with options, outcome meters and process dimensions. This state is separate from the CEO
 // game: nothing here reads or writes GameState.
 
+import { mulberry32 } from './rng';
+
 export type Delta = Record<string, number>;
 export interface Branch { d?: Delta; m?: Delta; r?: string; k?: string }
 export interface SceneOption extends Branch { l: string; show?: string; need?: string; y?: Branch; n?: Branch }
@@ -39,6 +41,21 @@ export function probe(R: Run, C: Chapter, pid: string): 'ok' | 'time' | 'skip' {
 
 /** Options shown in a scene: hidden ones (show) appear only once their fact is known. */
 export const visibleOptions = (S0: Scene, R: Run): SceneOption[] => S0.o.filter((o) => !o.show || R.f.includes(o.show));
+
+/**
+ * The visible options in the order the screen shows them; n is the index pick() takes. The content
+ * files list the best option first most of the time, so each run (SideSave.runs) shuffles every
+ * scene. The place of an option depends only on the run and the scene: it survives a reload, and
+ * an option revealed by a probe does not reorder the others.
+ */
+export function shownOptions(S0: Scene, R: Run, run: number): { o: SceneOption; n: number }[] {
+  const place = (o: SceneOption) => {
+    let h = 2166136261;
+    for (const c of `${R.ch}|${run}|${R.i}|${S0.o.indexOf(o)}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+    return mulberry32(h)();
+  };
+  return visibleOptions(S0, R).map((o, n) => ({ o, n, at: place(o) })).sort((a, b) => a.at - b.at).map(({ o, n }) => ({ o, n }));
+}
 
 /**
  * Choose the n-th visible option. Process points per dimension are scored against the best any
