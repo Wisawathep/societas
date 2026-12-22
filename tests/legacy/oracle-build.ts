@@ -96,7 +96,7 @@ export async function reactInRealm(L: BuildOracle) {
   const UI = await import('../../src/ui/modals');
   const B = await import('../../src/store/bridge');
   W.__UI = UI;
-  B.provide({ mode: () => L.ev('mode()'), probeShown: (k: string) => L.ev<(k: string) => boolean>('(k)=>!!probeBtn(k)')(k) } as unknown as import('../../src/store/bridge').LegacyHelpers);
+  B.provide({ mode: () => L.ev('mode()'), probeShown: (k: string) => L.ev<(k: string) => boolean>('(k)=>!!probeBtn(k)')(k), planGm: () => L.ev('plan().gm') } as unknown as import('../../src/store/bridge').LegacyHelpers);
   return {
     /** Errors React raised in the realm so far (tests expect none). */
     errors,
@@ -126,7 +126,10 @@ export async function reactInRealm(L: BuildOracle) {
         }
       };
       walk(d);
-      return d.innerHTML as string;
+      // on purpose different from the old build (review 2026-12-22): a no-break space before the baht
+      // sign (U11), the margin box of guided mode (U8), and where the month summary says the game is over (U13)
+      d.querySelector('.gmbox')?.remove();
+      return (d.innerHTML as string).replace(/&nbsp;/g, ' ');
     },
   };
 }

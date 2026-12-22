@@ -12,21 +12,20 @@ export function HrTable() {
     <section className="pan">
       <h2><span className="ptitle">ทักษะ ผลงาน และความเสี่ยงด้านคน</span></h2>
       <div className="scroll"><table className="fin"><tbody>
-        <tr><td>พนักงาน</td><td>ทักษะ</td><td>ประสบการณ์</td><td>ขวัญ</td><td>เงินเดือน / ตลาด</td><td>ผลงาน</td><td>เสี่ยงลาออก</td><td></td></tr>
+        <tr><td>พนักงาน</td><td>ทักษะ</td><td>ประสบการณ์</td><td>ขวัญ</td><td>เงินเดือน / ตลาด</td><td>ผลงาน</td><td>เสี่ยงลาออก</td></tr>
         {s.team.map((p) => {
           const ms = marketSalary(p), f = flightLevel(flightRisk(s, p)), pf = performance(p);
           const oo = p.oo as number | undefined, ooOpen = p.ooOpen as number | undefined, tenure = s.month - ((p.h as number) || 0);
           const known = (oo ?? -9) >= s.month - 3;
           return (
             <tr key={p.id}>
-              <td><b>{p.n}</b><br /><span className="note">{p.r} · อายุงาน {tenure} ด.{tenure < 4 ? ' · ทดลองงาน' : ''}</span></td>
+              <td><b>{p.n}</b><br /><span className="note">{p.r} · อายุงาน {tenure} ด.{tenure < 4 ? ' · ทดลองงาน' : ''}</span><br /><button className="sm" data-act="oneone" data-id={p.id} disabled={oo === s.month && ooOpen !== s.month}>{ooOpen === s.month ? 'คุยต่อ' : 'คุย 1:1 (1)'}</button></td>
               <td aria-label={`ทักษะ ${p.k} จาก 5`}>{'■'.repeat(p.k)}{'□'.repeat(5 - p.k)}</td>
               <td>{(p.xp as number) || 0}/10</td>
               <td className={p.m < 45 ? 'bad' : p.m < 60 ? 'warn' : 'ok'}>{Math.round(p.m)}</td>
               <td className={p.s < ms * 0.9 ? 'warn' : ''}>{baht(p.s)}<br /><span className="note">ตลาด ≈ {baht(ms)}</span></td>
               <td>{pf >= 75 ? 'A' : pf >= 55 ? 'B' : 'C'} <span className="note">{pf}</span></td>
               <td>{known ? <b className={f >= 3 ? 'bad' : f >= 2 ? 'warn' : 'ok'}>{LV[f]}</b> : <span className="note">? ต้องคุยก่อน</span>}</td>
-              <td><button className="sm" data-act="oneone" data-id={p.id} disabled={oo === s.month && ooOpen !== s.month}>{ooOpen === s.month ? 'คุยต่อ' : 'คุย 1:1 (1)'}</button></td>
             </tr>
           );
         })}

@@ -37,3 +37,33 @@
 .ssread .ssbrief{margin:0 0 12px}
 .ssendc{border-color:var(--acc)}
 .ssendc h4{color:var(--acc)}
+
+/* ----- Review 2026-12-22, screens (U1-U13) ----- */
+/* U1 notices shown over a pop-up sit at the bottom, clear of its title and close button */
+body:has(#modal.open) .logtw{top:auto;bottom:16px}
+/* U2 game-over bar: the sentence keeps a readable width, buttons go below on phones */
+.overbar span{flex:1 1 220px}
+@media(max-width:560px){.overbar b,.overbar span{flex-basis:100%}}
+/* U3 inbox: list beside the mail, one column (list first) on narrow screens */
+.cmain.inboxm{padding:0;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}
+.inboxm .tolist{display:none}.inboxm>div{scroll-margin-top:calc(var(--abh,63px) + 28px)}
+@media(max-width:900px){.cmain.inboxm{grid-template-columns:minmax(0,1fr)}.inboxm .mlist{max-height:none}.inboxm .tolist{display:inline-block;margin-top:10px}}
+/* U4 dashboard: what to decide comes first; other pages get a short header */
+.more summary{cursor:pointer;padding:10px 4px;min-height:44px;color:var(--yel);font-weight:600}
+#v-hq .office{margin-bottom:0}
+#game:not(:has(#v-hq.on)) header.top{padding-top:14px}
+#game:not(:has(#v-hq.on)) header.top .hrow{display:none}
+#game:not(:has(#v-hq.on)) header.top .stats{margin-top:0}
+@media(max-width:560px){header.top .sub{display:none}header.top .stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:14px}header.top .stat{padding:6px 8px}header.top .stat b{font-size:17px}header.top .stat span{font-size:12px}}
+/* U8 gross margin of a price (guided mode) */
+.gmbox{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:12px 0;padding:8px 12px;border-left:6px solid currentColor;background:#1a1a1a}
+.gmbox>b{font-family:"Anton","Kanit",sans-serif;font-weight:400;font-size:34px;line-height:1.1}
+.gmbox>span{flex:1 1 200px;color:#fff;font-size:14px}
+/* U9 Thai tone marks stay on the title's white plate */
+.box h2{line-height:1.45;padding-top:4px}
+.ptitle{line-height:1.4}
+/* U12 Side Story side panel sticks on wide screens; scene names stay inside the picture */
+section.pan.ssaside{position:sticky;top:76px}
+@media(max-width:1000px){section.pan.ssaside{position:relative;top:auto}}
+.vn b{z-index:1}
+@media(max-width:560px){.vn{container-type:inline-size}.vn b{max-width:56cqw;overflow:hidden;text-overflow:ellipsis}.ssvn .vme b{left:calc(16cqw + 8px)}.ssvn .vcl b{right:calc(14cqw + 8px)}}

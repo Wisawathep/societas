@@ -27,8 +27,8 @@ export function OverBar() {
   return (
     <>
       <b>{broke ? 'เกมจบ: เงินสดติดลบ จ่ายเงินเดือนไม่ได้' : `ครบ ${gameLength(s.profile?.len, CFG.MONTHS)} เดือนแล้ว`}</b>
-      <span>ดูสรุปผลงานและความสำเร็จได้ที่หน้าบริษัท</span>
-      <button data-go="company">ดูโปรไฟล์บริษัท</button>
+      <span>{broke ? 'ดูว่าเงินหายไปไหน และมีอะไรเตือนไว้ก่อนบ้าง' : 'ดูสรุปผลงานและความสำเร็จได้ที่หน้าบริษัท'}</span>
+      <button data-go="company">{broke ? 'ดูสรุปจบเกม' : 'ดูโปรไฟล์บริษัท'}</button>
       {broke ? null : <button data-act="extend">เล่นต่อแบบไม่จำกัด</button>}
       <button data-act="newgame">ก่อตั้งบริษัทใหม่</button>
     </>

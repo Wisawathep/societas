@@ -10,21 +10,25 @@ const LV = ['', 'ต่ำ', 'กลาง', 'สูง'];
 const pct = (a: number, b: number) => (b ? Math.round(a / b * 100) : 0);
 const shown = () => legacyHelpers().view() === 'hq';
 
+/** Decisions shown before the fold; the list is sorted by urgency (review U4). */
+const TOP = 3;
+
 export function DashDecisions() {
   const s = useGame();
   const H = legacyHelpers();
   if (!s?.profile || !shown()) return null;
-  const D = H.decisions();
+  const D = H.decisions(), row = ([u, t, d, a, id, l]: (typeof D)[number], i: number) => (
+    <div className={`tip l${u >= 3 ? 3 : u === 2 ? 2 : 1}`} key={i}>
+      <b>{t}</b><span>{d}</span>
+      {a === 'go' ? <button className="sm" data-go={id}>{l}</button> : <button className="sm" data-act={a} data-id={id}>{l}</button>}
+    </div>
+  );
   return (
     <>
       <Bottleneck />
-      {D.length ? D.slice(0, 8).map(([u, t, d, a, id, l], i) => (
-        <div className={`tip l${u >= 3 ? 3 : u === 2 ? 2 : 1}`} key={i}>
-          <b>{t}</b><span>{d}</span>
-          {a === 'go' ? <button className="sm" data-go={id}>{l}</button> : <button className="sm" data-act={a} data-id={id}>{l}</button>}
-        </div>
-      )) : <p className="note">ไม่มีเรื่องค้าง ใช้เวลาไปหาลูกค้าใหม่หรือพัฒนาทีม</p>}
-      {D.length > 8 ? <p className="note">และอีก {D.length - 8} เรื่อง</p> : null}
+      {s.month === 1 && !s.over ? <p className="advice">เดือนแรก: เริ่มจากประเมินลูกค้ารายแรก แล้วนัดประชุมและทำ Proposal ใช้แต้มเวลาให้คุ้มก่อนกด "จบเดือนนี้"</p> : null}
+      {D.length ? D.slice(0, TOP).map(row) : <p className="note">ไม่มีเรื่องค้าง ใช้เวลาไปหาลูกค้าใหม่หรือพัฒนาทีม</p>}
+      {D.length > TOP ? <details className="more"><summary>ดูอีก {D.length - TOP} เรื่องที่เร่งด่วนน้อยกว่า</summary>{D.slice(TOP).map(row)}</details> : null}
     </>
   );
 }

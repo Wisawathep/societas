@@ -197,13 +197,27 @@ export interface Batna { lv: string; others: number; rw: number; cost: number; r
 
 const WBS: [string, number][] = [['วิเคราะห์ Requirement (BA/SA)', .15], ['ออกแบบ UX/UI', .1], ['พัฒนาระบบ (Developer)', .5], ['ทดสอบและ UAT (QA)', .15], ['บริหารโครงการ (PM)', .1]];
 
+/** Guided mode: the gross margin of the price in the box, in colour against the target (review U8). */
+function MarginBox({ id, net, cost, target, rec, onRec }: { id: string; net: number; cost: number; target: number; rec?: number; onRec?: () => void }) {
+  const profit = net - cost, gm = net > 0 ? Math.round(profit / net * 100) : null;
+  const c = profit < 0 || gm == null ? 'bad' : gm < target ? 'warn' : 'ok';
+  return (
+    <div className={`gmbox ${c}`} id={id} role="status">
+      <b>{gm == null ? '-' : gm + '%'}</b>
+      <span>กำไรขั้นต้น (เป้า {target}%)<br />{c === 'bad' ? `ราคานี้ขาดทุน ${baht(-profit)}` : c === 'warn' ? `ได้กำไร ${baht(profit)} แต่ต่ำกว่าเป้า` : `ได้กำไร ${baht(profit)} ถึงเป้าแล้ว`}</span>
+      {rec && onRec && c !== 'ok' ? <button className="sm" type="button" onClick={onRec}>ใช้ราคาตามเป้า {baht(rec)}</button> : null}
+    </div>
+  );
+}
+const guided = () => legacyHelpers().mode() === 'guided';
+
 /** The proposal form: margin hint and man-day WBS follow the chosen scope and price (legacy propose). */
 function Proposal({ v }: { v: Extract<ModalView, { k: 'proposal' }> }) {
   const [oid, setOid] = useState(v.opts[0]?.id ?? '');
   const [price, setPrice] = useState(String(v.budget));
   const priceEl = useRef<HTMLInputElement>(null);
   const c = { type: v.type }, gov = v.type === 'govs', o = v.opts.find((x) => x.id === oid);
-  let hint = '', wbs = null;
+  let hint = '', wbs = null, margin = null;
   const over = Math.round((+price / v.budget - 1) * 100), warn: string[] = [];
   if (v.tips && over > 0) warn.push(gov ? `ราคาเกินวงเงิน ${over}% หน่วยงานรัฐแทบรับไม่ได้` : `ราคาเกินงบลูกค้า ${over}% โอกาสชนะลดลง${v.tips.value ? ' ลูกค้าที่เห็นมูลค่าแล้วยอมเกินได้ราว 10-15%' : ' และคุณยังไม่รู้มูลค่าของปัญหาที่จะใช้อธิบายราคา'}`);
   if (v.tips && o && !o.need) warn.push(v.tips.pain ? 'ขอบเขตนี้ไม่ได้ออกแบบจาก Pain ที่คุณรู้ ลูกค้าจะยอมจ่ายน้อยลง และอาจขอแก้งานฟรีหรือไม่พอใจหลังส่งมอบ' : 'ยังไม่รู้ Pain จริงของลูกค้า จึงยังไม่มีขอบเขตที่ตรงปัญหาให้เลือก');
@@ -213,6 +227,7 @@ function Proposal({ v }: { v: Extract<ModalView, { k: 'proposal' }> }) {
     const md = o.effort * 5, cpd = v.cp / 5, gm = v.gm / 100;
     const rec = Math.ceil(cost / (1 - gm) * (vatIncluded(c) ? 1 + CFG.VAT : 1) / 10000) * 10000;
     const useRec = () => { if (priceEl.current) priceEl.current.value = String(rec); setPrice(String(rec)); };
+    if (guided()) margin = <MarginBox id="pGm" net={p} cost={cost} target={v.gm} rec={rec} onRec={useRec} />;
     wbs = (
       <>
         <table><tbody>
@@ -235,6 +250,7 @@ function Proposal({ v }: { v: Extract<ModalView, { k: 'proposal' }> }) {
           ? <option value="0/50/50">ไม่มีมัดจำ: จ่ายหลังตรวจรับ 2 งวด (ตามระเบียบรัฐ)</option>
           : <><option value="30/40/30">มัดจำ 30 / ครึ่งทาง 40 / ส่งมอบ 30</option><option value="50/50">มัดจำ 50 / ส่งมอบ 50</option><option value="0/50/50">ไม่มีมัดจำ / ครึ่งทาง 50 / ส่งมอบ 50</option></>}</select></div>
       </div>
+      {margin}
       <div style={{ marginTop: 10 }}><label htmlFor="pType">รูปแบบสัญญา</label><select id="pType"><option value="fixed">Fixed Price</option><option value="tm">Time &amp; Material (มีเพดานงบ)</option></select></div>
       <div style={{ marginTop: 10 }}><label htmlFor="pIP">ลิขสิทธิ์ซอร์สโค้ด</label><select id="pIP"><option value="client">ยกลิขสิทธิ์ให้ลูกค้า (ปกติในงานจ้างทำ)</option>{gov ? null : <option value="keep">บริษัทเก็บลิขสิทธิ์ ลูกค้าได้สิทธิใช้งาน (นำโค้ดไปใช้ซ้ำได้ แต่ลูกค้าบางรายไม่ชอบ)</option>}</select></div>
       <p className="note" id="pHint">{hint}</p>{warn.length ? <p className="warn" id="pRisk">{warn.join(' · ')}</p> : null}<div id="pWbs">{wbs}</div>
@@ -266,6 +282,7 @@ function BidPrep({ v }: { v: Extract<ModalView, { k: 'bidPrep' }> }) {
         <div><label htmlFor="gPrice">ราคาที่เสนอ (บาท รวม VAT และภาษีอื่น)</label><input id="gPrice" type="number" inputMode="numeric" step={10000} defaultValue={price0} onChange={(e) => setPrice(e.target.value)} /></div>
         <div><label htmlFor="gQ">ทุ่มเวลาเขียนข้อเสนอเทคนิค</label><select id="gQ"><option value="0">ปกติ</option><option value="1">เต็มที่ (+1 แต้มเวลา)</option></select></div>
       </div>
+      {guided() ? <MarginBox id="gGm" net={net} cost={cost} target={legacyHelpers().planGm()} /> : null}
       <p className="note" id="gHint">{hint}</p>
       <label htmlFor="gWhy">เหตุผลของราคาและวิธียื่นนี้</label><textarea id="gWhy" rows={2} />
       <div className="acts"><button className="pri" data-act="bid" data-id={v.id}>ยื่นซอง (2)</button><button data-act="close">ยกเลิก</button></div>
@@ -493,6 +510,7 @@ export function View({ v }: { v: ModalView }) {
       return (
         <>
           <h2><span className="ptitle">ปิดเดือน {v.m}</span></h2>
+          {v.over ? <><p className="bad big">เกมจบ: จ่ายเงินเดือนไม่ได้</p><p>ดูรายการเดือนสุดท้ายด้านล่าง แล้วกดดูสรุปว่าเงินหายไปไหนตลอดทั้งเกม</p></> : null}
           <table><tbody>
             {v.lines.map(([l, a], i) => <tr key={i}><td>{l}</td><td className={a < 0 ? 'bad' : a > 0 ? 'ok' : ''}>{a ? baht(a) : ''}</td></tr>)}
             <tr><td><b>เงินสดเปลี่ยนแปลง</b></td><td><b className={v.net < 0 ? 'bad' : 'ok'}>{baht(v.net)}</b></td></tr>
@@ -501,7 +519,6 @@ export function View({ v }: { v: ModalView }) {
           <p className="note">งบกำไรขาดทุนเดือนนี้: รายได้ตามงานที่ทำเสร็จ {baht(v.rev)} − ค่าใช้จ่าย {baht(v.cost)} = <b className={pl < 0 ? 'bad' : 'ok'}>{baht(pl)}</b> (ต่างจากเงินสดที่เปลี่ยนแปลง {baht(v.net)})</p>
           <p className={v.util < 50 ? 'warn' : ''}>Utilization เดือนนี้ {v.util}% ({v.busy} จาก {v.team} คนทำงานที่เก็บเงินลูกค้าได้)</p>
           {v.gov.length ? <p><GovResults rs={v.gov} /></p> : null}
-          {v.over ? <><p className="bad big">เกมจบ: จ่ายเงินเดือนไม่ได้</p><p>ลองใหม่โดยดู Runway ก่อนรับงานที่เงินเข้าช้า ขอมัดจำ และเปิดวงเงิน OD ไว้ล่วงหน้า</p></> : null}
           {v.end && t ? (
             <>
               <p className="ok big">ครบ {v.end.len} เดือน {v.end.name} อยู่รอด</p>
@@ -509,7 +526,7 @@ export function View({ v }: { v: ModalView }) {
               <p className="note">ภาษีเงินได้นิติบุคคล (คิดทีละปีตามขั้นบันได): ปีที่ปิดบัญชีแล้วรวม {baht(t.closed)}{t.open ? ` + ปีล่าสุดที่ยังไม่ปิด ประมาณ ${baht(t.open)}` : ''} · เครดิตภาษีหัก ณ ที่จ่ายที่ยังไม่ได้ใช้ {baht(t.credit)}</p>
             </>
           ) : null}
-          <button className="pri" data-act="afterMonth">{v.over || v.done ? 'ดูผล' : 'เริ่มเดือน ' + v.next}</button>
+          <button className="pri" data-act="afterMonth">{v.over ? 'ดูสรุปจบเกม' : v.done ? 'ดูผล' : 'เริ่มเดือน ' + v.next}</button>
         </>
       );
     }

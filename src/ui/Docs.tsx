@@ -1,5 +1,6 @@
 // Company document folder (legacy renderDocs/docList) and the e-mail inbox (legacy renderInbox).
 // Opening a document or a mail still goes through legacy data-act handlers.
+import { useEffect, useRef } from 'react';
 import { legacyHelpers, useGame } from '../store/bridge';
 import { mLab } from '../engine/calendar';
 import type { GameState } from '../engine/state';
@@ -53,15 +54,24 @@ export const MTAG: Record<string, string> = { client: 'ลูกค้า', gov:
 
 interface Mail { id: string; tag: string; subj: string; from: string; m: number; body: string; read?: boolean; need?: boolean; done?: boolean; res?: string; pe?: string; cy?: string; act?: { l: string; go?: string; a?: string; id?: string } }
 
+const NARROW = '(max-width:900px)';
+
 /** Inbox: list on the left, the selected mail on the right (legacy marks it read before drawing). */
 export function Inbox() {
   const s = useGame();
-  const H = legacyHelpers();
+  const selId = legacyHelpers().mailSel(), shown = legacyHelpers().view() === 'inbox';
+  const listEl = useRef<HTMLDivElement>(null), mailEl = useRef<HTMLDivElement>(null);
+  // one column on narrow screens: the list comes first, picking a mail goes to its text (review U3)
+  useEffect(() => {
+    if (!shown || !selId || !window.matchMedia?.(NARROW).matches) return;
+    const t = setTimeout(() => mailEl.current?.scrollIntoView(), 0); // after go() has scrolled to the top
+    return () => clearTimeout(t);
+  }, [selId, shown]);
   if (!s?.profile) return null;
-  const M = (s.mail as Mail[]) || [], selId = H.mailSel(), sel = M.find((x) => x.id === selId) || M[0];
+  const M = (s?.mail as Mail[]) || [], sel = M.find((x) => x.id === selId) || M[0];
   return (
-    <main className="cmain" style={{ padding: 0, gridTemplateColumns: 'minmax(0,1fr) minmax(0,1.5fr)' }}>
-      <div>
+    <main className="cmain inboxm">
+      <div ref={listEl}>
         <section className="pan">
           <h2><span className="ptitle">กล่องอีเมล</span> <span className="note">{M.filter((x) => !x.read).length} ยังไม่อ่าน · {M.filter((x) => x.need && !x.done).length} รอตัดสินใจ</span></h2>
           <div className="mlist">
@@ -74,7 +84,7 @@ export function Inbox() {
           </div>
         </section>
       </div>
-      <div>
+      <div ref={mailEl}>
         {sel ? (
           <section className="pan">
             <h2><span className="ptitle">{sel.subj}</span></h2>
@@ -82,6 +92,7 @@ export function Inbox() {
             <PcTags pe={sel.pe} cy={sel.cy} />
             <div className="mbody">{sel.body.split('\n').map((l, i) => <span key={i}>{i ? <br /> : null}{l}</span>)}</div>
             {sel.res ? <div className="advice"><b>สิ่งที่คุณตัดสินใจ:</b> {sel.res}</div> : null}
+            <button className="sm tolist" onClick={() => listEl.current?.scrollIntoView()}>กลับไปที่รายการอีเมล</button>
             {sel.act && !(sel.need && sel.done) ? (
               <div className="acts">
                 {sel.act.go ? <button className="pri" data-go={sel.act.go}>{sel.act.l}</button> : <button className="pri" data-act={sel.act.a} data-id={sel.act.id || ''}>{sel.act.l}</button>}

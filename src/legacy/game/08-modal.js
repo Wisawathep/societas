@@ -1,7 +1,7 @@
 // ---------- modal ----------
 let MFOCUS=null;
 // view: a React pop-up (src/ui/modals.tsx) drawn instead of html
-function modal(html,view){if(!$('modal').classList.contains('open'))MFOCUS=document.activeElement;UI.modal(null);$('mbox').innerHTML=`<button class="mx" data-act="mx" aria-label="ปิดหน้าต่างนี้" title="ปิด (Esc)">✕</button>`+(view?'<div id="mboxR" style="display:contents"></div>':html);if(view)UI.modal($('mboxR'),view);$('modal').classList.add('open');const h=$('mbox').querySelector('h2');if(h){h.id='mboxh';$('modal').setAttribute('aria-labelledby','mboxh')}else $('modal').removeAttribute('aria-labelledby');$('mbox').querySelector('button:not(.mx),input,textarea')?.focus()}
+function modal(html,view){if(!$('modal').classList.contains('open'))MFOCUS=document.activeElement;UI.modal(null);$('mbox').innerHTML=`<button class="mx" data-act="mx" aria-label="ปิดหน้าต่างนี้" title="ปิด (Esc)">✕</button>`+(view?'<div id="mboxR" style="display:contents"></div>':html);if(view)UI.modal($('mboxR'),view);$('modal').classList.add('open');const h=$('mbox').querySelector('h2');if(h){h.id='mboxh';$('modal').setAttribute('aria-labelledby','mboxh')}else $('modal').removeAttribute('aria-labelledby');$('mbox').querySelector('button:not(.mx),input,textarea')?.focus({preventScroll:true});$('modal').scrollTop=0}
 let CHAIN=false;
 function close(){$('modal').classList.remove('open');render();save();setTimeout(CHAIN?afterMonth:showQueue,50)}
 // v7.4: close button (top-right). Decisions are postponed, never skipped: they wait on the Dashboard and must be made before the month ends.
