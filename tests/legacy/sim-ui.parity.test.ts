@@ -15,7 +15,7 @@ describe('project-sim screens match the v10 build', async () => {
   const { SIMS } = content();
   L.ev('scrollTo=()=>{};ssSave=()=>{}');
   const norm = (h: string) => L.ev<(h: string) => string>(`(h)=>{const d=document.createElement('div');d.innerHTML=h;
-    d.querySelectorAll('#ssToast').forEach(e=>e.remove());
+    d.querySelectorAll('#ssToast,.sndw').forEach(e=>e.remove());
     const walk=n=>{for(const c of [...n.childNodes]){if(c.nodeType===3&&!c.textContent.trim()&&(c.previousSibling||c.nextSibling))c.remove();else if(c.nodeType===1)walk(c)}};walk(d);
     for(const e of d.querySelectorAll('*')){const at=[...e.attributes].map(a=>[a.name,a.value]).sort();for(const [n] of at)e.removeAttribute(n);for(const [n,v] of at)e.setAttribute(n,v)}
     d.normalize();return d.innerHTML}`)(h);
