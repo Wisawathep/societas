@@ -23,7 +23,7 @@ describe('slot and menu pop-ups match the v10 build', async () => {
   const base = L.getS(), r = mulberry32(60);
   const profile = { name: 'ParityCo & "เรา"', color: '#e0001b', office: 'cowork', ceo: 'dev', fund: 'save', len: 0, focus: 'gov', mode: 'guided' };
   const company = () => ({ ...JSON.parse(JSON.stringify(base)), month: 1 + Math.floor(r() * 30), ap: 1 + Math.floor(r() * 9), profile: r() < 0.8 ? profile : null, plans: [{ strat: 'diff', gm: 40, rev: 400000, swot: {}, v: 1, m: 1 }], team: [] });
-  const slots = () => Object.fromEntries([1, 2, 3, 4, 5].map((n) => [n, pick(r, [null, null, { err: 1 },
+  const slots = () => Object.fromEntries([1, 2, 3, 4, 5].map((n) => [n, pick(r, [null, null, // unreadable slots differ on purpose: see e2e/saves.spec.ts (review 2026-12-22 F2)
     { name: pick(r, ['', 'บริษัท <ก>', 'NewGent']), month: 1 + Math.floor(r() * 30), len: pick(r, [0, 12, 36]), cash: Math.floor(r() * 3e6) - 2e5, over: r() < 0.3, at: 1767225600000 - Math.floor(r() * 9e8) }])]));
   const reset = (s: any, sl: any, db: boolean, slot: number) => {
     L.setS(JSON.parse(JSON.stringify(s))); realm.sync();
@@ -36,7 +36,7 @@ describe('slot and menu pop-ups match the v10 build', async () => {
       const s = company(), sl = slots(), db = r() < 0.8, slot = 1 + Math.floor(r() * 5), mode = pick(r, ['load', 'new']), n = 1 + Math.floor(r() * 5), kind = pick(r, ['del', 'new']);
       const run = (x: Side) => {
         reset(s, sl, db, slot); x.slotModal(mode); const a = shot();
-        if (!sl[n] || sl[n].err) return [a];
+        if (!sl[n]) return [a];
         x.slotConfirm(kind, n); return [a, shot()];
       };
       expect(run(NEW), `slots ${i}`).toEqual(run(OLD));

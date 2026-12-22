@@ -23,6 +23,8 @@ type Sim = SimDef & { cards: Record<string, Card> };
 type Save = SideSave & { sim?: { id: string; w: number } | null; simLast?: SimSnap['S'] };
 export interface SideView { v: string; r: string | null; id?: string }
 export interface SideSnap {
+  /** saves/side could not be read: play is locked until a retry works. */
+  err?: boolean;
   SS: Save; view: SideView; ov: string | null; ch: Record<string, Ch>; roles: Record<string, Role>; order: string[]; sims: Record<string, Sim>;
   /** The running project sim (legacy SIM, SIMT tab, SIMR result box) and its actions. */
   sim?: SimSnap;
@@ -275,6 +277,7 @@ export function SideBody({ S }: { S: SideSnap }) {
     <>
       <Head S={S} />
       <main className="wrap ssmain">
+        {S.err ? <p className="warn" role="alert">อ่านเซฟ Side Story ไม่สำเร็จ จึงยังเริ่มเล่นไม่ได้ เพื่อไม่ให้เขียนทับความคืบหน้าเดิม <button className="sm" data-ss="retry">ลองโหลดอีกครั้ง</button></p> : null}
         {v === 'sim' && S.sim?.S ? <SimView D={S.sims[S.sim.S.id]!} sim={S.sim} />
           : v === 'simbrief' && S.view.id ? <SimBrief id={S.view.id} D={S.sims[S.view.id]!} />
           : v === 'simend' && S.SS.simLast ? <SimEnd R={S.SS.simLast} D={S.sims[S.SS.simLast.id]!} RL={S.roles[S.sims[S.SS.simLast.id]!.role]!} card={(k) => cardOf(S, k)} />

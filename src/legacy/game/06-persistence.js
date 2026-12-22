@@ -6,26 +6,35 @@ const NSLOT=5;let SLOT=1,SLOTS={},SLOTBACK=0,FLUSHWAIT=0,BOOTED=false;
 const slotSum=()=>{const P=S.profile||{};return {name:P.name||'',month:S.month,cash:Math.round(S.cash||0),over:!!S.over,len:P.len==null?null:P.len,color:P.color||'',at:Date.now()}};
 async function flush(){
  try{window.claude?.hot?.snapshot(()=>S)}catch(e){}
- if(!db||saving||!dirty)return;if(!S.profile){dirty=false;return}saving=true;dirty=false;
- try{const n=SLOT,sum=slotSum();await db.doc('saves/slot'+n).set({state:JSON.stringify(S),month:S.month,sum,at:sum.at});SLOTS[n]=sum;note('บันทึกลงสล็อต '+n+' แล้ว · เดือน '+S.month)}
- catch(e){note('บันทึกไม่สำเร็จ จะลองใหม่: '+(e.message||e));dirty=true;saving=false;FLUSHWAIT=Math.min(60000,(FLUSHWAIT||1500)*2);setTimeout(flush,FLUSHWAIT);return} // retry with backoff (review bugs #12)
+ if(!db||saving||!dirty)return;if(!S.profile){dirty=false;return}const n=SLOT;if(unread(n))return UI.saveAlert({k:'unread',n});saving=true;dirty=false;
+ try{const sum=slotSum();await SAVES.writeSlot(db,n,S,sum);SLOTS[n]=sum;UI.saveAlert(null);note('บันทึกลงสล็อต '+n+' แล้ว · เดือน '+S.month)}
+ catch(e){const stuck=SAVES.hopeless(e);note((stuck?'บันทึกไม่ได้: ':'บันทึกไม่สำเร็จ จะลองใหม่: ')+(e.message||e));dirty=true;saving=false;FLUSHWAIT=Math.min(60000,(FLUSHWAIT||1500)*2);if(stuck||FLUSHWAIT>3000)UI.saveAlert({k:stuck?'stuck':'retry',n});if(stuck)return;setTimeout(flush,FLUSHWAIT);return} // retry with backoff (review bugs #12)
  FLUSHWAIT=0;saving=false;if(dirty)flush();
 }
+// {err}: could not be read, so never write there; {err,bad}: read, but the save is broken (F2)
+const unread=n=>!!(SLOTS[n]&&SLOTS[n].err&&!SLOTS[n].bad);
 function slotRead(sn){if(sn==='err'||!sn)return {err:1};if(!sn.exists)return null;const d=sn.data();if(d.sum)return d.sum;
- try{const L=JSON.parse(d.state);return {name:L.profile?L.profile.name:'',month:L.month,cash:Math.round(L.cash||0),over:!!L.over,len:L.profile?L.profile.len:null,color:L.profile?L.profile.color:'',at:d.at||0}}catch(e){return {err:1}}}
-async function slotFlush(){while(saving)await new Promise(r=>setTimeout(r,60));if(S.profile&&db){dirty=true;await flush()}}
+ try{const L=JSON.parse(d.state);return {name:L.profile?L.profile.name:'',month:L.month,cash:Math.round(L.cash||0),over:!!L.over,len:L.profile?L.profile.len:null,color:L.profile?L.profile.color:'',at:d.at||0}}catch(e){return {err:1,bad:1}}}
+// true = everything is saved, safe to leave this company (F4)
+async function slotFlush(){while(saving)await new Promise(r=>setTimeout(r,60));if(S.profile&&db){dirty=true;await flush();return !dirty}return true}
 function slotUse(n){SLOT=n;UI.cutReset();UI.achToastReset();M=null;CHAIN=false;CONT=null;if(db)db.doc('saves/meta').set({cur:n,at:Date.now()}).catch(()=>{})}
 const slotTime=t=>{if(!t)return '';const d=new Date(t);return d.toLocaleDateString('th-TH',{day:'numeric',month:'short'})+' '+d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})};
 let SLM='load';
 function slotModal(mode){SLM=mode;
  modal('',{k:'slots',mode,db:!!db,rows:Array.from({length:NSLOT},(_,i)=>{const n=i+1,x=SLOTS[n];
-  return {n,me:n===SLOT&&!!S.profile,x:x&&x.err?{err:true}:x?{name:x.name,month:x.month,len:x.len,cash:x.cash,over:!!x.over,at:slotTime(x.at)}:null}})})}
-function slotConfirm(kind,n){const x=SLOTS[n];modal('',{k:'slotConfirm',kind,n,name:x&&x.name||'',month:x&&x.month})}
-async function slotLoad(n,stay){if(!db)return;await slotFlush();let L=null;try{const sn=await db.doc('saves/slot'+n).get();if(sn.exists)L=JSON.parse(sn.data().state)}catch(e){}
- if(!(L&&L.v===2&&L.profile)){note('โหลดสล็อต '+n+' ไม่สำเร็จ');return};slotUse(n);S=loadCustom(migrate(L));$('modal').classList.remove('open');note('โหลดสล็อต '+n+' · เดือน '+S.month);go(stay?'title':S.over?'company':'hq')}
-async function slotNew(n){await slotFlush();SLOTBACK=S.profile?SLOT:0;slotUse(n);S=fresh();dirty=false;$('modal').classList.remove('open');go('title');setup()}
+  return {n,me:n===SLOT&&!!S.profile,x:x&&x.err?{err:true,bad:!!x.bad}:x?{name:x.name,month:x.month,len:x.len,cash:x.cash,over:!!x.over,at:slotTime(x.at)}:null}})})}
+function slotConfirm(kind,n){const x=SLOTS[n];modal('',{k:'slotConfirm',kind,n,name:x&&x.name||'',month:x&&x.month,bad:!!(x&&x.bad)})}
+function slotStuck(act,n){modal('',{k:'slotStuck',act,n,cur:SLOT,name:S.profile.name})}
+async function slotLoad(n,stay,force){if(!db)return;if(!force&&!await slotFlush())return slotStuck('slotload',n);let L=null;try{const sn=await SAVES.readDoc(db,'saves/slot'+n);if(sn.exists)L=JSON.parse(await SAVES.stateText(sn.data()))}catch(e){}
+ if(!(L&&L.v===2&&L.profile)){note('โหลดสล็อต '+n+' ไม่สำเร็จ');return};slotUse(n);S=loadCustom(migrate(L));dirty=false;UI.saveAlert(null);$('modal').classList.remove('open');note('โหลดสล็อต '+n+' · เดือน '+S.month);go(stay?'title':S.over?'company':'hq')}
+async function slotNew(n,force){if(unread(n))return slotModal('new');if(!force&&!await slotFlush())return slotStuck('slotnewok',n);UI.saveAlert(null);SLOTBACK=S.profile?SLOT:0;slotUse(n);S=fresh();dirty=false;$('modal').classList.remove('open');go('title');setup()}
 async function slotDel(n){if(!db)return;if(n===SLOT){while(saving)await new Promise(r=>setTimeout(r,60));dirty=false}
  try{await db.doc('saves/slot'+n).delete()}catch(e){{note('ลบไม่สำเร็จ: '+(e.message||e));return}}SLOTS[n]=null;const cur=n===SLOT;if(cur){S=fresh();UI.cutReset()}note('ลบสล็อต '+n+' แล้ว');if(cur&&VIEW!=='title')go('title');else if(VIEW==='title')renderTitle();slotModal(SLM)} // review flows #15
+// Read the slots that failed again; the current one opens as at start-up (F2)
+async function slotRetry(){if(!db)return;const op=$('modal').classList.contains('open');note('กำลังอ่านเซฟอีกครั้ง...');
+ await Promise.all(Object.keys(SLOTS).filter(unread).map(async n=>{SLOTS[n]=slotRead(await SAVES.readDoc(db,'saves/slot'+n))}));
+ if(!S.profile&&SLOTS[SLOT]&&!SLOTS[SLOT].err)return slotLoad(SLOT,1);
+ note(Object.keys(SLOTS).some(unread)?'ยังอ่านเซฟไม่ได้ ลองใหม่อีกครั้งภายหลัง':'อ่านสล็อตเซฟครบแล้ว');if(S.profile&&dirty)flush();if(VIEW==='title')renderTitle();if(op)slotModal(SLM)}
 let WANT=''; // page in the address bar at load: reopened once the save is loaded (review flows #13)
 async function boot(){
  // AI first: the no-DB early return below used to skip it, so AI never worked without saves
@@ -35,15 +44,16 @@ async function boot(){
   if(!db){note('เปิดนอก claude.ai: เล่นได้แต่ไม่บันทึก');$('tsave').classList.add('nodb');return}
   const t=setTimeout(()=>{note('ฐานข้อมูลตอบช้า เล่นต่อได้ จะบันทึกเมื่อเชื่อมต่อได้')},10000);
   try{const m=await db.doc('saves/meta').get();const c=m.exists?+m.data().cur:1;if(c>=1&&c<=NSLOT)SLOT=c}catch(e){}
-  const snaps=await Promise.all(Array.from({length:NSLOT},(_,i)=>db.doc('saves/slot'+(i+1)).get().catch(()=>'err')));clearTimeout(t);
+  const snaps=await Promise.all(Array.from({length:NSLOT},(_,i)=>SAVES.readDoc(db,'saves/slot'+(i+1))));clearTimeout(t);
   snaps.forEach((sn,i)=>{SLOTS[i+1]=slotRead(sn)});
   const snap=snaps[SLOT-1];
-  let L=null;if(snap&&snap!=='err'&&snap.exists){try{L=JSON.parse(snap.data().state)}catch(e){}}
+  let L=null;if(snap&&snap!=='err'&&snap.exists){try{L=JSON.parse(await SAVES.stateText(snap.data()))}catch(e){}}
   // a company founded while the DB was still answering is kept, in a free slot if this one is taken (review bugs #6)
   if(S.profile){if(L&&L.profile){const free=Array.from({length:NSLOT},(_,i)=>i+1).find(n=>!SLOTS[n]);if(free)SLOT=free}save()}
   else if(L&&L.v===2&&L.profile){S=loadCustom(migrate(L));$('modal').classList.remove('open');note('โหลดสล็อต '+SLOT+' · เดือน '+S.month);if(!SSON)go(VIEW==='title'&&WANT?WANT:VIEW);
    // a month report closed by a reload: carry on with its event or annual review (review flows #10)
    if(!SSON&&!S.over&&(S.event||S.annual))setTimeout(()=>{if(!$('modal').classList.contains('open')){CHAIN=true;afterMonth()}},0)}
+  else if(SLOTS[SLOT])note('อ่านเซฟในสล็อต '+SLOT+' ไม่ได้ เกมจะไม่เขียนทับเซฟเดิม');
   else note('เกมใหม่ บันทึกอัตโนมัติลงสล็อต '+SLOT+' ทุกครั้งที่ตัดสินใจ');
   if(VIEW==='title')renderTitle();
  }catch(e){note('เชื่อมฐานข้อมูลไม่ได้: '+(e.message||e))}

@@ -15,6 +15,7 @@ export function TitleMenu() {
   if (!T.booted) return <button disabled>กำลังโหลดเซฟ...<span>รอสักครู่ ระบบกำลังอ่านสล็อตเซฟ</span></button>;
   return (
     <>
+      {T.unread ? <button data-act="slotretry">โหลดเซฟอีกครั้ง<span>อ่านเซฟไม่สำเร็จ {T.unread} ช่อง เกมจะไม่เขียนทับช่องที่ยังอ่านไม่ได้</span></button> : null}
       {T.db && (P || T.slots) ? (
         <button data-act="slots">เล่นต่อ<span>{P ? where + ' · ' : ''}เลือกจากสล็อตเซฟ {T.slots}/{T.nSlot} ช่อง</span></button>
       ) : P ? (

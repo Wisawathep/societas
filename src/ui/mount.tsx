@@ -30,6 +30,7 @@ import { MailPop, SbApN, SbCompany, SbMonth, SbPips, SbProgress, SbYearMonth } f
 import { DashDecisions, DashFinance, DashMail, DashRisks } from './Dash';
 import { SoundControl } from './SoundControl';
 import { startSound } from './audio/scene';
+import { SaveAlert } from './SaveAlert';
 import { LogMini, Market, Receivables, Stats, Team } from './Hq';
 
 const SCREENS: [id: string, node: ReactNode][] = [
@@ -43,6 +44,7 @@ const SCREENS: [id: string, node: ReactNode][] = [
   ['projs', <Projects />],
   ['ap', <TimePoints />],
   ['overBar', <OverBar />],
+  ['saveBad', <SaveAlert />],
   ['codex', <Codex />],
   ['company', <Company />],
   ['roleSum', <RoleSummary />],

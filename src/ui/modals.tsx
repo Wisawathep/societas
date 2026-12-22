@@ -24,6 +24,7 @@ export { watchCut, cutReset } from './CutIn';
 export { logToast, achToast, achToastReset } from './Toasts';
 export { advOpen, advClose, advIsOpen, advBusy, advIsBusy } from './Advisor';
 export { sidePublish, sideToast } from './side/SideStory';
+export { saveAlert } from './SaveAlert';
 export { govText } from './GovResult';
 export { hsh, portrait, PLOOK, CLOOK, CLAB, EXL, pLook, avatar, cKind, cLook, clientAv, ceoLook } from './portrait';
 
@@ -134,6 +135,7 @@ const REFLECT = ['ทางนี้เสี่ยงหรือแก้ป�
  *   the missing-name error on step 1.
  * - meet / meetEnd: a client meeting (scene, chat, suggested questions, question box; legacy
  *   drawMeet redraws it after every answer and listens to #qf submit) and its SPIN summary.
+ * - slotStuck: the current company could not be saved before switching slots;
  * - slots / slotConfirm: the save slots (load, play, new, delete) and the overwrite/delete check.
  * - newGame: replace the current company (only without a database; with one, slots open).
  * - askEnd: end the month with time points left?; legacy sets #yEnd's onclick right after.
@@ -178,8 +180,9 @@ export type ModalView =
   | ({ k: 'setup3' } & Setup3)
   | { k: 'meet'; who: string; ai: boolean; left: number; busy: boolean; scene: MeetSceneData; turns: { r: string; t: string }[]; chips: string[] }
   | { k: 'meetEnd'; spin: [s: number, p: number, i: number, n: number, x: number]; miss: string[]; missN: number }
-  | { k: 'slots'; mode: string; db: boolean; rows: { n: number; me: boolean; x: null | { err: true } | SlotSum }[] }
-  | { k: 'slotConfirm'; kind: 'del' | 'new'; n: number; name: string; month?: number }
+  | { k: 'slots'; mode: string; db: boolean; rows: { n: number; me: boolean; x: null | SlotErr | SlotSum }[] }
+  | { k: 'slotConfirm'; kind: 'del' | 'new'; n: number; name: string; month?: number; bad?: boolean }
+  | { k: 'slotStuck'; act: 'slotload' | 'slotnewok'; n: number; cur: number; name: string }
   | { k: 'newGame'; name: string; db: boolean }
   | { k: 'askEnd'; ap: number }
   | { k: 'howto'; html: string }
@@ -273,12 +276,17 @@ export interface MonthEnd { len: number; name: string; profit: number; refs: num
 /** What a save slot shows (legacy SLOTS[n] summary; `at` already formatted). */
 export interface SlotSum { name?: string; month?: number; len?: number; cash: number; over: boolean; at: string }
 
-function SlotRow({ n, me, x, mode, db }: { n: number; me: boolean; x: null | { err: true } | SlotSum; mode: string; db: boolean }) {
+/** A slot that could not be read (never written to), or `bad`: read, but the save is broken. */
+interface SlotErr { err: true; bad?: boolean }
+
+function SlotRow({ n, me, x, mode, db }: { n: number; me: boolean; x: null | SlotErr | SlotSum; mode: string; db: boolean }) {
   const nw = mode === 'new';
-  const info = x && 'err' in x ? <span className="bad">อ่านสล็อตนี้ไม่ได้ ลองเปิดเกมใหม่อีกครั้ง</span>
+  const info = x && 'err' in x ? <span className="bad">{x.bad ? 'เซฟในช่องนี้เสีย เปิดไม่ได้' : 'อ่านสล็อตนี้ไม่ได้ เซฟเดิมยังไม่ถูกแก้'}</span>
     : x ? <><b>{x.name || 'ไม่มีชื่อบริษัท'}</b><span className="note">เดือนที่ {x.month}{x.len ? ' จาก ' + x.len : ''} · เงินสด {baht(x.cash)}{x.over ? ' · จบเกมแล้ว' : ''}</span><span className="note">บันทึกล่าสุด {x.at}</span></>
     : <b className="note">ช่องว่าง</b>;
-  const acts = !db || (x && 'err' in x) ? null
+  const acts = !db ? null
+    : x && 'err' in x ? (x.bad ? <><button className="sm" data-act="slotnew" data-id={n}>เขียนทับด้วยบริษัทใหม่</button><button className="sm" data-act="slotdel" data-id={n}>ลบ</button></>
+        : <button className="sm pri" data-act="slotretry">ลองอ่านอีกครั้ง</button>)
     : x ? <>
         {me ? (nw ? null : <button className="sm pri" data-act="slotplay">เล่นต่อ</button>) : (nw ? null : <button className="sm pri" data-act="slotload" data-id={n}>โหลด</button>)}
         <button className="sm" data-act="slotnew" data-id={n}>{nw ? 'เขียนทับด้วยบริษัทใหม่' : 'เริ่มใหม่ทับช่องนี้'}</button><button className="sm" data-act="slotdel" data-id={n}>ลบ</button>
@@ -606,11 +614,23 @@ export function View({ v }: { v: ModalView }) {
       return (
         <>
           <h2><span className="ptitle">{del ? 'ลบสล็อต ' + v.n + '?' : 'เขียนทับสล็อต ' + v.n + '?'}</span></h2>
-          <p>บริษัท <b>{v.name}</b> (เดือนที่ {v.month}) {del ? 'จะถูกลบถาวร' : 'จะถูกแทนที่ด้วยบริษัทใหม่ทันทีที่ก่อตั้งเสร็จ'} ย้อนกลับไม่ได้</p>
+          <p>{v.bad ? 'เซฟที่เสียในช่องนี้' : <>บริษัท <b>{v.name}</b> (เดือนที่ {v.month})</>} {del ? 'จะถูกลบถาวร' : 'จะถูกแทนที่ด้วยบริษัทใหม่ทันทีที่ก่อตั้งเสร็จ'} ย้อนกลับไม่ได้</p>
           <div className="acts"><button className="pri" data-act={del ? 'slotdelok' : 'slotnewok'} data-id={v.n}>{del ? 'ลบถาวร' : 'เขียนทับ'}</button><button data-act="slots">ยกเลิก</button></div>
         </>
       );
     }
+    case 'slotStuck':
+      return (
+        <>
+          <h2><span className="ptitle">ยังบันทึกบริษัทเดิมไม่ได้</span></h2>
+          <p>ความคืบหน้าล่าสุดของ <b>{v.name}</b> (สล็อต {v.cur}) ยังไม่ถูกบันทึก ถ้าออกจากบริษัทนี้ตอนนี้จะเหลือแค่เซฟครั้งล่าสุดที่บันทึกสำเร็จ</p>
+          <div className="acts">
+            <button className="pri" data-act={v.act} data-id={v.n}>ลองบันทึกอีกครั้งแล้วไปต่อ</button>
+            <button data-act={v.act} data-id={v.n} data-force="1">ไปต่อโดยทิ้งส่วนที่ยังไม่บันทึก</button>
+            <button data-act="slotx">ยกเลิก</button>
+          </div>
+        </>
+      );
     case 'newGame':
       return (
         <>

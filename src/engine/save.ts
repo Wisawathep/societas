@@ -1,7 +1,8 @@
 // Save format, compatible with the legacy build:
 //   saves/slot1..5 = { state: JSON.stringify(GameState), month, sum: SlotSummary, at }
+//     or, when that would pass the DB limit, { pack: base64 gzip of the JSON, month, sum, at }
 //   saves/meta     = { cur: slot number in use }
-// Pure (no DB access) so it can be tested; src/platform/db.ts does the I/O.
+// Pure (no DB access) so it can be tested; src/platform/saves.ts does the I/O.
 import roleMap from '../content/legacy/ROLE_MAP.json';
 import type { GameState } from './state';
 
@@ -11,6 +12,10 @@ export const META_PATH = 'saves/meta';
 
 export interface SlotSummary { name: string; month: number; cash: number; over: boolean; len: number | null; color: string; at: number }
 export interface SlotDoc { state: string; month: number; sum: SlotSummary; at: number }
+
+/** The artifact DB refuses a document over 256 KiB of JSON. */
+export const SAVE_MAX = 256 * 1024;
+export const docBytes = (doc: unknown): number => new TextEncoder().encode(JSON.stringify(doc)).length;
 
 const ROLE_MAP = roleMap as Record<string, string>;
 

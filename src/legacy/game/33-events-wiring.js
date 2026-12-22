@@ -17,12 +17,12 @@ document.addEventListener('click',e=>{
  if(a==='howx'){$('modal').classList.remove('open');return}
  if(a==='slots')return slotModal('load');if(a==='slotx'){$('modal').classList.remove('open');if(VIEW==='title')renderTitle();return}
  if(a==='slotplay'){$('modal').classList.remove('open');return go(S.over?'company':'hq')}
- if(a==='slotload')return slotLoad(+id);
- if(a==='slotnew'){const n=+id,x=SLOTS[n];if(x&&!(n===SLOT&&!S.profile))return slotConfirm('new',n);return slotNew(n)}
- if(a==='slotnewok')return slotNew(+id);
+ if(a==='slotload')return slotLoad(+id,0,t.dataset.force);if(a==='slotretry')return slotRetry();if(a==='saveretry')return save();
+ if(a==='slotnew'){const n=+id,x=SLOTS[n];if(x)return slotConfirm('new',n);return slotNew(n)}
+ if(a==='slotnewok')return slotNew(+id,t.dataset.force);
  if(a==='slotdel')return slotConfirm('del',+id);
  if(a==='slotdelok')return slotDel(+id);
- if(a==='newgame'){if(!S.profile)return setup();if(db)return slotModal('new');return modal('',{k:'newGame',name:S.profile.name,db:!!db})}
+ if(a==='newgame'){if(!S.profile&&!(db&&SLOTS[SLOT]))return setup();if(db)return slotModal('new');return modal('',{k:'newGame',name:S.profile.name,db:!!db})}
  if(a==='afilt'){AFILT=id;render();return}
  if(a==='mallread'){(S.mail||[]).forEach(m=>m.read=true);render();save();return}
  if(a==='mopen'){mailPop(false);MSEL=id;const x=(S.mail||[]).find(m=>m.id===id);if(x)x.read=true;if(VIEW!=='inbox')go('inbox');else render();save();return}
@@ -93,7 +93,7 @@ $('aOD').onclick=()=>{if(S.od&&S.odCollat>0)return odClose();if(S.ap<1)return to
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('modal').classList.contains('open')&&!e.defaultPrevented){e.preventDefault();mxDo()}});
 new MutationObserver(()=>{const op=$('modal').classList.contains('open');document.querySelectorAll('#v-title,#v-side,#game>.appbar,#game>header,#game>.shell,#advFab,#advChat').forEach(el=>{el.inert=op});
  if(!op&&MFOCUS){const f=MFOCUS;MFOCUS=null;setTimeout(()=>{if(!$('modal').classList.contains('open')&&f.isConnected&&!f.closest('[inert],[hidden]'))f.focus({preventScroll:true})},0)}}).observe($('modal'),{attributes:true,attributeFilter:['class']});
-addEventListener('beforeunload',e=>{if(BOOTED&&!db&&S.profile){e.preventDefault();e.returnValue=''}}); // review flows #18
+addEventListener('beforeunload',e=>{if(BOOTED&&(!db||dirty)&&S.profile){e.preventDefault();e.returnValue=''}}); // review flows #18
 
 const migrate=x=>{(x.team||[]).forEach(p=>{if(p.r==='Mid Developer')p.r=p.k>=4?'Senior Developer':'Junior Developer';else if(ROLE_MAP[p.r])p.r=ROLE_MAP[p.r]});(x.market||[]).forEach(c=>{if(c.r==='Mid Developer')c.r=c.k>=4?'Senior Developer':'Junior Developer';else if(ROLE_MAP[c.r])c.r=ROLE_MAP[c.r]});return x};
 const loadCustom=x=>{if(x.profile&&!x.plans)x.plans=[{strat:'diff',gm:40,rev:400000,swot:{},v:1,m:1}];Object.entries(x.custom||{}).forEach(([k,c])=>CLIENTS[k]=c);return x};

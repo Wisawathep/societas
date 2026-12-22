@@ -269,9 +269,21 @@ export function recordMonth(s: GameState, c: MonthClose) {
   (s.hist as HistRow[]).push({ m: s.month, cash: Math.round(s.cash), rev: Math.round(c.rev), cost: Math.round(c.cost), cin: Math.round(c.cin), dc: Math.round(c.dc) });
 }
 
-/** Payroll could not be met: the company stops. */
-export function bankruptcyCheck(s: GameState, c?: MonthClose): boolean {
+/** The month's bills could not be met: the company stops, once every credit line is used up. */
+export function bankruptcyCheck(s: GameState, c?: Pick<MonthClose, 'lines'>): boolean {
   if (s.cash >= 0) return false;
+  // Payments after debtService (e.g. the performance bond of a tender just won) can still be
+  // covered by what is left of the OD (review 2026-12-22 LG-01).
+  const od = s.od ? Math.min(-s.cash, Math.max(0, CFG.OD_LIMIT - s.odUsed)) : 0;
+  if (od > 0) {
+    s.odUsed += od; s.cash += od;
+    c?.lines.push(['เบิก OD เพิ่มมาปิดยอดติดลบสิ้นเดือน', od]);
+    if (s.cash >= 0) {
+      const h = (s.hist as HistRow[]).at(-1);
+      if (h?.m === s.month) h.cash = Math.round(s.cash); // the month was recorded before this draw
+      return false;
+    }
+  }
   // The fixed deposit pledged for the OD is still the company's money (review logic.md M7).
   const fd = num(s.odCollat);
   if (fd > 0) {
