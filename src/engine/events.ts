@@ -67,8 +67,11 @@ export interface Ev { k: string; t?: string; [x: string]: unknown }
 const who = (e: EventEnv, id?: string) => e.client(String(id))?.who || 'ลูกค้า';
 const gtDue = (s: GameState, e: EventEnv) => activeProjects(s).find((d) => isGov(e.client(d.id)) && num(d.fineT) >= d.price * 0.1 && !d.gtEv);
 const govCrOf = (s: GameState, e: EventEnv) => activeProjects(s).find((d) => isGov(e.client(d.id)) && !d.gcrEv && s.month > num(d.wonM));
+const hasBa = (s: GameState, d: Deal) => s.team.some((x) => x.as === d.id && x.r === 'Business Analyst (BA)');
 /** Work points a change request adds: half with an analyst on the team, half again with the scope agreed at kick-off. */
-const crEffort = (s: GameState, d: Deal) => Math.round((s.team.some((x) => x.as === d.id && x.r === 'Business Analyst (BA)') ? 4 : 8) * (d.ko && d.ko.scope ? 0.5 : 1));
+const crEffort = (s: GameState, d: Deal) => Math.round((hasBa(s, d) ? 4 : 8) * (d.ko && d.ko.scope ? 0.5 : 1));
+/** Why the extra work is smaller than usual, for the result text (M4). */
+const crWhy = (s: GameState, d: Deal, w: Record<string, string>) => { const ba = hasBa(s, d), sc = !!(d.ko && d.ko.scope); return ba && sc ? w.whyBoth! : ba ? w.whyBa! : sc ? w.whyScope! : ''; };
 /** Add the work to a government project and return its price, VAT included as in every government price. */
 function extraWork(s: GameState, d: Deal, v: string): number {
   const x = crEffort(s, d);
@@ -354,12 +357,20 @@ export function xevTable(state: () => GameState, env: EventEnv): Record<string, 
 
 // ---------- the eight base events ----------
 
-/** Headline and body of a base event (poach names the person being poached). */
+/** The team is worn out: needs a team, an empty company has no morale (review 2026-12-22 LG-26). */
+export const burnoutDue = (s: GameState): boolean => s.team.length > 0 && s.team.reduce((a, p) => a + p.m, 0) / s.team.length < 50;
+
+/** Chance that a poached employee stays: a raise works more often than a talk, both depend on morale (M16). */
+export const stayChance = (v: 'counter' | 'talk', morale: number): number =>
+  v === 'counter' ? clamp(0.5 + morale / 200, 0.55, 0.95) : clamp(0.3 + morale / 200, 0.35, 0.8);
+
+/** Headline and body of a base event (poach names the person being poached, burnout the most worn out one). */
 export function baseText(s: GameState, k: string): { h: string; b: string } | null {
   const t = EVENTS.base[k];
   if (!t) return null;
-  const name = s.team.find((p) => p.id === s.poachId)?.n ?? t.w?.anon ?? '';
-  return { h: fill(t.h!, { name }), b: t.b! };
+  const p = k === 'burnout' ? s.team.reduce<Employee | undefined>((lo, x) => (!lo || x.m < lo.m ? x : lo), undefined) : s.team.find((x) => x.id === s.poachId);
+  const name = p?.n ?? t.w?.anon ?? '';
+  return { h: fill(t.h!, { name }), b: fill(t.b!, { name }) };
 }
 
 /** What choice v of base event k does; returns the result text ('' when nothing applies). */
@@ -377,12 +388,14 @@ export function baseEvent(s: GameState, k: string, v: string, e: EventEnv): stri
       s.clean = true; return R('refuse');
     case 'poach':
       if (!lead) return '';
-      if (v === 'counter') { lead.s = Math.round(lead.s * 1.2); lead.m = 80; return R('counter'); }
-      if (v === 'talk') { if (e.rng() < 0.65) { lead.m = 88; return R('talk'); } s.team = s.team.filter((p) => p !== lead); all(-8); return R('talk.no', { name: lead.n }); }
-      s.team = s.team.filter((p) => p !== lead); all(-8); return R('let', { name: lead.n });
+      if ((v === 'counter' || v === 'talk') && e.rng() < stayChance(v, lead.m)) {
+        if (v === 'counter') { lead.s = Math.round(lead.s * 1.2); lead.m = Math.max(lead.m, 80); } else lead.m = Math.max(lead.m, 88);
+        return R(v, { name: lead.n });
+      }
+      s.team = s.team.filter((p) => p !== lead); all(-8); return R(v === 'let' ? 'let' : v + '.no', { name: lead.n });
     case 'investor':
       e.learn('dilution');
-      if (v === 'honest') { e.repAdj(3, 'bank', w.honest!); if (s.leads.length) e.addLead(String(s.leads[0])); return R('honest'); }
+      if (v === 'honest') { e.repAdj(3, 'bank', w.honest!); if (!s.leads.length) return R('honest.no'); e.addLead(String(s.leads[0])); return R('honest'); }
       if (v === 'raise') { s.cash += 1000000; s.capIn = num(s.capIn) + 1000000; s.equity = Math.min(0.9, s.equity + 0.1); return R('raise'); }
       e.repAdj(-8, 'bank', w.spin!); return R('spin');
     case 'pdpa':
@@ -394,7 +407,7 @@ export function baseEvent(s: GameState, k: string, v: string, e: EventEnv): stri
       e.learn('scope');
       const crE = crEffort(s, pd);
       ((pd.crs as unknown[]) ??= []).push({ m: s.month, v, e: crE });
-      if (v === 'free') { pd.proj!.effort += crE; e.repAdj(2, pd.id, w.free!); return R('free'); }
+      if (v === 'free') { pd.proj!.effort += crE; e.repAdj(2, pd.id, w.free!); return R('free', { n: crE, why: crWhy(s, pd, w) }); }
       if (v === 'crq') {
         const cl = e.client(pd.id)!, a = crE * costPerPoint(s) * 1.4, wht = a * whtRate(cl.type, !!pd.ewht, s.month);
         pd.proj!.effort += crE; pd.crV = num(pd.crV) + a;
@@ -407,8 +420,11 @@ export function baseEvent(s: GameState, k: string, v: string, e: EventEnv): stri
       e.learn('cashcycle');
       const r = recv(s).find((r) => r.m <= s.month + 1);
       if (!r) return '';
-      if (v === 'wait') { r.m += 1; return ''; }
-      if (v === 'call') { if (e.rng() < 0.6) return R('call'); r.m += 1; return ''; }
+      if (v === 'wait' || v === 'call') {
+        if (v === 'call' && e.rng() < 0.6) return R('call');
+        r.m += 1;
+        return R(v === 'wait' ? 'wait' : 'call.no', { a: e.money(r.a + (r.v || 0)), m: r.m });
+      }
       const fee = r.a * CFG.FACTOR;
       s.cash += r.a - fee + (r.v || 0); s.vatDue = num(s.vatDue) + (r.v || 0); s.whtCredit = num(s.whtCredit) + (r.wht || 0);
       e.xcost(w.fee!, fee, 1); e.invPaid(r); s.recv = recv(s).filter((x) => x !== r);

@@ -7,7 +7,7 @@ import { placeOf } from './rng';
 
 export type Delta = Record<string, number>;
 export interface Branch { d?: Delta; m?: Delta; r?: string; k?: string }
-export interface SceneOption extends Branch { l: string; show?: string; need?: string; y?: Branch; n?: Branch }
+export interface SceneOption extends Branch { l: string; show?: string; need?: string; /** What choosing it gets done: later scenes can `need` or `show` it like a probed fact. */ gets?: string; y?: Branch; n?: Branch }
 /** Another opening line for a scene, used when one of `opts` (indexes in the content) was chosen in the earlier scene. */
 export interface AltSay { after: [scene: number, opts: number[]]; say: string }
 export interface Scene { say?: string; alt?: AltSay[]; o: SceneOption[]; [k: string]: unknown }
@@ -18,6 +18,7 @@ export interface Pick { i: number; l: string; r?: string; used: string | null }
 export interface Last { l: string; r?: string; dm: Delta; k: string | null; kn: boolean | null; sh: boolean }
 export interface Run {
   ch: string; t: number; f: string[]; m: Record<string, number>; d: Record<string, [number, number]>;
+  /** What earlier choices got done (SceneOption.gets). */ got?: string[];
   i: number; ph: 'brief' | 'scene' | 'res' | 'end'; picks: Pick[]; last: Last | null; newF?: string | null; sc?: Score;
 }
 export interface Score { ds: [string, number][]; proc: number; out: number }
@@ -53,8 +54,11 @@ export function sceneSay(C: Chapter, R: Run): string {
 /** Has the player done anything in the chapter in progress that a new start would throw away? */
 export const inProgress = (R: Run | null | undefined): R is Run => !!R && R.ph !== 'end' && (R.ph !== 'brief' || R.f.length > 0);
 
+/** Is a fact known from a probe, or a thing done by an earlier choice? */
+const has = (R: Run, k: string) => R.f.includes(k) || !!R.got?.includes(k);
+
 /** Options shown in a scene: hidden ones (show) appear only once their fact is known. */
-export const visibleOptions = (S0: Scene, R: Run): SceneOption[] => S0.o.filter((o) => !o.show || R.f.includes(o.show));
+export const visibleOptions = (S0: Scene, R: Run): SceneOption[] => S0.o.filter((o) => !o.show || has(R, o.show));
 
 /**
  * The visible options in the order the screen shows them; n is the index pick() takes. The content
@@ -74,7 +78,7 @@ export function shownOptions(S0: Scene, R: Run, run: number): { o: SceneOption; 
 export function pick(R: Run, C: Chapter, n: number): { ok: boolean; card: string | null } {
   const S0 = C.sc[R.i]!, o = visibleOptions(S0, R)[n];
   if (!o) return { ok: false, card: null };
-  const known = o.need ? R.f.includes(o.need) : null;
+  const known = o.need ? has(R, o.need) : null;
   const X: SceneOption = { ...o, ...(o.need ? (known ? o.y : o.n) : {}) };
   const mx: Delta = {};
   S0.o.forEach((q) => [q, q.y || {}, q.n || {}].forEach((z) => Object.entries(z.d || {}).forEach(([k, v]) => { mx[k] = Math.max(mx[k] || 0, v); })));
@@ -87,6 +91,7 @@ export function pick(R: Run, C: Chapter, n: number): { ok: boolean; card: string
   Object.entries(X.m || {}).forEach(([k, v]) => { const b0 = R.m[k]!; R.m[k] = Math.max(0, Math.min(100, b0 + v)); dm[k] = R.m[k]! - b0; });
   R.picks.push({ i: R.i, l: o.l, r: X.r, used: o.need && known ? o.need : o.show || null });
   R.last = { l: o.l, r: X.r, dm, k: X.k || null, kn: known, sh: !!o.show };
+  if (o.gets) (R.got ??= []).push(o.gets);
   R.ph = 'res';
   return { ok: true, card: X.k || null };
 }

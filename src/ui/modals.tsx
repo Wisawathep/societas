@@ -735,6 +735,7 @@ export function View({ v }: { v: ModalView }) {
           <h2><span className="ptitle">อ่าน TOR</span></h2>
           {v.rows.map(([k, t], i) => <p key={i}><b>{k}:</b> {t}</p>)}
           {v.more ? <p className="note">TOR ยาวมาก อาจยังมีรายละเอียดในภาคผนวกที่ยังไม่ได้อ่าน</p> : null}
+          <p className="note">เกมนับเวลาเป็นเดือนเต็ม งานที่เสร็จช้ากว่ากำหนดไม่เกิน 1 เดือนจึงยังไม่มีค่าปรับ สัญญาจริงคิดค่าปรับเป็นรายวันตั้งแต่วันแรกที่ช้า</p>
           <button className="pri" data-act="close">ปิด</button>
         </>
       );

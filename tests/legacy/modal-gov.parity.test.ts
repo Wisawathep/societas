@@ -57,7 +57,9 @@ describe('TOR and e-Bidding pop-ups match the v10 build', async () => {
   it('reading the TOR', () => {
     for (const [i, s] of states.entries()) {
       const a = run(OLD, s, i, (x) => x.readTor('gov')), b = run(NEW, s, i, (x) => x.readTor('gov'));
-      expect(b, `tor ${i}`).toEqual(a);
+      const note = /<p class="note">เกมนับเวลาเป็นเดือนเต็ม[^<]*<\/p>/; // LG-27
+      if (a.html !== '') expect(note.test(b.html), `tor ${i}`).toBe(a.html.includes('อ่าน TOR'));
+      expect({ ...b, html: b.html.replace(note, '') }, `tor ${i}`).toEqual(a);
     }
   }, 60_000); // ~100 legacy renders: too slow for the 5 s default under load
 

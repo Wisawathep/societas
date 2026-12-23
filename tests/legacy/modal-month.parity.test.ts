@@ -10,7 +10,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { GovResults, govText } from '../../src/ui/GovResult';
 
 const NEW_SRC = [fnSource('08-modal.js', 'modal'), fnSource('23-month-end.js', 'endMonth'), fnSource('11-government.js', 'govResult')].join('\n');
-type Side = { endMonth: () => void; govResult: (d: any) => any };
+type Side = { endMonth: () => void; govResult: (d: any, lines: [string, number][]) => any };
 const ROLES = ['Project Manager (PM)', 'System Analyst (SA)', 'Business Analyst (BA)', 'Junior Developer', 'Senior Developer', 'QA Engineer', 'UX/UI Designer'];
 const PRIV = ['clinic', 'factory', 'startup', 'district'];
 
@@ -50,7 +50,7 @@ describe('month-end summary matches the v10 build', async () => {
   const states = Array.from({ length: 30 }, () => company(r, base));
 
   it('three months in a row on random companies', () => {
-    let gov = 0, fixed = 0, over = 0;
+    let gov = 0, fixed = 0, over = 0, bonds = 0;
     const HID = L.ev<number>('CLIENTS.gov.hid');
     for (const [i, s] of states.entries()) {
       const play = (x: Side) => {
@@ -72,14 +72,17 @@ describe('month-end summary matches the v10 build', async () => {
       if (raw.includes('${c.hid}')) fixed++;
       // the news that the company is bankrupt moved from the foot of the summary to its top (review 2026-12-22 U13)
       const noOver = (h: string) => h.replace(/<p class="bad big">เกมจบ[^<]*<\/p><p>[^<]*<\/p>/, '').replace(/>(ดูผล|ดูสรุปจบเกม)</, '>ดูผล<');
+      // bonds paid and returned have their own line now (review 2026-12-22 LG-23; money: money-rules.test.ts)
+      const noBond = (h: string) => h.replace(/<tr><td>(ได้หลักประกันซองคืน|วางหลักประกันสัญญา 5%)[^]*?<\/tr>/g, () => { bonds++; return ''; });
       for (const h of b.shown.filter((x) => x.includes('เกมจบ'))) { over++; expect(h.indexOf('เกมจบ')).toBeLessThan(h.indexOf('<table')); }
-      expect(b.shown.map(noOver), `summary ${i}`).toEqual(a.shown.map(noOver));
+      expect(b.shown.map(noBond).map(noOver), `summary ${i}`).toEqual(a.shown.map(noOver));
       expect(b.S, `state ${i}`).toEqual(a.S);
       if (a.shown.some((h: string) => h.includes('e-Bidding') || h.includes('คะแนนคุณ') || h.includes('ไม่ผ่าน'))) gov++;
     }
     expect(gov).toBeGreaterThan(5);
     expect(fixed).toBeGreaterThan(0);
     expect(over).toBeGreaterThan(0);
+    expect(bonds).toBeGreaterThan(0);
   }, 120_000);
 
   it('each e-Bidding result: same text in the summary and the mail, same state', () => {
@@ -94,7 +97,7 @@ describe('month-end summary matches the v10 build', async () => {
       s.hist = [{ rev: pick(r, [0, 500000, 5000000]) }];
       if (r() < 0.3) s.deals.push({ id: 'district', stage: 'won', wonM: s.month, price: 3000000, facts: [] });
       L.ev(`CLIENTS.gov.w=${pick(r, [0.5, 1, 1])}`);
-      const run = (x: Side) => { L.setS(JSON.parse(JSON.stringify(s))); realm.sync(); L.ev('CANDN=0'); L.seed(i); const out = x.govResult(L.getS().deals[0]); return { out, S: JSON.parse(JSON.stringify(L.getS())) }; };
+      const run = (x: Side) => { L.setS(JSON.parse(JSON.stringify(s))); realm.sync(); L.ev('CANDN=0'); L.seed(i); const out = x.govResult(L.getS().deals[0], []); return { out, S: JSON.parse(JSON.stringify(L.getS())) }; };
       const a = run(OLD), b = run(NEW);
       expect(b.S, `state ${i}`).toEqual(a.S);
       const old = cap(String(a.out).replaceAll('${c.hid}', String(L.ev('CLIENTS.gov.hid')))); // the legacy bug fixed above
@@ -112,7 +115,7 @@ describe('month-end summary matches the v10 build', async () => {
       const s = company(r, base); delete s.blk;
       s.deals = [{ id: 'gov', stage: 'bid', decide: s.month, way: 'jv', price: 1_800_000, qual: 1, facts: ['req', 'crit', 'ref', 'pay', 'fine', 'bond', 'mig'], meet: 0 }];
       L.setS(s); realm.sync(); L.seed(i);
-      const bonds = L.getS().bonds, g = NEW.govResult(L.getS().deals[0]);
+      const bonds = L.getS().bonds, g = NEW.govResult(L.getS().deals[0], []);
       if (g.k !== 'won') continue;
       const d = L.getS().deals[0] as any, k = ENGINE.JV_SHARE, c = L.ev<any>('CLIENTS.gov');
       expect(d.price).toBeCloseTo(1_800_000 * k, 6);

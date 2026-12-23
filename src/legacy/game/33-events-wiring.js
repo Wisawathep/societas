@@ -7,6 +7,7 @@ document.addEventListener('click',e=>{
  const t=e.target.closest('[data-act]');if(!t)return;const a=t.dataset.act,id=t.dataset.id;
  if(S.over&&OVER_BLOCK.has(a))return toast('เกมจบแล้ว ดูผลได้ที่หน้าบริษัท'); // review bugs #11
  if(S.profile){const L={qualify:'pipeline',meet:'listen',propose:'vpc',neg:'zopa',kickoff:'raci',hire:'probation',iv:'onboard',fire:'notice',replan:'swot',replando:'ansoff',bidprep:'egp',tor:'refprice',odchoose:'debtequity',machoose:'mrr',audit:'planfall'}[a];if(L)learn(L);
+  const R=ENGINE.readLater(S,a,{event:t.dataset.k,clientType:(CLIENTS[id]||{}).type});if(R)learnL(R);
   if(a==='qualchoose')learn(t.dataset.v==='nogo'?'opportunity':'rfp');if(a==='kodo')learn1(['riskreg','premortem','dod','uat','stakeholder']);if(a==='sendprop')learn1(['anchor','margin','pyramid','objection']);if(a==='ot')learn('otlaw');if(a==='meet'&&id==='startup')learn('mvp');if(a==='ev'&&t.dataset.k==='late'&&t.dataset.v==='fact')learn('factoring')}
  if(a==='probe'){probeDo(t.dataset.k);return}
   if(a==='qlater'){S.queue.forEach(k=>{if(!S.cards.includes(k))S.cards.push(k)});S.unread=[...new Set([...(S.unread||[]),...S.queue])];S.queue=[];log('เก็บการ์ดไว้อ่านในคลังความรู้');return close()}

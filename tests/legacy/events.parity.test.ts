@@ -96,6 +96,20 @@ const REWORDED: Record<string, [string, string]> = {
   'startupcash/pause': ['งานหยุด คุณไม่เสียต้นทุนเพิ่มกับงานนี้', EVENTS.base.startupcash!.r.pause!],
 'subcon/accept': ['(ตั้งสถานะคนที่ไปเป็นช่วยขาย เพื่อไม่ให้นับเป็นคนว่าง)', 'คนที่ไปถูกล็อกไว้กับงานนี้จนครบกำหนด แล้วจึงกลับมาว่าง'],
 };
+/**
+ * Results that changed on purpose (review 2026-12-22 M2-M6, L7): the same change to the company,
+ * other words. Compared without the pop-up, the log and the mail. Staying after an offer depends on
+ * morale now (M16), so those two choices are only in tests/engine/content-rules.test.ts.
+ */
+const OTHER_WORDS = new Set(['poach/let', 'burnout/rest', 'burnout/bonus', 'burnout/push', 'cr/free', 'late/wait', 'late/call', 'investor/honest']);
+const OTHER_RULE = new Set(['poach/counter', 'poach/talk']);
+function sameOutcome(k: string, v: string, a: any, b: any, note: string) {
+  const id = `${k}/${v}`, bare = ({ S: { log, mail, ...S } }: any) => S;
+  if (k === 'burnout') expect(bare(b.shown), note).toEqual(bare(a.shown)); // names a person of the team
+  else expect(b.shown, `${note} shown`).toEqual(a.shown);
+  if (OTHER_WORDS.has(id)) expect(bare(b.after), note).toEqual(bare(a.after));
+  else expect(b.after, note).toEqual(a.after);
+}
 /** Also the paused project that can start again, and the subcontract that locks its people (LG-14, LG-15). */
 function booked(k: string, v: string, before: any, a: { after: any }) {
   const w = REWORDED[`${k}/${v}`];
@@ -171,9 +185,9 @@ describe('events match the build before the port (legacy/index.v10.html)', () =>
         const s = company(r, base);
         if (k === 'cr') s.deals = s.deals.filter((d: any) => d.id !== 'district'); // private clients only now (LG-16)
         for (const [v] of EVENTS.base[k]!.o) {
+          if (OTHER_RULE.has(`${k}/${v}`)) continue;
           const a = booked(k, v, s, play(L, OLD, s, { k }, v, 77 + n)) as ReturnType<typeof play>, b = play(L, NEW, s, { k }, v, 77 + n);
-          expect(b.shown, `${k} shown`).toEqual(a.shown);
-          expect(b.after, `${k}/${v}`).toEqual(a.after);
+          sameOutcome(k, v, a, b, `${k}/${v}`);
         }
       }
     }
@@ -207,9 +221,10 @@ describe('events match the build before the port (legacy/index.v10.html)', () =>
         const ev: any = { k }; if (EVENTS.xev[k] && OLD.XEV[k].t) ev.t = OLD.XEV[k].t();
         const s1 = JSON.parse(JSON.stringify(L.getS()));
         for (const [v] of (EVENTS.xev[k] ?? EVENTS.base[k])!.o) {
+          if (OTHER_RULE.has(`${k}/${v}`)) continue;
           const a = booked(k, v, s1, probe(OLD, s1, ev, v, 300 + i)) as ReturnType<typeof probe>, b = probe(NEW, s1, ev, v, 300 + i);
           expect(a.shown.modal, `${k} probe shown`).toContain('ผลการทดลองเล็กๆ');
-          expect(b, `${k}/${v} probe`).toEqual(a);
+          sameOutcome(k, v, a, b, `${k}/${v} probe`);
           n++;
         }
         break;
