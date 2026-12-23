@@ -9,7 +9,7 @@ import { growthMonth, SCHOOL, topSegment } from '../../src/engine/growth';
 import { drawEvent, GOV_START, phase2Offers, rollInbound, salesPower, startupBust } from '../../src/engine/month';
 import { closeOut, PRIVATE, runProjects, type Client, type Deal, type ProjectEnv } from '../../src/engine/projects';
 import { mulberry32 } from '../../src/engine/rng';
-import { evaluateBids } from '../../src/engine/sales';
+import { evaluateBids, JV_SHARE, jvShare } from '../../src/engine/sales';
 import { content } from '../../src/content/side';
 import * as SM from '../../src/engine/sim';
 import { fresh, type GameState } from '../../src/engine/state';
@@ -241,5 +241,12 @@ describe('risk of private work, and a start for government companies (LG-09)', (
     const lead = (focus: string, m: number) => { const s = co(m); s.profile!.focus = focus; rollInbound(s, { rng: () => 0.99, dirOn: () => false }); return s.inbound; };
     for (const m of GOV_START) { expect(lead('gov', m)).toBe('govs'); expect(lead('priv', m)).toBeFalsy(); }
     expect(GOV_START.filter((m) => m <= 12 && cal(m) !== 10)).toEqual(GOV_START);
+  });
+});
+
+describe('joint venture (round 8: LG-09, LG-28)', () => {
+  it('we hold the smaller part, of the money and of the work', () => {
+    expect(JV_SHARE).toBeLessThan(0.5);
+    expect([jvShare('jv'), jvShare('self'), jvShare(undefined)]).toEqual([JV_SHARE, 1, 1]);
   });
 });

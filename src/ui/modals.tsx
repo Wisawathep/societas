@@ -12,8 +12,8 @@ import { baht } from './format';
 import { CFG } from '../engine/config';
 import { shownChoices } from '../engine/events';
 import { outflow } from '../engine/finance';
-import { netPrice, vatIncluded } from '../engine/projects';
-import { BID_OVER } from '../engine/sales';
+import { activeDeals, netPrice, teamV, vatIncluded } from '../engine/projects';
+import { BID_OVER, JV_SHARE, jvShare } from '../engine/sales';
 import type { GameState } from '../engine/state';
 import { useRef, useState } from 'react';
 import TAGS from '../content/tags.json';
@@ -278,11 +278,13 @@ function Proposal({ v }: { v: Extract<ModalView, { k: 'proposal' }> }) {
 /** The e-Bidding form: the hint follows the way of bidding and the price (legacy bidPrep). */
 function BidPrep({ v }: { v: Extract<ModalView, { k: 'bidPrep' }> }) {
   const s = useLegacy((x) => x.s) as GameState, months = Number((legacyHelpers().client(v.id) as { months?: number } | undefined)?.months) || 6;
-  const runway = Math.max(0, s.cash - v.bond - v.budget * .05) / Math.max(1, outflow(s));
   const [way, setWay] = useState(v.okRef ? 'self' : 'jv');
   const price0 = String(Math.round(v.budget * .92 / 10000) * 10000), [price, setPrice] = useState(price0);
-  const cost = v.eff * v.cp, p = netPrice(+price || 0, { type: v.type }), net = way === 'jv' ? p * .7 : p;
-  const hint = `${v.w === 1 ? 'ตัดสินด้วยราคาต่ำสุด' : 'ราคา ' + v.w * 100 + '% คุณภาพ ' + Math.round(100 - v.w * 100) + '%'} · งานประมาณ ${v.eff} แต้มงาน${v.mig ? ' (รวมขอบเขตแฝงในภาคผนวก)' : ''} · ต้นทุนตรง ≈ ${baht(cost)} · รายได้ส่วนของคุณก่อน VAT ${baht(net)} · กำไร ≈ ${baht(net - cost)}`;
+  const share = jvShare(way), eff = Math.round(v.eff * share), cost = eff * v.cp, net = netPrice(+price || 0, { type: v.type }) * share;
+  const runway = Math.max(0, s.cash - v.bond - v.budget * share * .05) / Math.max(1, outflow(s));
+  // how long the team needs for the work it already has plus this contract, at today's speed
+  const queue = activeDeals(s).reduce((a, d) => a + d.proj!.effort - d.proj!.done, 0), speed = Math.max(1, teamV(s)), need = (queue + eff) / speed;
+  const hint = `${v.w === 1 ? 'ตัดสินด้วยราคาต่ำสุด' : 'ราคา ' + v.w * 100 + '% คุณภาพ ' + Math.round(100 - v.w * 100) + '%'} · งาน${way === 'jv' ? 'ส่วนของคุณ' : ''}ประมาณ ${eff} แต้มงาน${v.mig ? ' (รวมขอบเขตแฝงในภาคผนวก)' : ''} · ต้นทุนตรง ≈ ${baht(cost)} · รายได้ส่วนของคุณก่อน VAT ${baht(net)} · กำไร ≈ ${baht(net - cost)}`;
   return (
     <>
       <h2><span className="ptitle">เตรียมยื่นซอง e-Bidding</span></h2>
@@ -292,7 +294,7 @@ function BidPrep({ v }: { v: Extract<ModalView, { k: 'bidPrep' }> }) {
       </p>
       <label htmlFor="gWay">วิธียื่น</label>
       <select id="gWay" defaultValue={v.okRef ? 'self' : undefined} onChange={(e) => setWay(e.target.value)}>
-        <option value="jv">กิจการร่วมค้ากับบริษัทที่มีผลงานรัฐ (พาร์ทเนอร์รับส่วนแบ่ง 30%)</option>
+        <option value="jv">กิจการร่วมค้ากับบริษัทที่มีผลงานรัฐ (คุณทำและรับเงิน {Math.round(JV_SHARE * 100)}%)</option>
         <option value="self">ยื่นเองในนามบริษัท {v.okRef ? '(หนังสือรับรองผลงานของคุณผ่านเกณฑ์)' : '(ผลงานสัญญาเดียวสูงสุดของคุณ ' + baht(v.refMax) + ' ยังไม่ถึง ' + baht(v.reqV) + ' จะไม่ผ่านคุณสมบัติ)'}</option>
       </select>
       <div className="grid2" style={{ marginTop: 10 }}>
@@ -302,6 +304,8 @@ function BidPrep({ v }: { v: Extract<ModalView, { k: 'bidPrep' }> }) {
       {guided() ? <MarginBox id="gGm" net={net} cost={cost} target={legacyHelpers().planGm()} /> : null}
       <p className="note" id="gHint">{hint}</p>
       {+price > v.budget ? <p className="warn" id="gOver" role="status">{+price > v.budget * (1 + BID_OVER) + 1 ? 'ราคานี้สูงกว่าวงเงินเกิน 10% หน่วยงานรับไม่ได้ ถึงคะแนนดีที่สุดก็ไม่ได้งาน' : 'ราคานี้สูงกว่าวงเงิน ถ้าชนะ หน่วยงานจะต่อรองลงให้เหลือไม่เกินวงเงิน'}</p> : null}
+      <p className={need > months + 1 ? 'warn' : 'note'} id="gTime">เวลา: ทีมตอนนี้ทำได้ราว {speed.toFixed(0)} แต้มงานต่อเดือน งานในมือรวมกับงานนี้ใช้ราว {need.toFixed(1)} เดือน สัญญาให้ {months} เดือน{need > months + 1 ? ' ถ้ารับไว้จะส่งไม่ทันและโดนค่าปรับ ต้องเพิ่มคนหรือลดงานอื่นก่อน' : ''}</p>
+      {way === 'jv' ? <p className="note" id="gJv">พาร์ทเนอร์ที่มีผลงานเป็นผู้เข้าร่วมค้าหลัก จึงต้องรับงานมากกว่าคุณ ทั้งเงิน งาน และหลักประกันแบ่งตามสัดส่วนเดียวกัน</p> : null}
       {runway < months ? <p className="warn" id="gCash">เงินทุนหมุนเวียน: หลังวางหลักประกัน เงินสดพอจ่ายค่าใช้จ่ายอีกราว {runway.toFixed(1)} เดือน แต่สัญญานี้ยาว {months} เดือน และหน่วยงานจ่ายเป็นงวดหลังตรวจรับ ควรมีรายได้ทางอื่นหรือวงเงิน OD รองรับก่อนยื่น</p> : null}
       <label htmlFor="gWhy">เหตุผลของราคาและวิธียื่นนี้</label><textarea id="gWhy" rows={2} />
       <div className="acts"><button className="pri" data-act="bid" data-id={v.id}>ยื่นซอง (2)</button><button data-act="close">ยกเลิก</button></div>

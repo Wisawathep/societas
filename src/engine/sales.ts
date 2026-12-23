@@ -109,6 +109,13 @@ export interface BidResult {
   smeMissed: boolean;
 }
 
+/**
+ * Our share of a joint venture's price, work and bond. The partner brings the reference, so it is
+ * the main partner and must hold the larger part (review 2026-12-22 LG-09, LG-28).
+ */
+export const JV_SHARE = 0.45;
+export const jvShare = (way: unknown): number => (way === 'jv' ? JV_SHARE : 1);
+
 /** Prices up to this share above the budget can still be negotiated down to it (review 2026-12-22 LG-08). */
 export const BID_OVER = 0.1;
 

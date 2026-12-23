@@ -49,7 +49,7 @@ describe('TOR and e-Bidding pop-ups match the v10 build', async () => {
   // the SME line follows the SME-GP rules of 1 Oct 2026 now (review 2026-12-22 H3)
   const noSme = (h: string) => h.replace(/สถานะ SME: [^]*? · ข้อเสนอเทคนิค/, 'สถานะ SME · ข้อเสนอเทคนิค');
   // new notes: price above the budget, working capital, when the bond comes back (LG-08, LG-09, LG-20)
-  const noNew = (h: string) => noSme(h).replace(/<p[^>]*id="g(Over|Cash)"[^>]*>.*?<\/p>/g, '').replace(' และได้คืนหลังส่งมอบ 12 เดือน', '');
+  const noNew = (h: string) => noSme(h).replace(/<p[^>]*id="g(Over|Cash|Time|Jv)"[^>]*>.*?<\/p>/g, '').replace(/<option value="jv">.*?<\/option>/, '').replace(' และได้คืนหลังส่งมอบ 12 เดือน', '');
   const base = L.getS();
   const r = mulberry32(54);
   const states = Array.from({ length: 50 }, () => company(r, base));
@@ -65,13 +65,14 @@ describe('TOR and e-Bidding pop-ups match the v10 build', async () => {
     let shown = 0;
     const w0 = L.ev<number>('CLIENTS.gov.w');
     for (const [i, s] of states.entries()) {
-      const w = pick(r, [0.5, 0.7, 1]), way = pick(r, ['jv', 'self']), price = String(pick(r, [50000, 1800000, 2200000, 2600000]));
+      const w = pick(r, [0.5, 0.7, 1]), way = 'self', price = String(pick(r, [50000, 1800000, 2200000, 2600000]));
       const q = pick(r, ['0', '1']), why = pick(r, ['', 'สั้น', 'ร่วมค้าเพื่อผ่านคุณสมบัติ ราคาต่ำกว่างบ 8% ยังมีกำไร']);
       L.ev(`CLIENTS.gov.w=${w}`);
       const f = (x: Side) => {
         x.bidPrep('gov');
-        const out = [realm.mbox()];
-        if (!L.ev('document.getElementById("gWay")')) return out;
+        if (!L.ev('document.getElementById("gWay")')) return [realm.mbox()];
+        // a joint venture shares money and work differently now (LG-09, LG-28; money-rules.test.ts)
+        const out: string[] = [];
         set('gWay', way); out.push(realm.mbox());
         set('gPrice', price); out.push(realm.mbox());
         set('gQ', q); set('gWhy', why);
