@@ -4,10 +4,12 @@
 // kept here; reading does not change the Side Story save.
 import { useSyncExternalStore } from 'react';
 import * as ST from '../../engine/story';
+import { outOf, type Best as BestRun, type Run } from '../../engine/side';
+import { StartButton } from './StartButton';
 
-type Best = Record<string, { g: string; proc: number; out: number } | undefined>;
+type Best = Record<string, BestRun | undefined>;
 interface Ch { t: string; client: string }
-export interface StoryProps { r: string; roleS: string; D: ST.StoryDef; best: Best; cur: string | null; ch: Record<string, Ch> }
+export interface StoryProps { r: string; roleS: string; D: ST.StoryDef; best: Best; cur: Run | null; ch: Record<string, Ch> }
 
 // ---- reader (prologue / ending) open for a role; closed when the view leaves that role page ----
 let open: { r: string; part: 'pro' | 'end' } | null = null, ver = 0;
@@ -40,13 +42,13 @@ export function StoryChapters({ r, D, best, cur, ch }: StoryProps) {
         <div className="acts"><button className={n ? '' : 'pri'} onClick={read('pro')}>อ่านบทนำ</button></div>
       </div>
       {D.chapters.map((id, i) => {
-        const c = ch[id]!, b = best[id], playing = cur === id;
+        const c = ch[id]!, b = best[id], playing = cur?.ch === id;
         if (!ST.unlocked(best, D, i)) return <div className="sschap lock" key={id}><div><p className="note">บทที่ {i + 1}</p><h3>{c.t}</h3><p className="note">เล่นบทที่ {i} ให้จบก่อน</p></div></div>;
         return (
           <div className="sschap" key={id}>
             <div><p className="note">บทที่ {i + 1} · {c.client}</p><h3>{c.t}</h3>
-              <p className="note">{b ? <>เกรดดีที่สุด <b className="ssg">{b.g}</b> · กระบวนการ {b.proc} · ผลลัพธ์ {b.out}</> : 'ยังไม่เคยเล่น'}</p></div>
-            <div className="acts">{playing ? <button className="pri" data-ss="resume">เล่นต่อ</button> : null}<button className={playing || b ? '' : 'pri'} data-ss="start" data-id={id}>{b ? 'เล่นอีกครั้ง' : 'เริ่มบทนี้'}</button></div>
+              <p className="note">{b ? <>เกรดดีที่สุด <b className="ssg">{b.g}</b> · กระบวนการ {b.proc} · ผลลัพธ์{b.outBest ? 'ดีที่สุด' : ''} {outOf(b)}</> : 'ยังไม่เคยเล่น'}</p></div>
+            <div className="acts">{playing ? <button className="pri" data-ss="resume">เล่นต่อ</button> : null}<StartButton id={id} cur={cur} ch={ch} className={playing || b ? '' : 'pri'}>{playing ? 'เริ่มใหม่' : b ? 'เล่นอีกครั้ง' : 'เริ่มบทนี้'}</StartButton></div>
           </div>
         );
       })}
@@ -60,7 +62,7 @@ export function StoryChapters({ r, D, best, cur, ch }: StoryProps) {
   );
 }
 
-function Reader({ roleS, D, best, ch, part }: StoryProps & { part: 'pro' | 'end' }) {
+function Reader({ roleS, D, best, cur, ch, part }: StoryProps & { part: 'pro' | 'end' }) {
   const end = ST.ending(best, D), o = ST.outcome(best, D), P = part === 'pro' ? D.prologue : D.ending, first = D.chapters[0]!;
   const close = () => { storyClose(); top(); };
   return (
@@ -71,7 +73,7 @@ function Reader({ roleS, D, best, ch, part }: StoryProps & { part: 'pro' | 'end'
         {P.p.map((t, j) => <p className="ssbrief" key={j}>{t}</p>)}
         {part === 'end' && end ? <div className="card ssendc"><h4>{ENDS[end]}</h4><p>{D.ending.end[end]}</p></div> : null}
         <div className="acts">
-          {part === 'pro' ? <button className="pri" data-ss="start" data-id={first} onClick={() => storyClose()}>เริ่มบทที่ 1: {ch[first]!.t}</button> : null}
+          {part === 'pro' ? <StartButton id={first} cur={cur} ch={ch} className="pri" onStart={storyClose}>เริ่มบทที่ 1: {ch[first]!.t}</StartButton> : null}
           <button className={part === 'pro' ? '' : 'pri'} onClick={close}>กลับหน้า {roleS}</button>
         </div>
       </section>
@@ -80,8 +82,8 @@ function Reader({ roleS, D, best, ch, part }: StoryProps & { part: 'pro' | 'end'
         <h3>ตัวละคร</h3><p className="note">{D.cast}</p>
         <h3>แรงบันดาลใจจากเรื่องจริง</h3><p className="note">{D.inspo}</p>
         {part === 'end' && o !== null ? <><h3>ผลลัพธ์ทั้งเรื่อง {o}</h3>
-          {D.chapters.map((id, i) => <div className="sspick" key={id}><span className="note">บทที่ {i + 1} · {ch[id]!.t}</span><b>ผลลัพธ์ {best[id]!.out} · เกรด {best[id]!.g}</b></div>)}
-          <p className="note">ตอนจบดีขึ้นได้ ถ้าเล่นบทที่ผลลัพธ์ต่ำอีกครั้ง</p></> : null}
+          {D.chapters.map((id, i) => <div className="sspick" key={id}><span className="note">บทที่ {i + 1} · {ch[id]!.t}</span><b>ผลลัพธ์ดีที่สุด {outOf(best[id]!)} · เกรด {best[id]!.g}</b></div>)}
+          <p className="note">ตอนจบดีขึ้นได้ ถ้าเล่นบทที่ผลลัพธ์ต่ำอีกครั้ง เกมนับผลลัพธ์ที่ดีที่สุดของแต่ละบท เล่นซ้ำแล้วตอนจบจึงไม่แย่ลง</p></> : null}
       </section>
     </div>
   );

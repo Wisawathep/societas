@@ -37,6 +37,9 @@
 .ssread .ssbrief{margin:0 0 12px}
 .ssendc{border-color:var(--acc)}
 .ssendc h4{color:var(--acc)}
+/* question before starting over a chapter in progress (src/ui/side/StartButton.tsx) */
+.ssask{flex:1 1 260px;display:grid;gap:8px}
+.ssask .warn{margin:0}
 
 /* ----- Review 2026-12-22, screens (U1-U13) ----- */
 /* U1 notices shown over a pop-up sit at the bottom, clear of its title and close button */

@@ -4,20 +4,21 @@
 // project-sim screens are in ./Sim.tsx, the role stories (prologue, chapters,
 // ending) in ./Story.tsx.
 import { useEffect, useRef, useSyncExternalStore, type CSSProperties } from 'react';
-import { grade, shownOptions, type Run, type SideSave } from '../../engine/side';
+import { grade, outOf, sceneSay, shownOptions, type AltSay, type Best, type Run, type SideSave } from '../../engine/side';
 import { CLOOK, EXL, hsh, PLOOK, type Look } from '../portrait';
 import { Portrait } from '../Portraits';
 import type { SimDef } from '../../engine/sim';
 import { SoundControl } from '../SoundControl';
 import { SimBrief, SimEnd, SimView, type SimSnap } from './Sim';
-import { StoryChapters, StoryHost, storyClose, storyOpen, storyRead } from './Story';
-import { complete, type StoryDef } from '../../engine/story';
+import { StartButton } from './StartButton';
+import { ENDS, StoryChapters, StoryHost, storyClose, storyOpen, storyRead } from './Story';
+import { complete, ending, outcome, type StoryDef } from '../../engine/story';
 import STORY from '../../content/side/STORY.json';
 
 export interface Role { n: string; s: string; tag: string; c: string; k: string; look: string }
 interface Card { t: string; th: string; ex: string; use: string; src?: string }
 interface Probe { id: string; c: number; l: string; tech: string; f: string }
-interface Scene { h: string; who: [string, string]; say: string; o: { l: string; show?: string }[] }
+interface Scene { h: string; who: [string, string]; say: string; alt?: AltSay[]; o: { l: string; show?: string }[] }
 interface Ch { id: string; role: string; time: number; m: [string, string, number][]; dims: [string, string][]; probes: Probe[]; sc: Scene[]; cards: Record<string, Card>; t: string; client: string; brief: string; end: string[] }
 type Sim = SimDef & { cards: Record<string, Card> };
 type Save = SideSave & { sim?: { id: string; w: number } | null; simLast?: SimSnap['S'] };
@@ -108,8 +109,8 @@ function RolePage({ S }: { S: SideSnap }) {
   const C: Record<string, Card> = {};
   sims.forEach((c) => Object.assign(C, c.cards)); ch.forEach((c) => Object.assign(C, c.cards));
   const st = S.story?.[r];
-  const sp = st ? { r, roleS: R.s, D: st, best: SS.best, cur: SS.cur?.ch ?? null, ch: S.ch } : null;
-  const best = (b?: { g: string; proc: number; out: number }) => (b ? <>เกรดดีที่สุด <b className="ssg">{b.g}</b> · กระบวนการ {b.proc} · ผลลัพธ์ {b.out}</> : 'ยังไม่เคยเล่น');
+  const sp = st ? { r, roleS: R.s, D: st, best: SS.best, cur: SS.cur, ch: S.ch } : null;
+  const best = (b?: Best) => (b ? <>เกรดดีที่สุด <b className="ssg">{b.g}</b> · กระบวนการ {b.proc} · ผลลัพธ์{b.outBest ? 'ดีที่สุด' : ''} {outOf(b)}</> : 'ยังไม่เคยเล่น');
   const page = (
     <>
       <section className="pan ssrh">
@@ -136,7 +137,7 @@ function RolePage({ S }: { S: SideSnap }) {
           return (
             <div className="sschap" key={c.id}>
               <div><p className="note">บทที่ {i + 1} · {c.client}</p><h3>{c.t}</h3><p className="note">{best(b)}</p></div>
-              <div className="acts">{cur ? <button className="pri" data-ss="resume">เล่นต่อ</button> : null}<button className={cur ? '' : 'pri'} data-ss="start" data-id={c.id}>{b ? 'เล่นอีกครั้ง' : 'เริ่มบทนี้'}</button></div>
+              <div className="acts">{cur ? <button className="pri" data-ss="resume">เล่นต่อ</button> : null}<StartButton id={c.id} cur={SS.cur} ch={S.ch} className={cur ? '' : 'pri'}>{cur ? 'เริ่มใหม่' : b ? 'เล่นอีกครั้ง' : 'เริ่มบทนี้'}</StartButton></div>
             </div>
           );
         })}
@@ -213,7 +214,7 @@ function Play({ S }: { S: SideSnap }) {
           <div className="vme"><SsPor look={RL.look} o={{ anim: 'talk' }} /><b>คุณ ({RL.s})</b></div>
           <div className="vcl"><SsPor look={lk} o={{ flip: 1, anim: 'idle' }} /><b>{nm}</b></div>
         </div>
-        <div className="msg them" style={{ maxWidth: '100%' }}>{S0.say}</div>
+        <div className="msg them" style={{ maxWidth: '100%' }}>{sceneSay(C as never, R)}</div>
         {R.ph === 'res' ? <Result S={S} R={R} C={C} /> : <>
           <h3>คุณจะทำอย่างไร</h3>
           <div className="ssopts">{shownOptions(S0 as never, R, S.SS.runs || 0).map(({ o, n }) => <button key={n} className="opt" data-ss="pick" data-n={n}><b>{o.l}</b></button>)}</div>
@@ -232,11 +233,13 @@ function End({ S }: { S: SideSnap }) {
   const dn = (k: string) => (C.dims.find((x) => x[0] === k) || [, k])[1], miss = C.probes.filter((p) => !R.f.includes(p.id));
   // in a role story: go on to the next chapter, or read the ending after the last one
   const st = S.story?.[C.role], k = st ? st.chapters.indexOf(R.ch) : -1, nid = st?.chapters[k + 1];
+  const fin = st && k >= 0 ? ending(S.SS.best, st) : null, bb = S.SS.best[R.ch], top = bb ? outOf(bb) : null;
   const nx = !st || k < 0 ? null : nid ? <button className="pri" data-ss="start" data-id={nid}>บทต่อไป: {S.ch[nid]!.t}</button>
     : complete(S.SS.best, st) ? <button className="pri" data-ss="role" data-r={C.role} onClick={() => storyRead(C.role, 'end')}>อ่านบทจบ</button> : null;
   return (
     <>
       <section className="pan ssendh"><div className="ssbig">{g}</div><div><p className="note">{RL.n} · จบบท</p><h2><span className="ptitle">{C.t}</span></h2><p>{C.end[ei]}</p></div></section>
+      {fin ? <section className="pan"><p><b>ตอนจบของเรื่องนี้ตอนนี้: {ENDS[fin]}</b> ผลลัพธ์รวม {outcome(S.SS.best, st!)} คิดจากผลลัพธ์ที่ดีที่สุดของทั้ง 4 บท{top !== null && top > sc.out ? ` บทนี้ยังนับ ${top} จากรอบก่อน` : ''}</p></section> : null}
       <div className="grid2">
         <section className="pan"><h2><span className="ptitle">คะแนนกระบวนการ {sc.proc}</span></h2><p className="note">วัดจากวิธีคิดและการตัดสินใจ ไม่ใช่โชค</p>
           {sc.ds.map(([k, v]) => <div className="ssm" key={k}><span>{dn(k)}</span><b>{v}</b><i><u style={bar(v, 40, 70)} /></i></div>)}</section>

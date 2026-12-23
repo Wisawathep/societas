@@ -8,7 +8,9 @@ import { placeOf } from './rng';
 export type Delta = Record<string, number>;
 export interface Branch { d?: Delta; m?: Delta; r?: string; k?: string }
 export interface SceneOption extends Branch { l: string; show?: string; need?: string; y?: Branch; n?: Branch }
-export interface Scene { o: SceneOption[]; [k: string]: unknown }
+/** Another opening line for a scene, used when one of `opts` (indexes in the content) was chosen in the earlier scene. */
+export interface AltSay { after: [scene: number, opts: number[]]; say: string }
+export interface Scene { say?: string; alt?: AltSay[]; o: SceneOption[]; [k: string]: unknown }
 export interface Probe { id: string; c: number; [k: string]: unknown }
 export interface Chapter { role: string; time: number; m: [string, string, number][]; dims: [string, string][]; probes: Probe[]; sc: Scene[]; cards: Record<string, unknown>; [k: string]: unknown }
 
@@ -19,7 +21,9 @@ export interface Run {
   i: number; ph: 'brief' | 'scene' | 'res' | 'end'; picks: Pick[]; last: Last | null; newF?: string | null; sc?: Score;
 }
 export interface Score { ds: [string, number][]; proc: number; out: number }
-export interface SideSave { v: number; best: Record<string, { proc: number; out: number; g: string; at: number }>; cards: string[]; cur: Run | null; runs?: number; last?: Run; [k: string]: unknown }
+/** Best run of a chapter by process score; outBest is set only when another run had a better outcome. */
+export interface Best { proc: number; out: number; g: string; at: number; outBest?: number }
+export interface SideSave { v: number; best: Record<string, Best>; cards: string[]; cur: Run | null; runs?: number; last?: Run; [k: string]: unknown }
 
 export const grade = (s: number): 'S' | 'A' | 'B' | 'C' => (s >= 85 ? 'S' : s >= 70 ? 'A' : s >= 50 ? 'B' : 'C');
 
@@ -38,6 +42,16 @@ export function probe(R: Run, C: Chapter, pid: string): 'ok' | 'time' | 'skip' {
   R.t -= p.c; R.f.push(pid); R.newF = pid;
   return 'ok';
 }
+
+/** The scene's opening line, following what the player chose earlier (review finding S5). */
+export function sceneSay(C: Chapter, R: Run): string {
+  const S0 = C.sc[R.i]!;
+  const hit = S0.alt?.find(({ after: [s, opts] }) => R.picks.some((p) => p.i === s && opts.some((o) => C.sc[s]!.o[o]?.l === p.l)));
+  return hit?.say ?? S0.say ?? '';
+}
+
+/** Has the player done anything in the chapter in progress that a new start would throw away? */
+export const inProgress = (R: Run | null | undefined): R is Run => !!R && R.ph !== 'end' && (R.ph !== 'brief' || R.f.length > 0);
 
 /** Options shown in a scene: hidden ones (show) appear only once their fact is known. */
 export const visibleOptions = (S0: Scene, R: Run): SceneOption[] => S0.o.filter((o) => !o.show || R.f.includes(o.show));
@@ -93,13 +107,22 @@ export function score(R: Run): Score {
   return { ds, proc, out };
 }
 
-/** End the run: unlock the chapter's cards, keep the best process score, archive the run. */
+/** Best outcome of a chapter over all its runs (saves from before outBest only have out). */
+export const outOf = (b: { out: number; outBest?: number }) => b.outBest ?? b.out;
+
+/**
+ * End the run: unlock the chapter's cards, keep the run with the best process score and, apart from
+ * it, the best outcome (so a replay never makes the story's ending worse: S6), archive the run.
+ */
 export function finish(SS: SideSave, C: Chapter, now: number): Score {
   const R = SS.cur!, sc = score(R);
   R.ph = 'end'; R.sc = sc;
   Object.keys(C.cards).forEach((k) => { if (!SS.cards.includes(k)) SS.cards.push(k); });
   const b = SS.best[R.ch];
+  const top = b ? Math.max(outOf(b), sc.out) : sc.out;
   if (!b || sc.proc > b.proc) SS.best[R.ch] = { proc: sc.proc, out: sc.out, g: grade(sc.proc), at: now };
+  const kept = SS.best[R.ch]!;
+  if (top > kept.out) kept.outBest = top;
   SS.last = JSON.parse(JSON.stringify(R)) as Run; SS.cur = null;
   return sc;
 }
