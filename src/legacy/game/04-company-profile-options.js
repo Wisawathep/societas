@@ -9,11 +9,11 @@ const STRAT={cost:{t:'ราคาประหยัด (Cost Leadership)',d:'�
 const COMP={biz:'Business Acumen',fin:'Financial Literacy',strat:'Strategic Thinking',comm:'Commercial Skills',ops:'Operational Excellence',people:'People Leadership',risk:'Risk Management',dec:'Decision Making'};
 const COLORS={red:'#ff2a44',yel:'#ffd400',white:'#ffffff',teal:'#3fe0d0'};
 const ROLES=[
- {r:'Project Manager (PM)',k:[2,5],s:[60000,100000],w:.3,p:1,x:'โปรเจคที่ทีม 3 คนขึ้นไปไม่ช้าลงจากการประสานงาน · คุณภาพ +3 · ข้อเสนอรัฐ +4'},
- {r:'Business Analyst (BA)',k:[2,5],s:[45000,75000],w:.3,p:1,x:'ในโปรเจค: Change Request งานเพิ่มครึ่งเดียว คุณภาพ +2 · ช่วยขาย: ถามลูกค้าได้ +2 ข้อ'},
- {r:'System Analyst (SA)',k:[3,5],s:[60000,100000],w:.6,p:1,x:'ออกแบบระบบ: โปรเจคเร็วขึ้น 10% คุณภาพ +2 · ข้อเสนอเทคนิครัฐ +6'},
- {r:'Junior Developer',k:[1,2],s:[25000,42000],w:1,p:3,x:'เขียนโค้ด ถูก เร็วขึ้น 25% ถ้ามี Senior ในโปรเจคเดียวกัน'},
- {r:'Senior Developer',k:[4,5],s:[80000,140000],w:1,p:2,x:'เขียนโค้ดเร็ว และสอน Junior ในโปรเจคเดียวกัน'},
+ {r:'Project Manager (PM)',k:[2,5],s:[60000,100000],w:.3,p:1,x:'โครงการที่ทีม 3 คนขึ้นไปไม่ช้าลงจากการประสานงาน · คุณภาพ +3 · ข้อเสนอรัฐ +4'},
+ {r:'Business Analyst (BA)',k:[2,5],s:[45000,75000],w:.3,p:1,x:'ในโครงการ: Change Request งานเพิ่มครึ่งเดียว คุณภาพ +2 · ช่วยขาย: ถามลูกค้าได้ +2 ข้อ'},
+ {r:'System Analyst (SA)',k:[3,5],s:[60000,100000],w:.6,p:1,x:'ออกแบบระบบ: โครงการเร็วขึ้น 10% คุณภาพ +2 · ข้อเสนอเทคนิครัฐ +6'},
+ {r:'Junior Developer',k:[1,2],s:[25000,42000],w:1,p:3,x:'เขียนโค้ด ถูก เร็วขึ้น 25% ถ้ามี Senior ในโครงการเดียวกัน'},
+ {r:'Senior Developer',k:[4,5],s:[80000,140000],w:1,p:2,x:'เขียนโค้ดเร็ว และสอน Junior ในโครงการเดียวกัน'},
  {r:'DevOps Engineer',k:[3,5],s:[55000,100000],w:.5,p:1,x:'ตรวจรับไม่ผ่านน้อยลง · ลดค่า Cloud 5,000/เดือน'},
  {r:'QA Engineer',k:[2,4],s:[30000,55000],w:.3,p:1,x:'ตรวจรับไม่ผ่านน้อยลงมาก'},
  {r:'UX/UI Designer',k:[2,4],s:[35000,65000],w:.7,p:1,x:'ลูกค้าเอกชนตอบรับง่ายขึ้น +5%'},

@@ -90,17 +90,17 @@ export function Finance() {
         </tbody></table></div> : <p className="note">ไม่มี</p>}
       </section>
       <section className="pan">
-        <h2><span className="ptitle">กำไรรายโปรเจค</span></h2>
+        <h2><span className="ptitle">กำไรรายโครงการ</span></h2>
         {projs.length ? <>
           <div className="scroll"><table><tbody>
-            <tr><td>โปรเจค</td><td>มูลค่าสัญญา</td><td>รายได้ที่รับรู้</td><td>ต้นทุนคน</td><td>กำไรขั้นต้น</td></tr>
+            <tr><td>โครงการ</td><td>มูลค่าสัญญา</td><td>รายได้ที่รับรู้</td><td>ต้นทุนคน</td><td>กำไรขั้นต้น</td></tr>
             {projs.map((d) => {
               const p = d.proj, rec = p.rec || 0, cs = p.cost || 0, g = rec ? Math.round((rec - cs) / rec * 100) : 0;
               return <tr key={d.id}><td>{H.projName(d.id)}</td><td>{baht(d.price)}</td><td>{baht(rec)}</td><td>{baht(-cs)}</td><td className={g < gmTarget ? 'bad' : 'ok'}>{rec ? g + '%' : '-'}</td></tr>;
             })}
           </tbody></table></div>
           <p className="note">เป้ากำไรขั้นต้นตามแผน {gmTarget}%</p>
-        </> : <p className="note">ยังไม่มีโปรเจค</p>}
+        </> : <p className="note">ยังไม่มีโครงการ</p>}
       </section>
     </>
   );

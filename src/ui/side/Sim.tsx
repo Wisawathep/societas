@@ -46,7 +46,7 @@ function Dash({ S, D, acts }: { S: SimState; D: SimDef; acts: Record<string, Sim
   const openQ = S.mail.filter((m) => !m.done && m.k === 'q').length;
   return (
     <div className="grid2">
-      <section className="pan"><h2><span className="ptitle">สถานะโครงการ</span></h2>
+      <section className="pan"><h2><span className="ptitle">สถานะโปรเจค</span></h2>
         <SimBar l="ความเชื่อใจของคนในคลินิก (ถ่วงตามอิทธิพล)" v={Math.min(100, trustOf(S, D))} />
         <div className="simkv">
           <div><b>{disc}</b><span>ความต้องการที่ค้นพบ<br /><small>ยังอาจมีที่ไม่รู้</small></span></div>

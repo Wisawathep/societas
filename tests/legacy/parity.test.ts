@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { legacy } from './oracle';
+import { legacy, oneWordIn } from './oracle';
 import { bidBond, cit, ewhtOn, severanceMonths, ssoCap, whtRate } from '../../src/engine/tax';
 import { cal, mLab, yr } from '../../src/engine/calendar';
 import { fresh } from '../../src/engine/state';
@@ -114,7 +114,8 @@ describe('weighted pipeline matches legacy wPipe', () => {
 describe('Side Story content matches legacy', () => {
   it('roles, chapters, project sims and actions in the same order', async () => {
     const { content } = await import('../../src/content/side');
-    const c = content(), plain = (x: unknown) => JSON.parse(JSON.stringify(x));
+    // L10: the cards got new sources, so `src` is left out on both sides
+    const c = oneWordIn(content()), plain = (x: unknown) => JSON.parse(JSON.stringify(x, (k, v) => (k === 'src' ? undefined : v)));
     // SIMS[id].tx holds the sim texts that were inline in the legacy code (checked by sim.parity.test.ts)
     const noTx = (x: Record<string, object>) => Object.fromEntries(Object.entries(x).map(([k, v]) => [k, { ...v, tx: undefined }]));
     // SSCH also holds the story chapters added later (ARCS.json); the legacy chapters come first
@@ -140,7 +141,7 @@ describe('Side Story content matches legacy', () => {
     X.ux1.sc[2].o[2] = Y.ux1.sc[2].o[2];
     for (const k of ['SSR', 'SSORDER', 'SSCH', 'SIMS', 'SACT'] as const) {
       const v = k === 'SIMS' ? noTx(c[k] as Record<string, object>) : k === 'SSCH' ? legacyOnly(c[k]) : c[k];
-      if (k === 'SSCH') expect(noText(v)).toEqual(noText(plain(L[k]))); else expect(v).toEqual(plain(L[k]));
+      if (k === 'SSCH') expect(noText(plain(v))).toEqual(noText(plain(L[k]))); else expect(plain(v)).toEqual(plain(L[k]));
       expect(Object.keys(v)).toEqual(Object.keys(L[k]));
     }
     expect(Object.keys(c.SSCH).slice(0, 8)).toEqual(Object.keys(L.SSCH));

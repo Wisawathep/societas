@@ -7,6 +7,15 @@ export const CHANGED_CARDS: Readonly<Record<string, string>> = {
   pdpa: 'L10: source', pdpa72: 'L10: source', dpa: 'L10: source', vat: 'L10: source', vatin: 'L10: source', wht: 'L10: source',
   extension: 'L10: source', blacklist: 'L10: source', severance: 'L10: source and the top rate',
   factoring: 'L11: one spelling',
+  // L10 (2026-12-23): every card links to a page that opens and covers what the card teaches
+  ...Object.fromEntries([
+    'runway', 'budget', 'riskreg', 'qualify', 'meddic', 'cashcycle', 'ebid', 'bond', 'collusion', 'equity', 'tm', 'cost', 'hiring', 'specific',
+    'pnl', 'dilution', 'quote', 'ot', 'util', 'ba', 'cit', 'ma', 'variance', 'kickoff', 'forecast',
+    'objection', 'pipeline', 'cacltv', 'upsell', 'rfp', 'poc', 'sow', 'scrum', 'uat', 'owasp', 'sla',
+    'psysafe', 'probation', 'notice', 'otlaw', 'onboard', 'turnover', 'margin', 'audit', 'pnd', 'dividend',
+    'boi', 'egp', 'refprice', 'fiscal', 'nda', 'company', 'partner', 'ethics', 'invoice', 'aging', 'payroll',
+    'finlit', 'buying', 'baddebt', 'negbias', 'reflet', 'empbrand', 'signal',
+  ].map((k) => [k, 'L10: source'])),
 };
 /** Cards added after the legacy build. */
 export const NEW_CARDS: Readonly<Record<string, string>> = { ewf: 'M11, LG-29: employee welfare fund' };

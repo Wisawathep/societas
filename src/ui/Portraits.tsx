@@ -39,7 +39,7 @@ export function pState(s: GameState, p: Emp): string {
   return 'idle';
 }
 export const PST: Record<string, [label: string, anim: string]> = {
-  work: ['ทำโปรเจค', 'type'], ot: ['ทำ OT', 'ot'], train: ['ฝึกทักษะ', 'read'], sales: ['ไปพบลูกค้า', 'talk'], idle: ['ว่างงาน', 'phone'], sad: ['ขวัญเสีย', 'sad'],
+  work: ['ทำโครงการ', 'type'], ot: ['ทำ OT', 'ot'], train: ['ฝึกทักษะ', 'read'], sales: ['ไปพบลูกค้า', 'talk'], idle: ['ว่างงาน', 'phone'], sad: ['ขวัญเสีย', 'sad'],
 };
 
 /** Office roster card with the animated portrait. */

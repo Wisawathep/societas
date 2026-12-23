@@ -16,7 +16,7 @@ function mentor(){if(S.mentorM===S.month)return toast('เดือนนี้�
  const o=outflow(),rw=o?S.cash/o:9,open=S.deals.filter(d=>['lead','qual','met','proposed'].includes(d.stage)).length,a=actP(),why=[];
  if(rw<4)why.push(['fin',`เงินสดเหลือใช้ได้อีกราว ${rw.toFixed(1)} เดือน วันนี้อยากคุยเรื่องเงินก่อน`]);
  if(open<2)why.push(['sales','ดีลในมือเหลือน้อย มาคุยเรื่องการขายกัน']);
- if(a.some(d=>{const s=pstat(d);return s.spi!=null&&s.spi<.9}))why.push(['pm','มีโปรเจคที่ช้ากว่าแผน มาคุยเรื่องการบริหารโปรเจค']);
+ if(a.some(d=>{const s=pstat(d);return s.spi!=null&&s.spi<.9}))why.push(['pm','มีโครงการที่ช้ากว่าแผน มาคุยเรื่องการบริหารโครงการ']);
  if(avgM()<60)why.push(['people','ทีมดูเหนื่อย มาคุยเรื่องคนกัน']);
  if(S.deals.some(d=>CLIENTS[d.id]&&CLIENTS[d.id].type.startsWith('gov')&&d.stage!=='lost'))why.push(['gov','คุณมีงานภาครัฐในมือ มาคุยเรื่องระเบียบและกฎหมายกัน']);
  if(y>=2)why.push(['strat','บริษัทอยู่มาเกินปีแล้ว ถึงเวลาคิดเรื่องทิศทาง']);

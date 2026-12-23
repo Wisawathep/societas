@@ -55,7 +55,7 @@ export function Meeting() {
       <div>
         <section className="pan">
           <h2><span className="ptitle">ประชุมผู้บริหารประจำเดือน {s.month as number}</span></h2>
-          <p className="note">แต่ละฝ่ายรายงานจากตัวเลขในระบบ แต่ทีมอาจรายงานโปรเจคดีกว่าความจริง ถ้าไม่มี PM หรือคุณยังไม่ได้ตรวจเชิงลึก</p>
+          <p className="note">แต่ละฝ่ายรายงานจากตัวเลขในระบบ แต่ทีมอาจรายงานโครงการดีกว่าความจริง ถ้าไม่มี PM หรือคุณยังไม่ได้ตรวจเชิงลึก</p>
           {R.map(([r, n, ls]) => (
             <div className="xrep" key={r}>
               <ExecAvatar r={r} />

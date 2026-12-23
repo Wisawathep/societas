@@ -151,3 +151,37 @@ describe('investigating is a choice in every chapter (M13)', () => {
     for (const [id, c] of Object.entries((content() as unknown as { SSCH: Record<string, SD.Chapter> }).SSCH)) expect(c.probes.reduce((a, x) => a + x.c, 0), id).toBeGreaterThan(c.time);
   });
 });
+
+describe('one word for "project" (L11)', () => {
+  const files = import.meta.glob(['../../src/**/*.{ts,tsx,js,json,html}'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+  const side = (f: string) => /\/(content|ui)\/side\//.test(f);
+  it('is โครงการ in the CEO game and โปรเจค in Side Story', () => {
+    const wrong = Object.entries(files).filter(([f, text]) => /โปรเจ(กต์|็|ค์)/.test(text) || text.includes(side(f) ? 'โครงการ' : 'โปรเจค')).map(([f]) => f);
+    expect(Object.keys(files).filter(side).length).toBeGreaterThan(5);
+    expect(wrong).toEqual([]);
+  });
+});
+
+describe('card sources (L10)', () => {
+  type Card = { t: string; th: string; src?: string };
+  const cards: [string, Card][] = Object.entries(CARDS) as [string, Card][];
+  const walk = (x: unknown): void => {
+    if (!x || typeof x !== 'object') return;
+    for (const [k, v] of Object.entries(x)) { if (v && typeof v === 'object' && 't' in v && 'th' in v) cards.push([k, v as Card]); walk(v); }
+  };
+  walk(content());
+  it('every CEO and Side Story card links to a page, not to a site front page', () => {
+    // these sites are the document itself
+    const whole = new Set(['agilemanifesto.org', 'top10.owasp.org']);
+    expect(cards.length).toBeGreaterThan(220);
+    for (const [k, c] of cards) {
+      const u = new URL(c.src ?? 'none:');
+      expect(u.protocol, k).toBe('https:');
+      if (!whole.has(u.hostname)) expect(u.pathname + u.search, k).toMatch(/[a-z0-9]{2}|\?p=\d/i);
+    }
+  });
+  it('a Side Story card has the same source in every chapter', () => {
+    const seen = new Map<string, string | undefined>();
+    for (const [k, c] of cards.slice(Object.keys(CARDS).length)) { if (seen.has(k)) expect(c.src, k).toBe(seen.get(k)); seen.set(k, c.src); }
+  });
+});
