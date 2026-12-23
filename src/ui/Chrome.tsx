@@ -55,3 +55,11 @@ export function MailPop() {
     </>
   );
 }
+
+/** Unread count on the envelope (called from legacy render(), after the open mail is marked read: review U17). */
+export function mailBadge(s: { mail?: unknown }) {
+  const n = ((s.mail as Mail[] | undefined) || []).filter((x) => !x.read).length;
+  const b = document.getElementById('nMail');
+  if (b) b.textContent = n ? String(n) : '';
+  document.getElementById('bMail')?.setAttribute('aria-label', 'อีเมล' + (n ? ` ${n} ฉบับยังไม่อ่าน` : ''));
+}

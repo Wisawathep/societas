@@ -19,7 +19,7 @@ async function ask(q){
  if(sample){
   const facts=Object.entries(c.facts).map(([k,f])=>`${k}: ${f.v}`).join('\n');
   const prompt=`คุณเล่นเป็นลูกค้าในเกมจำลองธุรกิจ Software House ภาษาไทย\nบทบาท: ${c.persona}\nข้อมูลลับที่คุณรู้ (key: ข้อความ):\n${facts}\n\nกติกา:\n- ตอบเป็นภาษาไทยแบบคนจริง 1-3 ประโยค อยู่ในบทบาท\n- เปิดเผยข้อมูลลับข้อไหนก็ต่อเมื่อคำถามล่าสุดถามถึงเรื่องนั้นอย่างสมเหตุสมผล ห้ามเล่าเองโดยไม่มีใครถาม\n- ถ้าผู้เล่นรับปากราคาหรือเวลาเร็วเกินไป ให้ตอบรับอย่างพอใจ แต่ไม่ต้องเปิดข้อมูลลับ\n- จัดประเภทคำถามล่าสุดตาม SPIN: S, P, I, N หรือ X (ไม่ใช่คำถาม/คำถามชี้นำ/เสนอขาย)\n\nบทสนทนา:\n${M.turns.filter(t=>t.r!=='sys').map(t=>(t.r==='me'?'ผู้เล่น: ':'ลูกค้า: ')+t.t).join('\n')}\n\nตอบเป็น JSON เท่านั้น: {"reply":"...","revealed":["key"],"qtype":"S|P|I|N|X"}`;
-  const a=await AI.askJson(sample,prompt);if(!a.ok&&a.revoked)sample=null;aiFail=!a.ok;res=a.ok?AI.parseClientReply(a.data,Object.keys(c.facts)):null; // checked in src/ai
+  const a=await AI.askJson(sample,prompt);if(!a.ok&&a.revoked)sample=null;res=a.ok?AI.parseClientReply(a.data,Object.keys(c.facts)):null;aiFail=!res; // checked in src/ai
   if(M!==m||S!==s0)return; // meeting closed or another company loaded while waiting (review bugs #4, #9)
  }
  if(!res){

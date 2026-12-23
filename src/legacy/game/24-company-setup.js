@@ -50,11 +50,12 @@ function fire(id){
  $('fGo').onclick=()=>{ENGINE.dismiss(S,p,rnd,{learn,xcost:(l,a)=>xcost(l,a),review:k=>revAdd(k),repAdj:(x,s,w)=>repAdj(x,s,w)});log(`เลิกจ้าง ${p.n} จ่ายค่าชดเชยและค่าจ้างแทนการบอกกล่าวรวม ${B(tot)}`);learn('severance');close()};
 }
 // finance() is React now (src/ui/Finance.tsx); renderView still queues the forecast card
+const dueProp=()=>ENGINE.dueProposal(S,CLIENTS);
 function afterMonth(){
  $('modal').classList.remove('open');render();
  if(S.over){S.event=null;S.evPend=null;S.evShown=null;S.annual=false;S.inbound=false;CHAIN=false;go('company');showQueue();return} // review flows #16
  // deferred proposals decided now
- const d=!S.over&&S.deals.find(x=>x.stage==='proposed'&&x.decide<=S.month&&!x.negP&&!x.negS&&CLIENTS[x.id].type!=='gov');
+ const d=dueProp();
  if(d){resolveProp(d);return}
  if(S.annual){S.annual=false;annualReview();return}
  if(S.event){runEvent();return}

@@ -7,13 +7,14 @@ function sbarRender(){if(!$('sbYM')||!S.profile)return;
 BRIDGE.provide({projName,client:id=>CLIENTS[id],viewP,pstat,view:()=>VIEW,focus:id=>FOCUS[id],color:id=>COLORS[id],competencies:()=>Object.entries(COMP).map(([k,t])=>[k,t,compV(k)]),achs:()=>ACH,achPts,forecast:()=>forecast(),planGm:()=>plan().gm,mailSel:()=>MSEL,achFilter:()=>AFILT,learnScores:()=>({lg:lgScores(),acumen:acumen(),finlit:finlit(),blind:blindSpots(),quizAcc:qAcc()}),outcV:k=>outcV(k),plan:()=>plan(),strat:id=>STRAT[id].t,modeLabel:()=>MODES[mode()].t,mode:()=>mode(),probeShown:k=>!!probeBtn(k),bi:()=>({SEGN,RIVALS,FF,GROWTH}),vrioRows:()=>vrioRows(),bsData:()=>bsData(),wPipe:()=>wPipe(),projV:d=>projV(d),knownP:d=>knownP(d),cpiK:d=>cpiK(d),gmK:d=>gmK(d),hasQA:d=>hasQA(d),teamV:()=>teamV(),costPt:()=>costPt(),decisions:()=>decisions(),risks:()=>risks(),bottleneck:()=>bottleneck(),rrDone:c=>rrDone(c),rrTransfer:c=>!!RRT[c],dashFin:()=>dashFinData(),hasCard:id=>!!CARDS[id],execReports:()=>execReports(),directives:()=>({dirs:DIRS,sel:dirSel()}),advTips:()=>advTips(),meetHistory:()=>meetHistory(),advOpen:()=>openAdv(),askAdvisor:q=>askAdvisor(q),mentor:()=>mentor(),askExec:(r,q)=>askExec(r,q),ai:()=>!!sample,titleInfo:()=>({booted:BOOTED,db:!!db,slots:Object.values(SLOTS).filter(x=>x&&!x.err).length,unread:Object.keys(SLOTS).filter(unread).length,nSlot:NSLOT,len:LEN(),nCards:Object.keys(CARDS).length})});
 function render(){
  sbarRender(); // HQ panels are React screens (src/ui/*.tsx), drawn at BRIDGE.publish below
- $('nCards').textContent=S.cards.length;syncV6();checkAch();watchCut();if(S.profile)$('nAch').textContent=Object.keys(S.ach||{}).length+'/'+ACH.length;if($('nMail')){const un=(S.mail||[]).filter(x=>!x.read).length;$('nMail').textContent=un||'';$('bMail').setAttribute('aria-label','อีเมล'+(un?' '+un+' ฉบับยังไม่อ่าน':''))} // mail popover is React, redrawn at publish
+ $('nCards').textContent=S.cards.length;syncV6();checkAch();watchCut();if(S.profile)$('nAch').textContent=Object.keys(S.ach||{}).length+'/'+ACH.length
  if(S.profile){const P=S.profile;$('coTitle').textContent=P.name;$('coTitle').style.boxShadow='8px 8px 0 '+COLORS[P.color];$('coname').textContent=`CEO ${CEO_BG[P.ceo].t} · ถนัด${FOCUS[P.focus].t} · ${OFFICE[P.office].t} · ทีม ${S.team.length} คน`+(S.equity?` · นักลงทุนถือหุ้น ${Math.round(S.equity*100)}%`:'')+(S.loan>0?` · หนี้ครอบครัว ${B(S.loan)}`:'')}
  if($('noDb'))$('noDb').hidden=!(BOOTED&&!db&&S.profile); // review flows #18
- $('aOD').disabled=S.od&&!(S.odCollat>0);$('aOD').textContent=S.od&&S.odCollat>0?'ปิดวงเงิน OD รับเงินฝากค้ำคืน':'ขอวงเงิน OD (1)';$('aFree').disabled=S.freeUsed;$('aLead').disabled=S.prospect===S.month||S.over;$('aMentor').disabled=S.mentorM===S.month||S.over;$('aLead2').disabled=$('aLead').disabled;
+ UI.actions(S);
  const act=actDeals();
  act.forEach(viewP); // draws the hidden report bias here, as before; deals and projects are React (src/ui/Deals.tsx)
- if(VIEW==='inbox'&&S.profile){syncV6();const M=S.mail||[],sel=M.find(x=>x.id===MSEL)||M[0];if(sel)sel.read=true} // inbox screen is React (src/ui/Docs.tsx)
+ if(VIEW==='inbox'&&S.profile){syncV6();const M=S.mail||[],sel=M.find(x=>x.id===MSEL)||M[0];if(sel)sel.read=true} // before the count (U17); inbox screen is React (src/ui/Docs.tsx)
+ UI.mailBadge(S);
  if(VIEW==='hq'&&S.profile)pendList(); // dashboard decisions read it; it may move a shown event to pending (as legacy renderDash did)
  BRIDGE.publish(S); // React screens (src/ui) re-render from here; the event log is one of them
  $('game').classList.toggle('noco',!S.profile);

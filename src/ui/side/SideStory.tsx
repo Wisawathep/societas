@@ -10,6 +10,8 @@ import { Portrait } from '../Portraits';
 import type { SimDef } from '../../engine/sim';
 import { SoundControl } from '../SoundControl';
 import { SimBrief, SimEnd, SimView, type SimSnap } from './Sim';
+import { focusText } from '../focus';
+import { SideSaveAlert } from './SideSave';
 import { StartButton } from './StartButton';
 import { ENDS, StoryChapters, StoryHost, storyClose, storyOpen, storyRead } from './Story';
 import { complete, ending, outcome, type StoryDef } from '../../engine/story';
@@ -296,9 +298,16 @@ export function SideStory() {
   const el = useRef<HTMLDivElement>(null);
   const ov = snap?.ov ?? null;
   useEffect(() => { if (ov) el.current?.querySelector<HTMLElement>('.ssov [data-ss="ovclose"].pri')?.focus(); }, [ov]);
+  // a new screen, scene or result: the focus goes to its heading (the pressed button is gone, U15)
+  const c = snap?.view.v === 'play' ? snap.SS.cur : null;
+  const at = snap ? [snap.view.v, snap.view.r, snap.view.id, c?.ch, c?.ph, c?.i].join() : '';
+  useEffect(() => {
+    if (at && !ov) focusText(el.current?.querySelector<HTMLElement>(c?.ph === 'res' ? '.ssres' : 'main h1, main h2'));
+  }, [at]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!snap) return null;
   return (
     <div ref={el} style={{ display: 'contents' }}>
+      <SideSaveAlert />
       <SideBody S={snap} />
       <div className="sstoast" id="ssToast" role="status" hidden={!toast}>{toast?.t}</div>
     </div>

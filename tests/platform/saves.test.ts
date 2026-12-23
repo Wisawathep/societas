@@ -78,7 +78,7 @@ describe('timed: a DB that does not answer (review 2026-12-22 F6)', () => {
     const calls: { v: unknown; ok: () => void }[] = [], store: { v?: unknown } = {};
     const op = (v: unknown) => new Promise<void>((r) => { calls.push({ v, ok: () => { store.v = v; r(); } }); });
     const never = () => new Promise<never>(() => {});
-    const col = () => ({ orderBy: () => col(), limit: () => col(), get: never });
+    const col = () => ({ where: () => col(), orderBy: () => col(), limit: () => col(), get: never });
     const db = { doc: () => ({ get: never, set: op, delete: () => op(undefined) }), collection: col } as unknown as Db;
     return { calls, store, db: timed(db, 1000)! };
   };

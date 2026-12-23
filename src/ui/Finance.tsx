@@ -15,7 +15,7 @@ export function CashChart({ hist, color }: { hist: Hist[]; color: string }) {
   const W = 640, Hh = 200, mx = Math.max(1, ...hist.map((h) => Math.abs(h.cash)));
   const x = (i: number) => 40 + i * (W - 60) / Math.max(1, hist.length - 1), y = (v: number) => Hh / 2 - v / mx * (Hh / 2 - 20);
   return (
-    <svg viewBox={`0 0 ${W} ${Hh}`} style={{ width: '100%', height: 'auto' }} role="img" aria-label="เงินสดคงเหลือรายเดือน">
+    <svg className="cashc" viewBox={`0 0 ${W} ${Hh}`} style={{ width: '100%', height: 'auto' }} role="img" aria-label="เงินสดคงเหลือรายเดือน">
       <line x1="40" x2={W - 20} y1={y(0)} y2={y(0)} stroke="#555" />
       <polyline fill="none" stroke={color} strokeWidth="3" points={hist.map((h, i) => x(i) + ',' + y(h.cash)).join(' ')} />
       {hist.map((h, i) => (

@@ -29,7 +29,7 @@ describe('learning-card pop-ups match the v10 build', async () => {
       L.ev('showQueue')();
       const old = L.ev<string>('document.getElementById("mbox").innerHTML').replace(/^<button class="mx"[^]*?<\/button>/, '');
       const id = queue[0]!, more = queue.length - 1;
-      expect(norm(renderToStaticMarkup(createElement(View, { v: { k: 'unlock', id, more } })))).toBe(norm(old));
+      expect(norm(renderToStaticMarkup(createElement(View, { v: { k: 'unlock', id, more } })))).toBe(norm(old).replace(/<h3>(.*?)<\/h3>/, '<h2 class="cardt">$1<\/h2>')); // U15: the card names the pop-up
     }
   });
 });

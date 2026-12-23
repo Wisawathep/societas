@@ -7,7 +7,7 @@ import type { Deal } from '../engine/projects';
 import { baht } from './format';
 import { ClientAvatar } from './Portraits';
 
-const STAGES: Record<string, number> = { lead: 0, qual: 1, met: 2, proposed: 3, won: 4, lost: 4, tor: 0, prep: 1, bid: 3 };
+const STAGES: Record<string, number> = { lead: 0, qual: 1, met: 2, proposed: 3, won: 4, lost: -1, tor: 0, prep: 1, bid: 3 };
 const TYPE_TAG: Record<string, [string, string]> = {
   govs: ['gov', 'ภาครัฐ · เฉพาะเจาะจง'], gov: ['gov', 'ภาครัฐ · e-Bidding'], priv: ['priv', 'เอกชน'], st: ['st', 'สตาร์ทอัพ'],
 };
@@ -71,7 +71,14 @@ export function Deals() {
   const s = useGame();
   if (!s) return null;
   if (!s.deals.length) return <p className="note">ยังไม่มีดีล ลองกด "หาลูกค้าใหม่"</p>;
-  return <>{s.deals.map((d: any) => <DealCard key={d.id} d={d} />)}</>;
+  // finished deals are folded away, unless something is still to do on them (review U19)
+  const shut = (d: any) => d.stage === 'lost' || (d.stage === 'won' && !(d.proj && d.proj.done < d.proj.effort) && !(d.maOffer && !d.maDone));
+  const live = s.deals.filter((d: any) => !shut(d)), past = s.deals.filter(shut);
+  const cards = (l: any[]) => l.map((d) => <DealCard key={d.id} d={d} />);
+  return <>
+    {live.length ? cards(live) : <p className="note">ไม่มีดีลที่กำลังเดินอยู่ ลองกด "หาลูกค้าใหม่"</p>}
+    {past.length ? <details className="more"><summary>ดีลที่ปิดแล้ว ({past.length})</summary>{cards(past)}</details> : null}
+  </>;
 }
 
 /** Projects in progress, as the team reports them unless a PM or an audit shows the truth. */
@@ -91,7 +98,7 @@ export function Projects() {
           {v > 0 ? ' · เสร็จในอีก ≈ ' + Math.ceil((p.effort - p.done) / v) + ' เดือน' : ''}{d.id === 'gov' ? ' · กำหนดส่งเดือน ' + p.due : ''}
         </div>
         <div className="bar"><i style={{ width: `${p.done / p.effort * 100}%` }} /></div>
-        <div className="note">{mem.length ? 'ทีม: ' + mem.map((x) => `${x.n} (${x.r})`).join(', ') : <span className="bad">ยังไม่มีใครทำงานนี้ จัดคนในส่วนทีมด้านล่าง</span>}</div>
+        <div className="note">{mem.length ? 'ทีม: ' + mem.map((x) => `${x.n} (${x.r})`).join(', ') : <><span className="bad">ยังไม่มีใครทำงานนี้</span> <button className="sm" data-go="team">จัดทีม</button></>}</div>
         <div className="acts">
           <button className="sm" data-act="audit" data-id={d.id} disabled={d.audit === s.month}>ตรวจเชิงลึก (1)</button>
           <button className="sm" data-act="manage" data-id={d.id} disabled={s.managed.includes(d.id)}>คุมโปรเจคเดือนนี้ (1)</button>

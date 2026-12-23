@@ -89,12 +89,16 @@ export function Advisor() {
   const shown = on && open;
   const ai = on && H.ai(), can = !bl && ai && !busy, mDone = s?.mentorM === month || !!s?.over;
 
-  // keep the chat at the bottom when it opens, when a message arrives, or when the reader is near the bottom
+  // open at the start of the latest message (the tips come most urgent first: review U18); then stay
+  // at the bottom when a message arrives or when the reader is near the bottom
   useLayoutEffect(() => {
     const b = box.current;
     if (!b || !shown) { wasOpen.current = shown; return; }
     const opened = !wasOpen.current, grew = L.length !== lastLen.current;
-    if (opened || grew || near.current) b.scrollTop = b.scrollHeight;
+    if (opened) {
+      const last = b.querySelector<HTMLElement>('.advm:last-of-type:not(.typing)') || (b.lastElementChild as HTMLElement | null);
+      if (last) b.scrollTop += last.getBoundingClientRect().top - b.getBoundingClientRect().top - 12;
+    } else if (grew || near.current) b.scrollTop = b.scrollHeight;
     if (opened) { if (matchMedia('(min-width:561px)').matches && q.current && !q.current.disabled) q.current.focus(); else x.current?.focus(); }
     wasOpen.current = shown; lastLen.current = L.length;
   });

@@ -32,7 +32,7 @@ async function slotLoad(n,stay,force){if(!db)return;
  if(!(L&&L.v===2&&L.profile)){const x='โหลดสล็อต '+n+' ไม่สำเร็จ';note(x);if($('modal').classList.contains('open'))slotModal(SLM,x+' ฐานข้อมูลไม่ตอบหรือเซฟเสีย ลองใหม่อีกครั้ง');return}slotUse(n);S=loadCustom(migrate(L));dirty=false;UI.saveAlert(null);$('modal').classList.remove('open');note('โหลดสล็อต '+n+' · เดือน '+S.month);go(stay?'title':S.over?'company':'hq')}
 async function slotNew(n,force){if(unread(n))return slotModal('new');const ok=force||await UI.waiting(slotWait,slotFlush());if(ok==='gone')return;if(!ok)return slotStuck('slotnewok',n);UI.saveAlert(null);SLOTBACK=S.profile?SLOT:0;slotUse(n);S=fresh();dirty=false;$('modal').classList.remove('open');go('title');setup()}
 async function slotDel(n){if(!db)return;if(n===SLOT){while(saving)await new Promise(r=>setTimeout(r,60));dirty=false}
- try{await db.doc('saves/slot'+n).delete()}catch(e){{note('ลบไม่สำเร็จ: '+(e.message||e));return}}SLOTS[n]=null;const cur=n===SLOT;if(cur){S=fresh();UI.cutReset()}note('ลบสล็อต '+n+' แล้ว');if(cur&&VIEW!=='title')go('title');else if(VIEW==='title')renderTitle();slotModal(SLM)} // review flows #15
+ try{await SAVES.dropSlot(db,n,NSLOT)}catch(e){{note('ลบไม่สำเร็จ: '+(e.message||e));return}}SLOTS[n]=null;const cur=n===SLOT;if(cur){S=fresh();UI.cutReset()}note('ลบสล็อต '+n+' แล้ว');if(cur&&VIEW!=='title')go('title');else if(VIEW==='title')renderTitle();slotModal(SLM)} // review flows #15
 // Read the slots that failed again; the current one opens as at start-up (F2)
 async function slotRetry(){if(!db)return;const op=$('modal').classList.contains('open');note('กำลังอ่านเซฟอีกครั้ง...');
  await Promise.all(Object.keys(SLOTS).filter(unread).map(async n=>{SLOTS[n]=slotRead(await SAVES.readDoc(db,'saves/slot'+n))}));
@@ -52,10 +52,10 @@ async function boot(){
   const snap=snaps[SLOT-1];
   let L=null;if(snap&&snap!=='err'&&snap.exists){try{L=JSON.parse(await SAVES.stateText(snap.data()))}catch(e){}}
   // a company founded while the DB was still answering is kept, in a free slot if this one is taken (review bugs #6)
-  if(S.profile){if(L&&L.profile){const free=Array.from({length:NSLOT},(_,i)=>i+1).find(n=>!SLOTS[n]);if(free)SLOT=free}save()}
+  if(S.profile){const n=SAVES.slotFor(SLOT,SLOTS,L,S.run,NSLOT);if(n!==SLOT)db.doc('saves/meta').set({cur:SLOT=n,at:Date.now()}).catch(()=>{});save()}
   else if(L&&L.v===2&&L.profile){S=loadCustom(migrate(L));$('modal').classList.remove('open');note('โหลดสล็อต '+SLOT+' · เดือน '+S.month);if(!SSON)go(VIEW==='title'&&WANT?WANT:VIEW);
    // a month report closed by a reload: carry on with its event or annual review (review flows #10)
-   if(!SSON&&!S.over&&(S.event||S.annual))setTimeout(()=>{if(!$('modal').classList.contains('open')){CHAIN=true;afterMonth()}},0)}
+   if(!SSON&&!S.over&&(S.event||S.annual||dueProp()))setTimeout(()=>{if(!$('modal').classList.contains('open')){CHAIN=true;afterMonth()}},0)}
   else if(SLOTS[SLOT])note('อ่านเซฟในสล็อต '+SLOT+' ไม่ได้ เกมจะไม่เขียนทับเซฟเดิม');
   else note('เกมใหม่ บันทึกอัตโนมัติลงสล็อต '+SLOT+' ทุกครั้งที่ตัดสินใจ');
   if(VIEW==='title')renderTitle();
