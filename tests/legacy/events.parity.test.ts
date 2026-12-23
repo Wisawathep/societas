@@ -92,7 +92,15 @@ const snap = (L: BuildOracle) => {
 };
 
 /** Income that now reaches the P&L (review 2026-12-22 LG-06): what the legacy result should have been. */
+const REWORDED: Record<string, [string, string]> = {
+  'startupcash/pause': ['งานหยุด คุณไม่เสียต้นทุนเพิ่มกับงานนี้', EVENTS.base.startupcash!.r.pause!],
+'subcon/accept': ['(ตั้งสถานะคนที่ไปเป็นช่วยขาย เพื่อไม่ให้นับเป็นคนว่าง)', 'คนที่ไปถูกล็อกไว้กับงานนี้จนครบกำหนด แล้วจึงกลับมาว่าง'],
+};
+/** Also the paused project that can start again, and the subcontract that locks its people (LG-14, LG-15). */
 function booked(k: string, v: string, before: any, a: { after: any }) {
+  const w = REWORDED[`${k}/${v}`];
+  if (w) a.after = JSON.parse(JSON.stringify(a.after).replaceAll(w[0], w[1]));
+  if (k === 'startupcash' && v === 'pause') a.after.S.deals.find((x: any) => x.id === 'startup').pausedM = before.month;
   const S = a.after.S, sold = S.recv.length > before.recv.length;
   if (k === 'ipask' && v === 'sell' && sold) {
     const d = S.deals.find((x: any) => x.id === S.recv[S.recv.length - 1].id);
@@ -121,6 +129,7 @@ describe('events match the build before the port (legacy/index.v10.html)', () =>
     const r = mulberry32(5);
     let runs = 0;
     for (const k of Object.keys(EVENTS.xev)) {
+      if (k === 'govcr') continue; // new event (review 2026-12-22 LG-16; tests/engine/money-rules.test.ts)
       let hits = 0;
       for (let n = 0; n < 400 && hits < 6; n++) {
         const s = company(r, base);
@@ -141,6 +150,7 @@ describe('events match the build before the port (legacy/index.v10.html)', () =>
         expect(JSON.stringify(L.getS())).toBe(sOld);
         const s1 = JSON.parse(sOld);
         for (const [v] of EVENTS.xev[k]!.o) {
+          if (k === 'sunk' && v === 'stop') continue; // closes the contract in full now (LG-13; tests/engine/money-rules.test.ts)
           const a = booked(k, v, s1, play(L, OLD, s1, ev, v, seed + 7)) as ReturnType<typeof play>, b = play(L, NEW, s1, ev, v, seed + 7);
           expect(b.shown, `${k} shown`).toEqual(a.shown);
           expect(b.after, `${k}/${v}`).toEqual(a.after);
@@ -159,8 +169,9 @@ describe('events match the build before the port (legacy/index.v10.html)', () =>
     for (const k of Object.keys(EVENTS.base)) {
       for (let n = 0; n < 12; n++) {
         const s = company(r, base);
+        if (k === 'cr') s.deals = s.deals.filter((d: any) => d.id !== 'district'); // private clients only now (LG-16)
         for (const [v] of EVENTS.base[k]!.o) {
-          const a = play(L, OLD, s, { k }, v, 77 + n), b = play(L, NEW, s, { k }, v, 77 + n);
+          const a = booked(k, v, s, play(L, OLD, s, { k }, v, 77 + n)) as ReturnType<typeof play>, b = play(L, NEW, s, { k }, v, 77 + n);
           expect(b.shown, `${k} shown`).toEqual(a.shown);
           expect(b.after, `${k}/${v}`).toEqual(a.after);
         }
@@ -213,12 +224,13 @@ describe('events match the build before the port (legacy/index.v10.html)', () =>
     const r = mulberry32(13);
     for (let n = 0; n < 300; n++) {
       const s = company(r, base);
-      const rng = L.ev('rnd');
+      const rng = L.ev('rnd'), client = L.ev<any>('(id)=>CLIENTS[id]');
+      const { govcr: _new, ...xev } = NEW.XEV;
       L.setS(JSON.parse(JSON.stringify(s))); L.seed(n);
-      drawEvent(L.getS(), { rng }, OLD.XEV);
+      drawEvent(L.getS(), { rng, client }, OLD.XEV);
       const a = JSON.stringify(L.getS());
       L.setS(JSON.parse(JSON.stringify(s))); L.seed(n);
-      drawEvent(L.getS(), { rng }, NEW.XEV);
+      drawEvent(L.getS(), { rng, client }, xev);
       expect(JSON.stringify(L.getS())).toBe(a);
     }
   }, 120_000);

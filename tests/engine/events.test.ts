@@ -9,7 +9,7 @@ const co = (name: string, month: number) => ({ ...fresh(), month, profile: { nam
 
 describe('event choices do not give the answer away', () => {
   it('every event has at least one best choice and a known risk level on each', () => {
-    expect(all).toHaveLength(25);
+    expect(all).toHaveLength(26);
     for (const e of all) {
       expect(e.best.length, e.k).toBeGreaterThan(0);
       for (const [, l, r, h] of e.o) { expect(l && h, e.k).toBeTruthy(); expect(['ต่ำ', 'กลาง', 'สูง'], e.k).toContain(r); }

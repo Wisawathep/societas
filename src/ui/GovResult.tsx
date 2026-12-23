@@ -8,7 +8,8 @@ export type GovResult =
   | { k: 'blk'; name: string }
   | { k: 'noref'; name: string; reqV: number }
   | { k: 'tech'; name: string; q: number }
-  | { k: 'won'; name: string; sme: boolean; score: number; n: number; pb: number; jv: boolean; price: number; mig: boolean; hid: number }
+  | { k: 'over'; name: string; price: number; budget: number }
+  | { k: 'won'; name: string; sme: boolean; score: number; n: number; pb: number; jv: boolean; price: number; mig: boolean; hid: number; /** Taken off in the negotiation when the bid was above the budget. */ cut?: number }
   | { k: 'lost'; name: string; score: number; best: number; rival: string; pass: number; n: number; smeMiss: boolean };
 
 /** A piece of a result: plain text, a line break, or text in <b>/<span> with a class. */
@@ -19,9 +20,11 @@ function segs(r: GovResult): Seg[] {
     case 'blk': return [`${r.name}: บริษัทของคุณ `, ['b', 'ไม่ผ่านคุณสมบัติ'], ' เพราะอยู่ในบัญชีผู้ทิ้งงาน'];
     case 'noref': return [`${r.name}: บริษัทของคุณ `, ['b', 'ไม่ผ่านคุณสมบัติ'], ` เพราะไม่มีหนังสือรับรองผลงานสัญญาเดียวถึง ${baht(r.reqV)} ตาม TOR`];
     case 'tech': return [`${r.name}: `, ['b', 'ไม่ผ่านเกณฑ์เทคนิค', 'bad'], ` ข้อเสนอได้ ${r.q.toFixed(0)} คะแนน ต่ำกว่าขั้นต่ำ ${CFG.TECH_PASS} จึงไม่ถูกนำราคามาพิจารณา (อ่าน TOR ให้ครบ ทุ่มเวลาเขียนข้อเสนอ และมี SA/PM ช่วย)`];
+    case 'over': return [`${r.name}: `, ['b', 'ไม่ได้งาน', 'bad'], ` ราคา ${baht(r.price)} สูงกว่าวงเงิน ${baht(r.budget)} เกิน 10% หน่วยงานรับราคานี้ไม่ได้`];
     case 'won': return [
       `${r.name}: `, ['b', 'ชนะ', 'ok'],
       ` ${r.sme ? 'ด้วยสิทธิ SME (ราคาสูงกว่ารายใหญ่ไม่เกิน 10%)' : 'คะแนนคุณ ' + r.score.toFixed(1) + ' สูงสุดจาก ' + r.n + ' ราย'} · วางหลักประกันสัญญา ${baht(r.pb)} ${r.jv ? ' · ส่วนของคุณหลังแบ่งพาร์ทเนอร์ ' + baht(r.price) : ' · ยื่นเองในนามบริษัท ได้เต็มมูลค่า'}`,
+      ...(r.cut ? ['br', ['span', `ราคาที่เสนอสูงกว่าวงเงิน หน่วยงานต่อรองลง ${baht(r.cut)} ให้เหลือเท่าวงเงิน`, 'warn']] as Seg[] : []),
       ...(r.mig ? ['br', ['span', `หมายเหตุ: ภาคผนวกที่คุณไม่ได้อ่านกำหนดให้ย้ายเอกสารเก่า 10 ปี งานเพิ่มอีก ${r.hid} แต้มงาน`, 'warn']] as Seg[] : []),
     ];
     case 'lost': return [

@@ -165,9 +165,28 @@ export function remitVat(s: GameState, c: MonthClose) {
 interface Due { a: number; m: number }
 interface Subcontract { fee: number; until: number; ids?: string[] }
 
+/** Working for another contractor until the subcontract ends, so not available for our own projects (review 2026-12-22 LG-14). */
+export const onSubcontract = (s: GameState, id: string): boolean => {
+  const sub = s.sub as Subcontract | null | undefined;
+  return !!sub && sub.until >= s.month && (sub.ids ?? []).includes(id);
+};
+
+/** Months after delivery that a government performance bond stays locked: the defect warranty (review 2026-12-22 LG-20). */
+export const BOND_HOLD = 12;
+interface BondDeal { pbond?: number; pbRet?: number; doneM?: number }
+const bondsDue = (s: GameState, m: number) => (s.deals as BondDeal[]).filter((d) => d.pbond && !d.pbRet && d.doneM && d.doneM + BOND_HOLD === m);
+/** Give back the bonds whose warranty period is over. */
+export function releaseBonds(s: GameState, c: MonthClose) {
+  for (const d of (s.deals as BondDeal[]).filter((d) => d.pbond && !d.pbRet && d.doneM && s.month >= d.doneM + BOND_HOLD)) {
+    d.pbRet = 1; s.bonds -= d.pbond!; s.cash += d.pbond!;
+    c.lines.push(['ได้รับหลักประกันสัญญาคืนหลังพ้นระยะรับประกัน 12 เดือน', d.pbond!]);
+  }
+}
+
 /** Calendar items: SSO ceiling notice, Songkran, audit fee, PND.50/51 payments, subcontract income, CIT refund. */
 export function calendarItems(s: GameState, c: MonthClose, activeProjects: number) {
   const cm = cal(s.month);
+  releaseBonds(s, c);
   if (cm === 1 && (yr(s.month) === 4 || yr(s.month) === 7))
     c.lines.push([`ประกันสังคม: เพดานค่าจ้างขึ้นเป็น ${baht(ssoCap(s.month) * 20)} เงินสมทบสูงสุด ${baht(ssoCap(s.month))}/คน/เดือน ตามกฎกระทรวง`, 0]);
   if (cm === 4 && activeProjects) c.lines.push(['เมษายน: วันหยุดสงกรานต์ งานโปรเจคเดินช้าลงราว 15%', 0]);
@@ -196,6 +215,8 @@ export function calendarItems(s: GameState, c: MonthClose, activeProjects: numbe
       c.lines.push([`รายได้งานช่วง (Subcontract) ${baht(sub.fee)} วางบิลแล้ว รับเงินเดือนหน้า`, 0]);
       c.dc += s.team.filter((p) => (sub.ids ?? []).includes(p.id)).reduce((a, p) => a + p.s + employerSso(p, s.month), 0);
     } else {
+      // the two people were locked in the subcontract (as 'sales'); now they are free (review 2026-12-22 LG-14)
+      for (const p of s.team) if ((sub.ids ?? []).includes(p.id) && p.as === 'sales') p.as = '';
       s.sub = null;
       c.lines.push(['งานช่วงครบกำหนด คนที่ไปช่วยกลับมาว่าง จัดงานใหม่ในหน้าทีม', 0]);
     }
@@ -276,6 +297,9 @@ export function debtService(s: GameState, c: MonthClose) {
     }
   }
 }
+
+/** Cost with no cash effect now (or already paid): joins the month's P&L at the next close (legacy xcost with paid). */
+export const addCost = (s: GameState, label: string, a: number) => { if (Math.round(a)) ((s.pend as [string, number][] | undefined) ??= []).push([label, Math.round(a)]); };
 
 /** Income earned between month ends joins the P&L and tax base at the next close (review 2026-12-22 LG-06). */
 export const addIncome = (s: GameState, label: string, a: number) => { ((s.pendRev as [string, number][] | undefined) ??= []).push([label, a]); };
@@ -448,8 +472,9 @@ export function forecast(s: GameState, n = 6, est: Inflow[] = []): ForecastRow[]
     const known = due('pnd51', m) + due('citDue', m) + (cal(m) === 4 && m > 12 ? auditFee(s) : 0) + (s.odUsed ? s.odUsed * odRate(s) : 0);
     const out = outflow(s) + vatNext + vin + known;
     vatNext = Math.max(0, vatOut - vin);
-    cash += rin + ein + mai + due('citRef', m) - out;
-    rows.push({ m, rin: rin + mai + due('citRef', m), ein, out, end: cash });
+    const back = due('citRef', m) + bondsDue(s, m).reduce((a, d) => a + d.pbond!, 0);
+    cash += rin + ein + mai + back - out;
+    rows.push({ m, rin: rin + mai + back, ein, out, end: cash });
   }
   return rows;
 }

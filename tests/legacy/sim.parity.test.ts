@@ -62,6 +62,16 @@ describe('project sim rules match the v10 build', async () => {
         const at = `game ${game} move ${guard} ${what}`;
         if (done) {
           const old = json<{ last: SM.SimState; sim: unknown; best: SideSave['best'] }>('{last:SS.simLast,sim:SS.sim,best:SS.best}');
+          // The score weighs spec by delivered value and gives no quality for nothing built, and the
+          // grade is capped (review 2026-12-22 LG-18): work out the new score from the legacy one.
+          const e = old.last.end!, ob0 = old.best.ba_p1!, built = Object.values(old.last.items).some((x) => x.built);
+          const spec = e.ds.find((x) => x[0] === 'spec')!, k = Math.min(1, e.value / 60);
+          expect(Math.abs(S.end!.ds.find((x) => x[0] === 'spec')![1] - spec[1] * k), at).toBeLessThanOrEqual(1);
+          spec[1] = S.end!.ds.find((x) => x[0] === 'spec')![1];
+          e.proc = Math.round(e.ds.reduce((a, x) => a + x[1], 0) / 4);
+          if (!built) e.qual = 0;
+          e.out = Math.round((e.value + e.trust + e.qual) / 3);
+          Object.assign(ob0, { proc: e.proc, out: e.out, g: SM.simGrade(e) });
           expect(S, at).toEqual(old.last);
           expect(old.sim).toBeNull();
           const b = SS.best.ba_p1!, ob = old.best.ba_p1!;

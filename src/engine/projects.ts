@@ -10,7 +10,7 @@ import { CFG } from './config';
 import { cal } from './calendar';
 import { clamp, type Rng } from './rng';
 import { whtRate } from './tax';
-import { burn, employerSso, expense, type MonthClose, type Receivable } from './finance';
+import { addCost, addIncome, burn, employerSso, expense, type MonthClose, type Receivable } from './finance';
 import { FIT_OK } from './sales';
 import type { Employee, GameState } from './state';
 import rolesJson from '../content/legacy/ROLES.json';
@@ -108,6 +108,38 @@ export function addReceivable(s: GameState, d: Deal, c: Client, pct: number, lab
   (s.recv as Receivable[]).push({ id: d.id, l: `${c.who}: ${label}`, a: base * (1 - w), v: base * CFG.VAT, wht: base * w, m });
 }
 
+/** Payment milestones after the deposit: [share of the work, share of the price]. */
+const milestones = (d: Deal, c: Client): [number, number][] => {
+  const t = TERMS[d.term ?? ''] ?? { d: 0, m: 0.4, f: 0.3 };
+  return c.type === 'gov' ? [[0.33, 0.3], [0.66, 0.4], [1, 0.3]] : [[0.5, t.m], [1, t.f]];
+};
+/** Everything billed on the project so far, before VAT (change requests are billed when agreed). */
+export function billedSoFar(d: Deal, c: Client): number {
+  const dep = vatIncluded(c) ? 0 : TERMS[d.term ?? '']?.d ?? 0, mile = milestones(d, c);
+  return netPrice(d.price, c) * (dep + (d.proj?.ms ?? []).reduce((a, i) => a + (mile[i]?.[1] ?? 0), 0)) + netPrice(n(d.crV), c);
+}
+
+export const isTerminated = (d: Deal) => !!d.termd;
+/**
+ * A contract ends early (stopped, abandoned, or the client went out of business): what was earned
+ * but will never be paid is written off, open invoices turn bad and the team is free at once. The
+ * same rule for private and government work (review 2026-12-22 LG-11, LG-13, LG-22).
+ */
+export function closeOut(s: GameState, d: Deal, c: Client, label: string) {
+  const p = d.proj!, open = (s.recv as Receivable[]).filter((r) => r.id === d.id);
+  const loss = n(p.rec) - billedSoFar(d, c) + open.reduce((a, r) => a + r.a + (r.wht || 0), 0);
+  if (loss > 0) addCost(s, label, loss);
+  else if (loss < -0.5) addIncome(s, 'เงินรับล่วงหน้าจากสัญญาที่ยุติ', -loss);
+  for (const r of open) {
+    const inv = ((s.inv as { no: number; st: string; pm?: number }[] | undefined) ?? []).find((x) => x.no === r.no);
+    if (inv) { inv.st = 'bad'; inv.pm = s.month; }
+  }
+  s.recv = (s.recv as Receivable[]).filter((r) => r.id !== d.id);
+  for (const x of s.team) if (x.as === d.id) x.as = '';
+  if (p.done < p.effort) { d.termd = 1; p.done = p.effort; }
+  p.ot = false; d.paused = false;
+}
+
 /** Market segment of a client (legacy `mseg`). */
 export const segment = (c: Client) => (c.type.startsWith('gov') ? 'govs' : c.budget >= 900000 ? 'corp' : 'sme');
 
@@ -115,12 +147,23 @@ export const segment = (c: Client) => (c.type.startsWith('gov') ? 'govs' : c.bud
 const dirVel = (e: ProjectEnv) => (e.dirOn('crunch') ? 1.1 : 1) * (e.dirOn('debt') ? 0.85 : 1) * (e.dirOn('review') ? 0.95 : 1);
 const dirDebt = (e: ProjectEnv) => (e.dirOn('review') ? 0.5 : 1) * (e.dirOn('crunch') ? 1.3 : 1);
 
+/** Work paused until the client pays starts again once nothing is owed (review 2026-12-22 LG-15). */
+function resumePaused(s: GameState, lines: MonthClose['lines'], e: ProjectEnv) {
+  for (const d of deals(s).filter((x) => x.paused && x.stage === 'won')) {
+    if (d.proj?.planM) d.proj.planM++; // the pause was the client's doing: the plan moves with it
+    if ((s.recv as Receivable[]).some((r) => r.id === d.id) || s.month < n(d.pausedM) + 2) continue;
+    d.paused = false;
+    lines.push([`${e.projName(d.id)}: ลูกค้าไม่มียอดค้างแล้ว เปิดงานต่อ`, 0]);
+  }
+}
+
 /**
  * The project step of the month close. Returns the projects worked on and OT pay, which the
  * finance close needs. Mutates the state and the MonthClose (lines, revenue, direct cost).
  */
 export function runProjects(s: GameState, c: MonthClose, e: ProjectEnv): { act: Deal[]; activeProjects: number; otCost: number } {
   const lines = c.lines, learn = learnOf(c, e);
+  resumePaused(s, lines, e);
   const act = deals(s).filter((d) => d.stage === 'won' && d.proj && d.proj.done < d.proj.effort && !d.paused);
   let otCost = 0;
   const ma = ((s.ma as Ma[] | undefined) ?? []);
@@ -186,16 +229,23 @@ export function runProjects(s: GameState, c: MonthClose, e: ProjectEnv): { act: 
     p.q = clamp(p.q + (isMgd ? 4 : 0) + (mem.some((x) => x.r === 'Project Manager (PM)') ? 3 : 0) + (mem.some((x) => x.r === 'Business Analyst (BA)') ? 2 : 0)
       + (mem.some((x) => x.r === 'System Analyst (SA)') ? 2 : 0) + mem.filter((x) => x.tr === 'ละเอียด').length * 2 - (p.ot ? 5 : 0)
       - (d.id === 'startup' && d.type !== 'tm' && !(d.facts ?? []).includes('change') ? 3 : 0), 20, 100);
-    const t = TERMS[d.term ?? ''] ?? { d: 0, m: 0.4, f: 0.3 };
-    const mile: [number, number][] = cl.type === 'gov' ? [[0.33, 0.3], [0.66, 0.4], [1, 0.3]] : [[0.5, t.m], [1, t.f]];
+    const mile = milestones(d, cl);
     p.ms = p.ms || [];
     mile.forEach(([th, pct], i) => {
       if (pct && !p.ms!.includes(i) && p.done >= th * p.effort) {
         p.ms!.push(i); (p.msM = p.msM || {})[i] = s.month;
-        const fail = e.rng() * 100 > p.q + 10 + qa + (d.ko && d.ko.acc ? 15 : 0) + (d.uat && s.month - d.uat <= 2 ? 15 : 0);
-        const m = s.month + (cl.pay || 1) + (fail ? 1 : 0);
+        const gov = vatIncluded(cl), fail = e.rng() * 100 > p.q + (gov ? 10 : PRIVATE.accept) + qa + (d.ko && d.ko.acc ? 15 : 0) + (d.uat && s.month - d.uat <= 2 ? 15 : 0);
+        const late = !gov && e.rng() < PRIVATE.late * (d.ko && d.ko.acc ? 0.5 : 1) * (has(s, 'Account Manager') ? 0.5 : 1) ? 1 + Math.floor(e.rng() * 2) : 0;
+        const m = s.month + (cl.pay || 1) + (fail ? 1 : 0) + late;
         addReceivable(s, d, cl, pct, `งวดที่ ${i + 1}`, m);
         lines.push([`ส่งมอบงวด ${i + 1}: ${cl.who}${fail ? ' (ตรวจรับไม่ผ่านรอบแรก ต้องแก้ เงินเลื่อน)' : ''}`, 0]);
+        if (fail && !gov) {
+          const x = Math.max(1, Math.round(p.effort * PRIVATE.rework));
+          p.effort += x;
+          lines.push([`${e.projName(d.id)}: แก้งานตามผลตรวจรับ งานเพิ่ม ${x} แต้มโดยไม่ได้เงินเพิ่ม (เกณฑ์ตรวจรับใน Kick-off, UAT และ QA ช่วยลดโอกาสนี้)`, 0]);
+          learn('uat');
+        }
+        if (late) { lines.push([`${cl.who} แจ้งว่ารอบวางบิลเต็ม จะจ่ายงวด ${i + 1} ช้ากว่ากำหนด ${late} เดือน`, 0]); learn('cashcycle'); }
       }
     });
     p.hd = (p.hd || []).concat(Math.round(p.done));
@@ -214,6 +264,14 @@ export function runProjects(s: GameState, c: MonthClose, e: ProjectEnv): { act: 
   return { act, activeProjects: act.length, otCost };
 }
 
+/**
+ * Private clients are not risk-free (review 2026-12-22 LG-09): points added to quality in the
+ * acceptance test (government: 10), unpaid rework after a failed one (share of the effort), and
+ * the chance to pay an instalment 1-2 months late (halved by agreed acceptance criteria and by an
+ * Account Manager).
+ */
+export const PRIVATE = { accept: -15, rework: 0.2, late: 0.4 };
+
 const misfit = (d: Deal) => d.fit !== undefined && d.fit < FIT_OK;
 
 /** Project finished: bond back, code library, actual GM, post-delivery bugs, warranty or MA offer, reputation, portfolio. */
@@ -227,7 +285,7 @@ function deliver(s: GameState, c: MonthClose, e: ProjectEnv, d: Deal, cl: Client
     lines.push([`${e.projName(d.id)}: ส่งงานครบตามสเปก แต่ขอบเขตไม่ตรงกับ Pain จริง ลูกค้าพอใจ ${Math.round(p.q)}/100`, 0]);
     learn('jtbd');
   }
-  if (d.pbond && !d.pbRet) { d.pbRet = 1; s.bonds -= d.pbond; s.cash += d.pbond; lines.push(['ได้รับหลักประกันสัญญาคืนหลังส่งมอบครบ', d.pbond]); }
+  if (d.pbond && !d.pbRet) lines.push([`หลักประกันสัญญา ${Math.round(d.pbond).toLocaleString('th-TH')} ฿ ยังล็อกอยู่จนพ้นระยะรับประกัน 12 เดือน`, 0]);
   if (d.ip === 'keep') {
     const lib = ((s.lib as Record<string, number> | undefined) ??= {});
     lib[segment(cl)] = (lib[segment(cl)] || 0) + 1;

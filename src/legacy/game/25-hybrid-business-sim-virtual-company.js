@@ -11,7 +11,7 @@ const MTAG={client:'ลูกค้า',gov:'ภาครัฐ',team:'ทีม
 function mail(from,tag,subj,body,o={}){S.mail=S.mail||[];const id='m'+(S.mailN=(S.mailN||0)+1);
  S.mail.unshift({id,m:S.month,from,tag,subj,body:String(body||''),read:false,need:!!o.need,done:!o.need,chk:o.chk||null,act:o.act||null,res:'',pe:o.pe||(tag==='mkt'?'E':null),cy:o.cy||null});
  if(S.mail.length>150)S.mail.length=150;return id}
-const EVX={cr:['ลูกค้าที่กำลังทำโครงการ','client'],late:['ฝ่ายบัญชีของลูกค้า','client'],startupcash:['คุณแพร (สตาร์ทอัพ)','client'],poach:['ฝ่าย HR','team'],burnout:['หัวหน้าทีมพัฒนา','team'],investor:['นักลงทุน','inv'],pdpa:['ผู้แจ้งเหตุภายนอก','client'],broker:['สายโทรศัพท์ไม่ระบุชื่อ','gov'],
+const EVX={cr:['ลูกค้าที่กำลังทำโครงการ','client'],late:['ฝ่ายบัญชีของลูกค้า','client'],startupcash:['คุณแพร (สตาร์ทอัพ)','client'],poach:['ฝ่าย HR','team'],burnout:['หัวหน้าทีมพัฒนา','team'],investor:['นักลงทุน','inv'],pdpa:['ผู้แจ้งเหตุภายนอก','client'],broker:['สายโทรศัพท์ไม่ระบุชื่อ','gov'],govcr:['คณะกรรมการตรวจรับ (หน่วยงานรัฐ)','gov'],
  outage:['ทีม DevOps','team'],ipask:['ลูกค้า','client'],undercut:['ฝ่ายขาย','team'],conflict:['หัวหน้าทีมพัฒนา','team'],promote:['ฝ่าย HR','team'],leavereq:['ฝ่าย HR','team'],weekend:['ลูกค้า','client'],pocask:['ลูกค้า','client'],leak:['ทีมงาน','team'],subcon:['บริษัทพาร์ทเนอร์','client'],resign:['ฝ่าย HR','team'],estimate:['COO','exec'],uatdelay:['ลูกค้า','client'],sunk:['COO','exec'],referral:['ลูกค้าเดิม','client'],acquire:['นักลงทุน','inv']};
 function evMail(e,h,b){const f=EVX[e.k]||['ทีมงาน','team'];const tg=EVTAG[e.k]||[];if(e.mid&&(S.mail||[]).some(m=>m.id===e.mid&&!m.done))S.evMail=e.mid;else{S.evMail=mail(f[0],f[1],h,b,{need:true,chk:'ev',pe:tg[0],cy:tg[1]});e.mid=S.evMail;S.mail[0].read=true}e.h=h;if(tg.length)learn1(['cynefin','pestel']);
  return {from:f[0],month:mLab(S.month),pe:tg[0],cy:tg[1]}} // mail header of the event pop-up (src/ui/modals.tsx EventMail)
@@ -148,17 +148,14 @@ function fiveDo(){const seg=$('ffSeg').value,r=FF.map(([k])=>+$('ff-'+k).value);
 const GROWTH={pen:['เจาะตลาดเดิม (Market Penetration)','ขายลูกค้ากลุ่มเดิมให้มากขึ้น โอกาสลูกค้าติดต่อเข้ามา +8% โตช้าเมื่อตลาดอิ่มตัว','ต่ำ'],
  mdev:['ขยายตลาดใหม่ (Market Development)','เลือกลูกค้ากลุ่มใหม่ 1 กลุ่ม กลุ่มนั้นติดต่อมาบ่อยขึ้นมาก แต่ 6 เดือนแรกยังไม่มีผลงานอ้างอิง โอกาสปิดดีล −5%','กลาง'],
  pdev:['พัฒนาสินค้าของตัวเอง (Product Development)','ลงทุนสร้าง SaaS เดือนละ 80,000 บาท 6 เดือน จากนั้นมีรายได้รายเดือน (MRR) ที่โตหรือหดตามตลาด SME','สูง'],
- div:['กระจายธุรกิจ (Diversification)','เปิดสถาบันอบรมไอที ได้รายได้เสริมหลังเดือนที่ 3 แต่ CEO เสียสมาธิ แต้มเวลาเหลือ 9 ทุกเดือน','สูง']};
+ div:['กระจายธุรกิจ (Diversification)','เปิดสถาบันอบรมไอที ลงทุนเดือนละ 70,000 บาท 3 เดือน จากนั้นรายได้ขึ้นลงตามคนสมัคร มีค่าสถานที่และผู้สอนทุกเดือน และอาจต้องปิดตัว แต้มเวลาเหลือ 9 ทุกเดือน','สูง']};
 function growthDo(){const k=document.querySelector('input[name=gw]:checked')?.value,tg=$('gwSeg')?.value,why=($('gwWhy')?.value||'').trim();if(!k)return toast('เลือกทิศทางก่อน');if(S.growth&&S.growth.k===k&&(k!=='mdev'||S.growth.seg===tg))return toast('ทิศทางนี้คือแผนปัจจุบันอยู่แล้ว');if(!spend(2))return;
  if(S.growth&&S.growth.k==='pdev'&&k!=='pdev')log('หยุดพัฒนาสินค้า SaaS เงินที่ลงไปแล้วคือ Sunk cost');
  S.growth={k,m:S.month,seg:k==='mdev'?tg:null,mrr:0};learn('ansoff');if(k==='pdev'){learn('product');learn1(['mrr','chasm'])}if(k==='div')learn1(['corecomp']);
  comp('strat',(why.length>=20?40:15)+(Object.keys(S.five||{}).length?40:0)+(k==='pdev'&&S.cash<burn()*6?0:20));
  S.plans.push({...plan(),v:plan().v+1,m:S.month,reason:`ทิศทางเติบโต: ${GROWTH[k][0]}${k==='mdev'?' → '+SEGN[tg]:''}${why?' · '+why:''}`});
  log(`กำหนดทิศทางเติบโต: ${GROWTH[k][0]}`);render();save();showQueue()}
-function growthMonth(cost,lines){const g=S.growth;if(!g)return 0;let r=0;const age=S.month-g.m;
- if(g.k==='pdev'){if(age<6)cost(`ลงทุนพัฒนาสินค้า SaaS (เดือนที่ ${age+1}/6)`,80000);else{if(!g.mrr){g.mrr=15000;lines.push(['เปิดตัวสินค้า SaaS ได้ลูกค้ากลุ่มแรก',0]);learn('mrr')}else{const gr=((S.mkt||{}).sme||1)*(.06+rnd()*.12)-(.03+rnd()*.03);g.mrr=Math.max(0,Math.min(400000,g.mrr*(1+gr)))}r=Math.round(g.mrr);lines.push(['รายได้ SaaS รายเดือน (MRR)',r]);cost('ค่า Cloud และซัพพอร์ตสินค้า',Math.round(r*.2))}}
- if(g.k==='div'&&age>=3){r=30000+Math.round(rnd()*30000);lines.push(['รายได้สถาบันอบรม',r])}
- return r}
+// growthMonth: src/engine/growth.ts
 // renderStrat2() is React now (src/ui/StrategyBi.tsx)
 // ----- Learning & evaluation -----
 const LG=[['Business & Strategic Thinking',['biz','strat','dec','comm'],'biz'],['Finance & Business Management',['fin','risk'],'fin'],['Systems Thinking & Software Business',['ops','people'],'sys']];
@@ -184,7 +181,7 @@ function blindSpots(){const R=[],dl=S.dlog||[];
 // renderLearn() is React now (src/ui/Learn.tsx)
 let QZ=null;
 function quizQ(){const o=outflow(),rw=o?S.cash/o:0,cp=Math.max(10000,Math.round(costPt()/1000)*1000),gm=plan().gm/100,r=n=>Math.round(n/1000)*1000,f=burn();
- const ms=Object.keys(SEGN).sort((a,b)=>((S.mkt||{})[b]||1)-((S.mkt||{})[a]||1))[0];
+ const ms=ENGINE.topSegment(S.mkt,Object.keys(SEGN)),eq='ทุกกลุ่มเท่ากัน';
  const Q=[
   {k:'f1',c:'fin',q:`เงินสดตอนนี้ ${B(S.cash)} เงินออกต่อเดือน ${B(o)} ถ้าไม่มีเงินเข้าเลย บริษัทอยู่ได้อีกกี่เดือน`,a:`${rw.toFixed(1)} เดือน`,w:[`${(rw*1.5+1).toFixed(1)} เดือน`,`${(rw/2).toFixed(1)} เดือน`,`${(rw+3).toFixed(1)} เดือน`],ex:'Runway = เงินสด ÷ เงินออกต่อเดือน ไม่รวมเงินที่ลูกค้ายังไม่จ่าย เพราะยังไม่แน่นอน',card:'runway'},
   {k:'f2',c:'fin',q:`งานหนึ่งมีต้นทุนทีม ${B(cp*20)} ต้องการกำไรขั้นต้น ${Math.round(gm*100)}% ควรตั้งราคาเท่าไหร่`,a:B(r(cp*20/(1-gm))),w:[B(r(cp*20*(1+gm))),B(r(cp*20)),B(r(cp*20*(1+gm/2)))],ex:'ราคา = ต้นทุน ÷ (1 − GM) ถ้าใช้ต้นทุน × (1 + GM) กำไรขั้นต้นจริงจะต่ำกว่าเป้า เพราะ GM คิดเทียบกับราคา ไม่ใช่ต้นทุน',card:'margin'},
@@ -196,14 +193,14 @@ function quizQ(){const o=outflow(),rw=o?S.cash/o:0,cp=Math.max(10000,Math.round(
   {k:'b2',c:'biz',q:'ลูกค้าบอกว่า "อยากได้แอปเหมือนเชนใหญ่" คำถามไหนช่วยหามูลค่าของงานได้ดีที่สุด',a:'"ถ้าปัญหานี้แก้ได้ จะเพิ่มรายได้หรือลดต้นทุนเท่าไหร่ครับ"',w:['"อยากได้สีอะไรครับ"','"มีงบเท่าไหร่ครับ"','"ใช้ iOS หรือ Android ครับ"'],ex:'คำถาม Need-payoff ของ SPIN ทำให้ลูกค้าพูดถึงมูลค่าเอง ใช้อธิบายราคาได้ดีกว่าการเทียบต้นทุน',card:'spin'},
   {k:'b3',c:'biz',q:'บริษัทรับจ้างทำระบบ แล้วตัดสินใจสร้าง SaaS ขายลูกค้ากลุ่มเดิม ตาม Ansoff Matrix คือกลยุทธ์อะไร',a:'Product Development',w:['Market Penetration','Market Development','Diversification'],ex:'สินค้าใหม่ + ตลาดเดิม = Product Development ความเสี่ยงอยู่ที่ต้องลงทุนก่อนมีรายได้',card:'ansoff'},
   {k:'b4',c:'biz',q:'ลูกค้าขอส่วนลด 15% โดยไม่ให้อะไรตอบแทน ตามหลัก BATNA ควรทำอย่างไร',a:'ให้ส่วนลดแลกกับสิ่งที่มีค่ากับเรา เช่น มัดจำเพิ่ม',w:['ลดให้ทันทีเพื่อปิดดีล','ปฏิเสธและเดินออกทันที','ลดให้แต่ตัดขอบเขตเงียบๆ'],ex:'การให้ส่วนลดฟรีสอนลูกค้าว่าราคาต่อได้เสมอ การแลกเปลี่ยนรักษามูลค่าและได้ประโยชน์คืน',card:'batna'},
-  {k:'b5',c:'biz',q:'ตามข้อมูลวิเคราะห์ตลาดในหน้ากลยุทธ์ ปีนี้ลูกค้ากลุ่มไหนมีความต้องการสูงที่สุด',a:SEGN[ms],w:Object.keys(SEGN).filter(k=>k!==ms).map(k=>SEGN[k]).concat(['ทุกกลุ่มเท่ากัน']),ex:'CEO ควรอ่านสภาพแวดล้อมก่อนเลือกกลยุทธ์ (Environmental Scanning) ข้อมูลนี้อัปเดตทุกมกราคมในหน้ากลยุทธ์',card:'pestel'},
+  {k:'b5',c:'biz',q:'ตามข้อมูลวิเคราะห์ตลาดในหน้ากลยุทธ์ ปีนี้ลูกค้ากลุ่มไหนมีความต้องการสูงที่สุด',a:SEGN[ms]||eq,w:Object.keys(SEGN).filter(k=>k!==ms).map(k=>SEGN[k]).concat(ms==='same'?[]:[eq]),ex:'CEO ควรอ่านสภาพแวดล้อมก่อนเลือกกลยุทธ์ (Environmental Scanning) ข้อมูลนี้อัปเดตทุกมกราคมในหน้ากลยุทธ์',card:'pestel'},
   {k:'s1',c:'sys',q:'โครงการช้า CEO สั่ง OT ต่อเนื่อง 3 เดือน ผลที่มักตามมาคืออะไร',a:'ทีมล้า บั๊กเพิ่ม ต้องแก้งานซ้ำ จนช้ากว่าเดิม',w:['งานเสร็จเร็วขึ้นตลอดไป','ไม่มีผลอะไร','ลูกค้าจ่ายเงินเร็วขึ้น'],ex:'วงจรแบบ "Fixes that Fail": การแก้ที่ได้ผลระยะสั้นสร้างปัญหาใหม่ที่ย้อนกลับมาทำให้ปัญหาเดิมแย่ลง',card:'archetype'},
   {k:'s2',c:'sys',q:'โครงการช้า 2 เดือน การเพิ่ม Developer ใหม่ 3 คนตอนนี้มักให้ผลอย่างไร',a:'ช่วงแรกช้าลง เพราะต้องสอนงานและประสานงานมากขึ้น',w:['เร็วขึ้น 3 เท่าทันที','เร็วขึ้นตามจำนวนคน','ไม่มีผลใดๆ'],ex:'Brooks\' Law: การเพิ่มคนในโครงการซอฟต์แวร์ที่ช้าอยู่แล้วมักทำให้ช้าลงอีก',card:'brooks'},
   {k:'s3',c:'sys',q:'ถ้าทุกคนในทีมถูกจัดงานเต็ม 100% ตลอดเวลา จะเกิดอะไรขึ้นเมื่อมีงานด่วนเข้ามา',a:'งานด่วนต้องรอคิว ทุกอย่างช้าลงเป็นลูกโซ่',w:['ทีมรับได้ทันที','กำไรเพิ่มขึ้นเสมอ','ลูกค้าจะยกเลิกงานด่วนเอง'],ex:'ระบบที่ไม่มีช่องว่างจะเกิดคิวยาวเมื่อ Utilization ใกล้ 100% บริษัทบริการจึงมักตั้งเป้าราว 70–85%',card:'util'},
   {k:'s4',c:'sys',q:'ไม่มี QA ในโครงการ ผลเสียจะเห็นชัดตอนไหน',a:'ตอนตรวจรับและหลังส่งมอบ',w:['วันแรกที่เริ่มงาน','ไม่มีผลเสีย','ตอนเซ็นสัญญา'],ex:'ผลล่าช้า (Delay): การตัดสินใจวันนี้ส่งผลหลายเดือนต่อมา คนจึงมองไม่เห็นความเชื่อมโยง',card:'systems'},
   {k:'s5',c:'sys',q:'บริษัทมี Senior Developer คนเดียวที่รู้ทุกระบบ ความเสี่ยงนี้เรียกว่าอะไร',a:'Bus factor = 1',w:['Technical debt','Scope creep','Brooks\' Law'],ex:'ถ้าคนเดียวหายไป งานหยุด แก้ด้วยการกระจายความรู้ เอกสาร และ Code review',card:'busfactor'},
   {k:'s6',c:'sys',q:'งานคุณภาพดีทำให้ลูกค้าแนะนำต่อ บริษัทได้งานมากขึ้นและมีเงินจ้างคนเก่ง ซึ่งทำให้งานดีขึ้นอีก วงจรนี้เป็นแบบใด',a:'วงจรเสริมแรง (Reinforcing loop)',w:['วงจรสมดุล (Balancing loop)','ไม่ใช่วงจร','Scope creep'],ex:'วงจรเสริมแรงพาให้ดีขึ้นเรื่อยๆ หรือแย่ลงเรื่อยๆ ถ้าคุณภาพตก วงจรเดียวกันจะหมุนกลับทางลบ',card:'systems'}];
- const c=['fin','biz','sys'][(S.quiz||[]).length%3],pool=Q.filter(x=>x.c===c),seen=(S.quiz||[]).map(x=>x.k);
+ const c=['fin','biz','sys'][(S.quiz||[]).length%3],pool=Q.filter(x=>x.c===c&&(ms||x.k!=='b5')),seen=(S.quiz||[]).map(x=>x.k);
  return pool.find(x=>!seen.includes(x.k))||pick(pool)}
 function quiz(){if(S.quizM===S.month)return toast('เดือนนี้ทำแบบทดสอบแล้ว');QZ=quizQ();QZ.opts=[QZ.a,...QZ.w.slice(0,3)].map((t,i)=>[t,i===0]).sort(()=>rnd()-.5);
  modal('',{k:'quiz',c:QZ.c,q:QZ.q,opts:QZ.opts.map(([t])=>t)})}

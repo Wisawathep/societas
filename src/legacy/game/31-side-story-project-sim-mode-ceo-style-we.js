@@ -30,7 +30,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-ss]');if(!
 // ----- achievements -----
 const ACG={sales:'การขายและลูกค้า',gov:'งานภาครัฐ',del:'ส่งมอบโครงการ',fin:'การเงิน',ppl:'คนและทีม',str:'กลยุทธ์และการอยู่รอด',lrn:'การเรียนรู้'};
 const ATIER={b:['ทองแดง',10],s:['เงิน',25],g:['ทอง',50]};
-const aWon=()=>S.deals.filter(d=>d.stage==='won'),aGov=d=>{const c=CLIENTS[d.id];return !!(c&&String(c.type||'').startsWith('gov'))},aDone=d=>d.stage==='won'&&d.proj&&d.proj.done>=d.proj.effort;
+const aWon=()=>S.deals.filter(d=>d.stage==='won'),aGov=d=>{const c=CLIENTS[d.id];return !!(c&&String(c.type||'').startsWith('gov'))},aDone=d=>d.stage==='won'&&!d.termd&&d.proj&&d.proj.done>=d.proj.effort;
 const aN=(x,g)=>[Math.min(+x||0,g),g],aB=x=>[x?1:0,1];
 const ACH=[
  {id:'deal1',g:'sales',t:'ดีลแรก',d:'เซ็นสัญญากับลูกค้ารายแรก',tr:'b',c:'spin',f:()=>aN(aWon().length,1)},

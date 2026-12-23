@@ -101,12 +101,20 @@ export interface BidResult {
   all: number[]; big: boolean[]; qual: number[]; pass: boolean[]; score: number[];
   /** Index of the best score (0 = us). */
   bi: number; W: number; won: boolean; smeWin: boolean;
+  /** Our price is so far above the budget that the agency cannot accept it. */
+  over: boolean;
+  /** Contract price if we win: a price above the budget is negotiated down to it. */
+  price: number;
   /** We lost a price-only tender to a big firm within 10% but could not use the SME preference. */
   smeMissed: boolean;
 }
 
+/** Prices up to this share above the budget can still be negotiated down to it (review 2026-12-22 LG-08). */
+export const BID_OVER = 0.1;
+
 /** Evaluate an e-Bidding tender: competitor prices and scores are drawn from rng. */
 export function evaluateBids(x: BidInput, rng: Rng): BidResult {
+  const over = x.price > x.budget * (1 + BID_OVER) + 1, price = Math.min(x.price, x.budget);
   const comp = Array.from({ length: x.nComp }, () => x.budget * (0.82 + rng() * 0.15));
   const big = comp.map(() => rng() < 0.45);
   const W = x.w;
@@ -117,12 +125,13 @@ export function evaluateBids(x: BidInput, rng: Rng): BidResult {
   const score = all.map((p, i) => (pass[i] ? W * 100 * min / p + (1 - W) * qual[i]! : -1));
   let bi = 0;
   score.forEach((s, i) => { if (s > score[bi]!) bi = i; });
-  if (!pass[0]) return { all, big, qual, pass, score, bi, W, won: false, smeWin: false, smeMissed: false };
+  if (!pass[0]) return { all, big, qual, pass, score, bi, W, won: false, smeWin: false, over, price, smeMissed: false };
   let won = bi === 0 && !x.cheat, smeWin = false;
   const close = W === 1 && !!big[bi - 1] && x.price <= all[bi]! * (1 + CFG.SME_PREF);
   if (!won && !x.cheat && close && x.sme) { won = true; smeWin = true; }
   const smeMissed = !won && close && !x.sme;
-  return { all, big, qual, pass, score, bi, W, won, smeWin, smeMissed };
+  if (over) won = smeWin = false;
+  return { all, big, qual, pass, score, bi, W, won, smeWin, over, price, smeMissed };
 }
 
 /** Chance to close by pipeline stage (legacy PROB). Stages not listed count as 0. */

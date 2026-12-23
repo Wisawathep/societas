@@ -1,6 +1,6 @@
 // ---------- long-play events (each grounded in a learning card) ----------
 const actP=()=>S.deals.filter(d=>d.stage==='won'&&d.proj&&d.proj.done<d.proj.effort);
-const doneP=()=>S.deals.filter(d=>d.stage==='won'&&d.proj&&d.proj.done>=d.proj.effort);
+const doneP=()=>ENGINE.deliveredProjects(S);
 
 // event rules and text: src/engine/events.ts + src/content/events.json (ENGINE.xevTable keeps the legacy XEV shape)
 const XENV={rng:rnd,client:id=>CLIENTS[id],projName:id=>projName(id),money:n=>B(n),rp:x=>rp(x),repAdj:(x,s,w,v)=>repAdj(x,s,w,v),xcost:(l,a,p)=>xcost(l,a,p),learn:k=>learn(k),addRecv:(d,p,l,m)=>addRecv(d,p,l,m),genClient:(i,k)=>genClient(i,k),addLead:id=>addLead(id),blkSet:w=>blkSet(w),invPaid:r=>invPaid(r),abandon:(d,w)=>abandon(d,w),repAll:()=>repAll()};

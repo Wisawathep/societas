@@ -52,7 +52,7 @@ describe('a scope that misses the real pain (review 2026-12-22 LG-03)', () => {
       expect(x.d.doneM).toBe(3);
       expect(x.p.q).toBeGreaterThan(70);
       expect(x.rep).toContain(6);
-      expect(x.draws()).toBe(1); // no extra random draw: only the milestone check
+      expect(x.draws()).toBe(3); // no extra random draw: only the milestone: acceptance and late payment
     }
   });
 });

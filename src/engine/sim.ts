@@ -291,16 +291,20 @@ export function score(S: SimState, D: SimDef): SimScore {
   const wb = D.wants.filter((w) => I[w.id] && I[w.id]!.built).length;
   const scope = Math.max(0, Math.min(100, 100 - wb * 25 - S.cr.free * 15 - S.cr.rej * 10 + (S.prior && S.prior <= 4 ? 0 : -15)));
   const built = Object.values(I).filter((x) => x.built);
-  const spec = built.length ? Math.round(built.filter((x) => x.ac).length / built.length * 70 + built.filter((x) => x.ref).length / built.length * 30) : 0;
+  // Good specs count in full only once they cover enough of the clinic's needs (review 2026-12-22 LG-18)
+  const val = value(S, D);
+  const spec = built.length ? Math.round(Math.min(1, val / 60) * (built.filter((x) => x.ac).length / built.length * 70 + built.filter((x) => x.ref).length / built.length * 30)) : 0;
   const ds: [string, number][] = [['elicit', elicit], ['stake', stake], ['scope', scope], ['spec', spec]];
   const proc = Math.round(ds.reduce((a, [, v]) => a + v, 0) / 4);
-  const val = value(S, D);
   const trust = Math.round(D.st.reduce((a, s) => a + S.st[s.id]!.sup * s.inf, 0) / D.st.reduce((a, s) => a + s.inf, 0));
-  const defs = built.filter((x) => x.def).length, qual = Math.max(0, 100 - defs * 12);
+  const defs = built.filter((x) => x.def).length, qual = built.length ? Math.max(0, 100 - defs * 12) : 0;
   const waste = D.wants.filter((w) => I[w.id] && I[w.id]!.built).reduce((a, w) => a + w.eff, 0);
   const out = Math.round((val + Math.min(100, trust) + qual) / 3);
   return { ds, proc, value: val, trust: Math.min(100, trust), qual, defs, waste, out, idle: S.idle };
 }
+
+/** Grade of a finished project: the process score, but at most B while under half of the value is delivered (LG-18). */
+export const simGrade = (sc: Pick<SimScore, 'proc' | 'value'>) => { const g = grade(sc.proc); return sc.value < 50 && (g === 'S' || g === 'A') ? 'B' : g; };
 
 /** Cards every finished BA project hands out besides the scenario's own. */
 export const SIM_CARDS = ['ba_stake', 'ba_moscow', 'ba_ac', 'ba_change'];
@@ -311,7 +315,7 @@ export function finish(SS: SideSave, S: SimState, D: SimDef, now: number, learn:
   S.end = sc; S.done = 1;
   Object.keys(D.cards).forEach(learn); SIM_CARDS.forEach(learn);
   const b = SS.best[S.id];
-  if (!b || sc.proc > b.proc) SS.best[S.id] = { proc: sc.proc, out: sc.out, g: grade(sc.proc), at: now };
+  if (!b || sc.proc > b.proc) SS.best[S.id] = { proc: sc.proc, out: sc.out, g: simGrade(sc), at: now };
   SS.simLast = S; SS.sim = null;
   return sc;
 }

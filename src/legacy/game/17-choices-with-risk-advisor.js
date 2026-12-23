@@ -13,7 +13,7 @@ function evalDec(kind,title,sc,why){const dims=DIMS.map((n,i)=>[n,sc[i][0],sc[i]
 let CONT=null;
 function reflect(e,then){if(mode()==='blind'){then();return}CONT=then;modal('',{k:'reflect',title:e.title,dims:e.dims,score:e.score,why:e.why})}
 // project status (Earned Value)
-function pstat(d,truth){const p=d.proj;if(p.done>=p.effort)return{s:'Completed',c:'ok'};if(d.paused)return{s:'On Hold',c:'warn'};
+function pstat(d,truth){const p=d.proj;if(d.termd)return{s:'ยุติแล้ว',c:'bad'};if(p.done>=p.effort)return{s:'Completed',c:'ok'};if(d.paused)return{s:'On Hold',c:'warn'};
  const el=S.month-(p.start||d.wonM||S.month),pv=Math.min(1,el/(p.planM||3))*p.effort;if(pv<=0)return{s:'Not Started',c:'',spi:null};
  const spi=p.done/pv,lv=spi>=.95?0:spi>=.8?1:2,known=truth||d.audit===S.month||S.team.some(x=>x.as===d.id&&x.r==='Project Manager (PM)'),shown=known?lv:Math.max(0,lv-1);
  return{s:['On Track','At Risk','Delayed'][shown],c:['ok','warn','bad'][shown],spi:known?spi:null,known,real:lv}}

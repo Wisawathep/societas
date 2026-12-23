@@ -18,7 +18,7 @@ function company(r: Rng, base: any) {
   const s = JSON.parse(JSON.stringify(base));
   const ri = (a: number, b: number) => a + Math.floor(r() * (b - a + 1));
   s.month = ri(1, 30); s.cash = ri(-300000, 3000000); s.ap = ri(0, 6);
-  s.profile = { name: 'ParityCo', color: '#e0001b', office: 'cowork', ceo: 'dev', fund: 'save', len: pick(r, [0, 12, 36]), focus: pick(r, ['gov', 'priv', 'st']), mode: pick(r, ['guided', 'real', 'blind']) };
+  s.profile = { name: 'ParityCo', color: '#e0001b', office: 'cowork', ceo: 'dev', fund: 'save', len: pick(r, [0, 12, 36]), focus: pick(r, ['priv', 'priv', 'st']), mode: pick(r, ['guided', 'real', 'blind']) };
   s.plans = [{ strat: 'diff', gm: 40, rev: 400000, swot: {}, v: 1, m: 1 }];
   s.team = Array.from({ length: ri(1, 7) }, (_, i) => ({ id: 'p' + i, n: 'คน' + i, r: pick(r, ROLES), k: ri(1, 5), s: ri(20, 90) * 1000, m: ri(30, 95), tr: '', h: 1, tm: 3, as: '' }));
   s.govRef = pick(r, [0, 0, 1500000]);
@@ -28,7 +28,13 @@ function company(r: Rng, base: any) {
     s.deals.push({ id, stage: st, wonM: s.month - ri(0, 4), price: ri(3, 20) * 100000, facts: [], meet: 0, term: '30/40/30', proj: { done: ri(0, 30), effort: ri(20, 60), q: ri(40, 90), start: s.month - 1, planM: 3, ms: [], rec: 0 } });
     if (st === 'won') for (const p of s.team) if (r() < 0.4) p.as = id;
   }
-  if (r() < 0.6) s.deals.push({ id: 'gov', stage: 'bid', decide: s.month, way: pick(r, ['jv', 'self']), price: pick(r, [1600000, 2000000, 2300000]), qual: ri(0, 1), facts: ['req', 'crit', 'ref', 'pay', 'fine', 'bond', 'mig'].filter(() => r() < 0.6), meet: 0 });
+  for (const d of s.deals) {
+    // Rules changed on purpose (review 2026-12-22): private milestones (LG-09), the startup closing
+    // down (LG-22) and change requests of agencies (LG-16) are tested in tests/engine/money-rules.test.ts
+    if (d.stage === 'won') { d.proj.effort += 400; if (d.id === 'startup' || d.id === 'district') d.stage = 'lead'; }
+  }
+  for (const p of s.team) if (p.as === 'startup' || p.as === 'district') p.as = '';
+  if (r() < 0.6) s.deals.push({ gcrEv: 1, id: 'gov', stage: 'bid', decide: s.month, way: pick(r, ['jv', 'self']), price: pick(r, [1600000, 2000000, 2300000]), qual: ri(0, 1), facts: ['req', 'crit', 'ref', 'pay', 'fine', 'bond', 'mig'].filter(() => r() < 0.6), meet: 0 });
   if (r() < 0.1) s.blk = { until: s.month + 2 };
   return s;
 }

@@ -48,6 +48,8 @@ describe('TOR and e-Bidding pop-ups match the v10 build', async () => {
   };
   // the SME line follows the SME-GP rules of 1 Oct 2026 now (review 2026-12-22 H3)
   const noSme = (h: string) => h.replace(/สถานะ SME: [^]*? · ข้อเสนอเทคนิค/, 'สถานะ SME · ข้อเสนอเทคนิค');
+  // new notes: price above the budget, working capital, when the bond comes back (LG-08, LG-09, LG-20)
+  const noNew = (h: string) => noSme(h).replace(/<p[^>]*id="g(Over|Cash)"[^>]*>.*?<\/p>/g, '').replace(' และได้คืนหลังส่งมอบ 12 เดือน', '');
   const base = L.getS();
   const r = mulberry32(54);
   const states = Array.from({ length: 50 }, () => company(r, base));
@@ -77,10 +79,10 @@ describe('TOR and e-Bidding pop-ups match the v10 build', async () => {
         return out;
       };
       const a = run(OLD, s, i, f), b = run(NEW, s, i, f), n = a.out.length;
-      expect(b.out.map(noSme), `form ${i}`).toEqual(a.out.map(noSme));
+      expect(b.out.map(noNew), `form ${i}`).toEqual(a.out.map(noNew));
       if (b.out.length > 1) expect(b.out[0]).toContain('SME-GP 10%');
       a.out = b.out = [];
-      a.html = noSme(a.html); b.html = noSme(b.html); // still open when there was too little time to bid
+      a.html = noNew(a.html); b.html = noNew(b.html); // still open when there was too little time to bid
       expect(b, `bid ${i}`).toEqual(a);
       if (n > 1) shown++;
     }

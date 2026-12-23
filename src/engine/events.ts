@@ -7,16 +7,15 @@
 // the legacy event screen for now; they reach these rules through EventEnv.
 import { CFG } from './config';
 import { clamp, pick, placeOf, type Rng } from './rng';
-import { costPerPoint, type Client, type Deal, type Ma } from './projects';
+import { closeOut, costPerPoint, isTerminated, type Client, type Deal, type Ma } from './projects';
 import { addIncome, type Receivable } from './finance';
 import type { Employee, GameState } from './state';
 import eventsJson from '../content/events.json';
-import termsJson from '../content/legacy/TERMS.json';
+import { whtRate } from './tax';
 
 type Opt = [string, string, string, string];
 export interface EventText { card: string[] | string; q: [string, Record<string, number>] | null; o: Opt[]; h?: string; b?: string; r: Record<string, string>; w?: Record<string, string> }
 export const EVENTS = eventsJson as unknown as { xev: Record<string, EventText>; base: Record<string, EventText> };
-const TERMS = termsJson as Record<string, { d: number; m: number; f: number }>;
 
 export interface EventEnv {
   rng: Rng;
@@ -51,7 +50,7 @@ const mor = (p: Employee, x: number) => { p.m = clamp(p.m + x, 0, 100); };
 const TP_NONE = (): Employee => ({ id: '', n: 'พนักงาน', r: '', k: 0, s: 0, m: 50 });
 
 export const activeProjects = (s: GameState) => deals(s).filter((d) => d.stage === 'won' && d.proj && d.proj.done < d.proj.effort);
-export const deliveredProjects = (s: GameState) => deals(s).filter((d) => d.stage === 'won' && d.proj && d.proj.done >= d.proj.effort);
+export const deliveredProjects = (s: GameState) => deals(s).filter((d) => d.stage === 'won' && d.proj && d.proj.done >= d.proj.effort && !isTerminated(d) && !d.bust);
 const person = (s: GameState, id: string) => s.team.find((p) => p.id === id) ?? TP_NONE();
 
 /** One long-play event: condition, target, text variables and the effect of each choice. */
@@ -67,6 +66,19 @@ export interface Ev { k: string; t?: string; [x: string]: unknown }
 
 const who = (e: EventEnv, id?: string) => e.client(String(id))?.who || 'ลูกค้า';
 const gtDue = (s: GameState, e: EventEnv) => activeProjects(s).find((d) => isGov(e.client(d.id)) && num(d.fineT) >= d.price * 0.1 && !d.gtEv);
+const govCrOf = (s: GameState, e: EventEnv) => activeProjects(s).find((d) => isGov(e.client(d.id)) && !d.gcrEv && s.month > num(d.wonM));
+/** Work points a change request adds: half with an analyst on the team, half again with the scope agreed at kick-off. */
+const crEffort = (s: GameState, d: Deal) => Math.round((s.team.some((x) => x.as === d.id && x.r === 'Business Analyst (BA)') ? 4 : 8) * (d.ko && d.ko.scope ? 0.5 : 1));
+/** Add the work to a government project and return its price, VAT included as in every government price. */
+function extraWork(s: GameState, d: Deal, v: string): number {
+  const x = crEffort(s, d);
+  ((d.crs as unknown[]) ??= []).push({ m: s.month, v, e: x });
+  d.proj!.effort += x;
+  return Math.round(x * costPerPoint(s) * 1.4 * (1 + CFG.VAT));
+}
+function billExtra(s: GameState, d: Deal, a: number, e: EventEnv, after: number) {
+  e.addRecv(d, a / d.price, EVENTS.xev.govcr!.w!.recv!, s.month + after); d.crV = num(d.crV) + a;
+}
 const idle = (s: GameState) => s.team.filter((p) => !p.as);
 const pctDone = (d: Deal) => Math.round((d.proj!.done / d.proj!.effort) * 100);
 
@@ -229,13 +241,9 @@ const XDEF: Record<string, Def> = {
       finish: (s, ev, e) => { e.rp(2); return 'finish'; },
       stop: (s, ev, e) => {
         const d = deal(s, ev.t!)!, w = EVENTS.xev.sunk!.w!;
-        d.termd = 1; d.proj!.done = d.proj!.effort; d.proj!.q = 30; e.rp(-15); e.xcost(w.refund!, d.price * 0.1);
+        d.proj!.q = 30; e.rp(-15); e.xcost(w.refund!, d.price * 0.1);
         // review logic.md M3: revenue already booked that will never be paid is written off
-        const p = d.proj!, t = TERMS[String(d.term)] || TERMS['30/40/30']!;
-        const billed = d.price * ((t.d || 0) + (p.ms || []).reduce((a, i) => a + ([t.m, t.f][i] || 0), 0)) + num(d.crV);
-        const lost = recv(s).filter((r) => r.id === ev.t).reduce((a, r) => a + r.a + (r.wht || 0), 0);
-        e.xcost(w.writeoff!, Math.max(0, num(p.rec) - (billed - lost)), 1); e.learn('baddebt');
-        s.recv = recv(s).filter((r) => r.id !== ev.t);
+        closeOut(s, d, e.client(d.id)!, w.writeoff!); e.learn('baddebt');
         return ['stop', { a: e.money(d.price * 0.1) }];
       },
     },
@@ -262,6 +270,28 @@ const XDEF: Record<string, Def> = {
       calc: (s, ev, e) => { const pre = num(s.acqPre) || 3000000, inv = Math.round(pre * 0.5); invest(s, inv); return ['calc', { pre: e.money(pre * 1.17), a: e.money(inv) }]; },
       quick: (s, ev, e) => { const inv = Math.round((num(s.acqPre) || 3000000) * 0.43); invest(s, inv); return ['quick', { a: e.money(inv) }]; },
       decline: () => 'decline',
+    },
+  },
+  // Extra work on a government contract needs a signed amendment first (review 2026-12-22 LG-16)
+  govcr: {
+    c: (s, e) => !!govCrOf(s, e), t: (s, e) => { const d = govCrOf(s, e)!; d.gcrEv = 1; return d.id; },
+    v: (s, ev, e) => ({ proj: e.projName(ev.t!) }),
+    fx: {
+      amend: (s, ev, e) => {
+        const d = deal(s, ev.t!)!;
+        s.ap = Math.max(0, s.ap - 1);
+        if (e.rng() >= (d.ko && d.ko.scope ? 0.85 : 0.6)) return 'amend.no';
+        const a = extraWork(s, d, 'crq'); billExtra(s, d, a, e, num(e.client(d.id)?.pay) || 2);
+        if (d.due) d.due += 1;
+        if (d.proj!.planM) d.proj!.planM! += 1;
+        return ['amend', { a: e.money(a) }];
+      },
+      verbal: (s, ev, e) => {
+        const d = deal(s, ev.t!)!, a = extraWork(s, d, 'free');
+        if (e.rng() < 0.25) { billExtra(s, d, a, e, 5); return ['verbal', { a: e.money(a) }]; }
+        return 'verbal.no';
+      },
+      keep: (s, ev, e) => { e.repAdj(-1, 'govs', EVENTS.xev.govcr!.w!.keep!); return 'keep'; },
     },
   },
   govterm: {
@@ -338,7 +368,7 @@ export function baseEvent(s: GameState, k: string, v: string, e: EventEnv): stri
   if (!t) return '';
   const R = (key: string, vars?: Record<string, string | number>) => fill(t.r[key]!, vars), w = t.w ?? {};
   const lead = s.team.find((p) => p.id === s.poachId);
-  const pd = deals(s).find((d) => d.stage === 'won' && d.proj && d.proj.done < d.proj.effort && d.id !== 'gov');
+  const pd = deals(s).find((d) => d.stage === 'won' && d.proj && d.proj.done < d.proj.effort && !isGov(e.client(d.id)));
   const all = (x: number) => s.team.forEach((p) => mor(p, x));
   switch (k) {
     case 'broker':
@@ -362,12 +392,13 @@ export function baseEvent(s: GameState, k: string, v: string, e: EventEnv): stri
     case 'cr': {
       if (!pd) return '';
       e.learn('scope');
-      const crE = Math.round((s.team.some((x) => x.as === pd.id && x.r === 'Business Analyst (BA)') ? 4 : 8) * (pd.ko && pd.ko.scope ? 0.5 : 1));
+      const crE = crEffort(s, pd);
       ((pd.crs as unknown[]) ??= []).push({ m: s.month, v, e: crE });
       if (v === 'free') { pd.proj!.effort += crE; e.repAdj(2, pd.id, w.free!); return R('free'); }
       if (v === 'crq') {
-        pd.proj!.effort += crE; pd.crV = num(pd.crV) + crE * costPerPoint(s) * 1.4;
-        recv(s).push({ id: pd.id, l: fill(w.recv!, { who: e.client(pd.id)!.who }), a: crE * costPerPoint(s) * 1.4 * (1 - CFG.WHT_PRIVATE), v: crE * costPerPoint(s) * 1.4 * CFG.VAT, wht: crE * costPerPoint(s) * 1.4 * CFG.WHT_PRIVATE, m: s.month + 2 });
+        const cl = e.client(pd.id)!, a = crE * costPerPoint(s) * 1.4, wht = a * whtRate(cl.type, !!pd.ewht, s.month);
+        pd.proj!.effort += crE; pd.crV = num(pd.crV) + a;
+        recv(s).push({ id: pd.id, l: fill(w.recv!, { who: cl.who }), a: a - wht, v: a * CFG.VAT, wht, m: s.month + 2 });
         return R('crq');
       }
       return R('later');
@@ -390,7 +421,7 @@ export function baseEvent(s: GameState, k: string, v: string, e: EventEnv): stri
     case 'startupcash': {
       e.learn('tm');
       const d = deal(s, 'startup')!;
-      if (v === 'pause') { d.paused = true; return R('pause'); }
+      if (v === 'pause') { d.paused = true; d.pausedM = s.month; return R('pause'); }
       recv(s).filter((r) => r.id === 'startup').forEach((r) => (r.m += 3)); return R('cont');
     }
   }

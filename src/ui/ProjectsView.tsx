@@ -6,7 +6,7 @@ import { baht } from './format';
 import { ProjectCard, type CardDeal } from './ProjectCard';
 
 interface Proj { effort: number; done: number; q: number }
-interface Deal { id: string; stage: string; proj?: Proj; doneM?: number; crs?: unknown[] }
+interface Deal { id: string; stage: string; proj?: Proj; doneM?: number; termd?: number; crs?: unknown[] }
 
 export function ProjectsView() {
   const s = useGame();
@@ -37,10 +37,10 @@ export function ProjectsView() {
       {act.length ? act.map((d) => <ProjectCard key={d.id} d={d as unknown as CardDeal} />) : <section className="pan"><p className="note">ยังไม่มีโครงการที่กำลังทำ ไปหน้าขายและลูกค้าเพื่อปิดดีล</p></section>}
       {done.length ? (
         <section className="pan">
-          <h2><span className="ptitle">ส่งมอบแล้ว</span></h2>
+          <h2><span className="ptitle">{done.some((d) => d.termd) ? 'ส่งมอบหรือยุติแล้ว' : 'ส่งมอบแล้ว'}</span></h2>
           <table><tbody>
             <tr><td>โครงการ</td><td>ส่งมอบ</td><td>คุณภาพ</td><td>Change Request</td></tr>
-            {done.map((d, i) => <tr key={i}><td>{H.projName(d.id)}</td><td>{d.doneM ? mLab(d.doneM) : '-'}</td><td>{Math.round(d.proj!.q)}</td><td>{(d.crs || []).length}</td></tr>)}
+            {done.map((d, i) => <tr key={i}><td>{H.projName(d.id)}</td><td>{d.doneM ? mLab(d.doneM) : d.termd ? <span className="bad">ยุติสัญญา</span> : '-'}</td><td>{Math.round(d.proj!.q)}</td><td>{(d.crs || []).length}</td></tr>)}
           </tbody></table>
         </section>
       ) : null}

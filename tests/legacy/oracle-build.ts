@@ -96,7 +96,7 @@ export async function reactInRealm(L: BuildOracle) {
   const UI = await import('../../src/ui/modals');
   const B = await import('../../src/store/bridge');
   W.__UI = UI;
-  B.provide({ mode: () => L.ev('mode()'), probeShown: (k: string) => L.ev<(k: string) => boolean>('(k)=>!!probeBtn(k)')(k), planGm: () => L.ev('plan().gm') } as unknown as import('../../src/store/bridge').LegacyHelpers);
+  B.provide({ mode: () => L.ev('mode()'), probeShown: (k: string) => L.ev<(k: string) => boolean>('(k)=>!!probeBtn(k)')(k), client: (id: string) => L.ev<(k: string) => unknown>('(k)=>CLIENTS[k]')(id), planGm: () => L.ev('plan().gm') } as unknown as import('../../src/store/bridge').LegacyHelpers);
   return {
     /** Errors React raised in the realm so far (tests expect none). */
     errors,
