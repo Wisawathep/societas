@@ -15,7 +15,7 @@ function endMonth(){
  // costs
  EF(ENGINE.remitVat);EF(ENGINE.calendarItems,act.length);
  EF(ENGINE.payOperating);
- dirMonth(cost,lines,act);repTick(lines,act);{const gr=growthMonth(cost,lines);if(gr){S.cash+=gr;mRev+=gr;mIn+=gr}}
+ dirMonth(cost,lines,act);repTick(lines,act);EF(ENGINE.growthMonth,rnd);
  EF(ENGINE.payOtAndTraining,otCost);
  EF(ENGINE.debtService);
  // morale
@@ -24,7 +24,7 @@ function endMonth(){
  // gov result
  const gov=ENGINE.bidsDecided(S,ME).map(govResult);if(gov.length)mail('ระบบ e-GP','gov','ประกาศผลการพิจารณา e-Bidding',UI.govText(gov));
  ENGINE.missedDeadlines(S,lines,ME,projName);
- ENGINE.startupBust(S,rnd);
+ if(ENGINE.startupBust(S,ME,lines))learn('baddebt');
  const idle=busy===0;
  if(S.tcgM&&S.od&&S.month>S.tcgM&&(S.month-S.tcgM)%12===0)xcost('ค่าธรรมเนียม บสย. ค้ำประกัน OD รายปี',CFG.OD_LIMIT*.0175); // review logic.md L1
  EF(ENGINE.closePending);
@@ -57,7 +57,7 @@ function endMonth(){
  CHAIN=true;modal('',{k:'month',m:S.month-1,next:S.month,lines,net,cash:S.cash,rev:mRev,cost:mCost,util,busy,team:S.team.length,gov,over:!!S.over,
   end:done&&!S.over?{len:LEN(),name:S.profile.name,profit:S.fin.rev-S.fin.cost,refs:portN(),own,cards:S.cards.length,allCards:Object.keys(CARDS).length,tax:ENGINE.taxToDate(S)}:null,done});
  if(done){S.over=true;learn('cit')}
- if(S.inbound&&!S.over){S.inbound=false;genClient(true)}
+ if(S.inbound&&!S.over){const k=S.inbound;S.inbound=false;genClient(true,k===true?undefined:k)}
  save();
 }
 const LEADMSG={gov:'เทศบาลประกาศ e-Bidding ระบบสารบรรณอิเล็กทรอนิกส์บนระบบ e-GP',startup:'สตาร์ทอัพ "ช่างใกล้บ้าน" ติดต่อเข้ามา',factory:'โรงงานชิ้นส่วนรถยนต์ที่ชลบุรีส่งอีเมลขอใบเสนอราคา ERP',district:'สำนักงานเขตเชิญให้เสนอราคาทำเว็บไซต์ (วิธีเฉพาะเจาะจง)',clinic:'คลินิกทันตกรรม 6 สาขาโทรมาสอบถามเรื่องแอปจองคิว'};

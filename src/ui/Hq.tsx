@@ -2,7 +2,8 @@
 // data-* attributes match the legacy build so its CSS and document-level listeners still work.
 import { useEffect, useRef } from 'react';
 import { legacyHelpers, useGame } from '../store/bridge';
-import { outflow } from '../engine/finance';
+import { mLab } from '../engine/calendar';
+import { onSubcontract, outflow } from '../engine/finance';
 import { activeDeals, avgMorale } from '../engine/projects';
 import { portfolioCount } from '../engine/reputation';
 import { clamp } from '../engine/rng';
@@ -114,7 +115,7 @@ export function Team() {
       <div className="note">{baht(p.s)} <button className="sm" data-act="fire" data-id={p.id} aria-label={`เลิกจ้าง ${p.n}`}>เลิกจ้าง</button></div>
       <div style={{ gridColumn: '1/-1' }}>
         <label htmlFor={`as-${p.id}`} className="note">หน้าที่เดือนนี้{p.as === 'train' ? ` · เรียนแล้ว ${(p.tp as number) || 0}/2 เดือน` : ''}</label>
-        <AssignSelect p={p} opts={opts} />
+        {onSubcontract(s, p.id) ? <p className="note" id={`as-${p.id}`}>ไปทำงานช่วงให้ผู้รับเหมาหลัก กลับมารับงานของเราได้ตั้งแต่ {mLab((s.sub as { until: number }).until + 1)}</p> : <AssignSelect p={p} opts={opts} />}
       </div>
       <div className="bar"><i style={{ width: `${p.m}%`, background: `var(--${p.m < 45 ? 'red' : p.m < 60 ? 'yel' : 'teal'})` }} /></div>
     </div>

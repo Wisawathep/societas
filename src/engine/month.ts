@@ -12,7 +12,7 @@ import { cal } from './calendar';
 import { clamp, type Rng } from './rng';
 import { whtRate } from './tax';
 import { outflow, type MonthClose, type Receivable } from './finance';
-import { avgMorale, type Client, type Deal, type Ma } from './projects';
+import { avgMorale, closeOut, type Client, type Deal, type Ma } from './projects';
 import { repSegment } from './reputation';
 import type { Employee, GameState } from './state';
 import officeJson from '../content/legacy/OFFICE.json';
@@ -133,10 +133,22 @@ export function missedDeadlines(s: GameState, lines: Line[], e: Pick<MonthEnv, '
   }
 }
 
-/** The startup client may run out of money 3+ months after winning, unless the deal is 50/50. */
-export function startupBust(s: GameState, rng: Rng) {
+/**
+ * The startup client may run out of money from 3 months after winning until 3 months after
+ * delivery, unless the deal is 50/50. Then its project, invoices and MA all end (review 2026-12-22
+ * LG-22). Returns true in the month it closes down.
+ */
+export function startupBust(s: GameState, e: Pick<MonthEnv, 'rng' | 'client'>, lines: Line[]): boolean {
   const st = deal(s, 'startup');
-  if (st && st.stage === 'won' && !st.bust && s.month >= num(st.wonM) + 3 && st.term !== '50/50' && rng() < 0.35) st.bust = true;
+  if (!st || st.stage !== 'won' || st.shut) return false;
+  if (!st.bust && s.month >= num(st.wonM) + 3 && st.term !== '50/50' && e.rng() < 0.35 && s.month <= num(st.doneM ?? s.month) + 3) st.bust = true;
+  const c = e.client('startup');
+  if (!st.bust || !st.proj || !c) return false;
+  st.shut = 1; st.maDone = true;
+  closeOut(s, st, c, 'หนี้สูญจากสตาร์ทอัพที่ปิดตัว');
+  s.ma = ((s.ma as Ma[] | undefined) ?? []).filter((m) => m.id !== 'startup');
+  lines.push([`${c.name}: สตาร์ทอัพปิดตัว งานและสัญญาดูแลระบบจบลง เงินที่ค้างเก็บไม่ได้ ทีมกลับมาว่าง`, 0]);
+  return true;
 }
 
 /** People on sales count 1 (BA and AM count 2), capped at 3; subcontracted staff don't sell. */
@@ -151,16 +163,22 @@ const OPEN = ['lead', 'qual', 'met', 'proposed', 'tor', 'prep', 'bid'];
 export const inboundChance = (s: GameState, dirOn: (k: string) => boolean) =>
   clamp(0.12 + (Math.max(repSegment(s, 'corp'), repSegment(s, 'sme')) - 40) / 200 + salesPower(s) * 0.1 + (s.month > 12 ? 0.06 : 0) + ([7, 8, 9].includes(cal(s.month)) ? 0.08 : 0) + (dirOn('mkt') ? 0.15 : 0) + ((s.growth as { k?: string } | null)?.k === 'pen' ? 0.08 : 0), 0.05, 0.6);
 
+/** Months in which a government-focused company is offered a direct-award job. */
+export const GOV_START: readonly number[] = [2, 4, 6, 8, 11];
+
 /** From month 3, with fewer than 4 open deals, a lead may come in by itself. */
 export function rollInbound(s: GameState, e: Pick<MonthEnv, 'rng' | 'dirOn'>) {
   const open = deals(s).filter((d) => OPEN.includes(d.stage)).length;
   const pr = inboundChance(s, e.dirOn);
   if (s.month > 2 && open < 4 && e.rng() < pr) s.inbound = true;
+  // A company set up for government work gets small direct-award jobs early on: e-Bidding pays late
+  // and locks the bond, so it cannot live on tenders alone (review 2026-12-22 LG-09)
+  if (s.profile?.focus === 'gov' && GOV_START.includes(s.month)) s.inbound = 'govs';
 }
 
 /** Delivered clients may ask for phase 2 (10% a month × quality, ×2 with the farming directive). */
 export function phase2Offers(s: GameState, e: Pick<MonthEnv, 'rng' | 'dirOn'>, phase2: (d: Deal) => void) {
-  for (const d of deals(s).filter((d) => d.stage === 'won' && d.proj && d.proj.done >= d.proj.effort && d.id !== 'gov' && num(d.rep2) < 2)) {
+  for (const d of deals(s).filter((d) => d.stage === 'won' && d.proj && d.proj.done >= d.proj.effort && !d.termd && !d.bust && d.id !== 'gov' && num(d.rep2) < 2)) {
     if (!deals(s).some((x) => x.parent === d.id && !['won', 'lost'].includes(x.stage)) && s.month - (d.doneM || s.month) >= 2 && e.rng() < (0.1 * d.proj!.q) / 80 * (e.dirOn('farm') ? 2 : 1)) phase2(d);
   }
 }
@@ -210,15 +228,16 @@ export interface EventPick { k: string; t?: unknown }
  * meeting (months 7 and 12 with equity), or a 75% draw from every event whose condition holds.
  * Events seen in the last 10 months are skipped. Sets s.event and the flags the event needs.
  */
-export function drawEvent(s: GameState, e: Pick<MonthEnv, 'rng'>, xev: Readonly<Record<string, ExtraEvent>>) {
+export function drawEvent(s: GameState, e: Pick<MonthEnv, 'rng' | 'client'>, xev: Readonly<Record<string, ExtraEvent>>) {
   if (s.event) return;
   const pool: string[] = [];
   const star = s.team.slice().sort((a, b) => b.k - a.k)[0];
   const st = deal(s, 'startup');
   if (star && s.month >= 3 && !(s.poached && s.month - num(s.poachM) < 12)) pool.push('poach');
-  if (deals(s).some((d) => d.stage === 'won' && d.id !== 'gov' && d.proj && d.proj.done < d.proj.effort)) pool.push('cr');
+  // change requests on government contracts are a different event (govcr; review 2026-12-22 LG-16)
+  if (deals(s).some((d) => d.stage === 'won' && !e.client(d.id)?.type.startsWith('gov') && d.proj && d.proj.done < d.proj.effort)) pool.push('cr');
   if ((s.recv as Receivable[]).some((r) => r.m <= s.month + 1 && r.id !== 'startup') && !(has(s, 'Account Manager') && e.rng() < 0.5)) pool.push('late');
-  if (st && st.stage === 'won' && !st.evented && s.month >= num(st.wonM) + 2) { pool.push('startupcash'); pool.push('startupcash'); }
+  if (st && st.stage === 'won' && !st.evented && !st.bust && !st.termd && s.month >= num(st.wonM) + 2) { pool.push('startupcash'); pool.push('startupcash'); }
   const ds = deal(s, 'district');
   if (ds && ds.stage === 'won' && !ds.evented && s.month >= num(ds.wonM) + 2) pool.push('pdpa');
   const seen = (s.evSeen as Record<string, number> | undefined) ?? {};

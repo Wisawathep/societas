@@ -12,6 +12,8 @@ export * from './people';
 export * as side from './side';
 export * as sim from './sim';
 export * as story from './story';
+export * from './balance';
+export * from './growth';
 export * from './month';
 export * from './events';
 export * from './hr';

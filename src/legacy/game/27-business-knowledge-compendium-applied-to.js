@@ -85,17 +85,10 @@ function vrioRows(){const sr=S.team.filter(p=>isDev(p.r)&&p.k>=4),ten=S.team.len
 
 // ----- balance sheet + CCC -----
 // bsHTML: src/ui/KnowledgePanels.tsx (BalanceSheet); unlocks the balance/CCC cards when shown
-function bsData(){const F=FUND[S.profile.fund]||{cash:0},cap=F.cash-(F.loan||0)+(S.capIn||0),ar=S.recv.reduce((a,r)=>a+r.a+(r.wht||0)+(r.v||0),0);
- let ca=0,cl=0;S.deals.filter(d=>d.stage==='won'&&d.proj&&d.price).forEach(d=>{const c=CLIENTS[d.id];if(!c)return;const t=TERMS[d.term]||{d:0,m:.4,f:.3},mile=String(c.type)==='gov'?[.3,.4,.3]:[t.m,t.f],bil=ENGINE.netPrice(d.price,c)*(((t.d&&!ENGINE.vatIncluded(c))?t.d:0)+(d.proj.ms||[]).reduce((a,i)=>a+(mile[i]||0),0))+ENGINE.netPrice(d.crV||0,c),rec=d.proj.rec||0;if(rec>bil)ca+=rec-bil;else cl+=bil-rec});
- const wht=Math.max(0,(S.whtCredit||0)-(S.whtUsed||0)),bond=S.bonds||0,A=[['เงินสด',S.cash],['ลูกหนี้การค้า (รวม VAT)',ar],['งานที่ทำแล้วยังไม่วางบิล',ca],['ภาษีถูกหัก ณ ที่จ่าย (เครดิตภาษี)',wht],['เงินวางหลักประกัน',bond],['ภาษีซื้อรอหัก (VAT)',S.vatIn||0]],
- L=[['VAT รอนำส่ง',(S.vatPrev||0)+(S.vatDue||0)],['VAT ขายที่ยังไม่ถึงกำหนด (ในลูกหนี้)',S.recv.reduce((a,r)=>a+(r.v||0),0)],['เงินรับล่วงหน้าจากลูกค้า',cl],['เงินเบิกเกินบัญชี (OD)',S.odUsed||0],['เงินยืมครอบครัว',S.loan||0],['ภาษีเงินได้ค้างจ่าย',((S.citDue||{}).a||0)+((S.pnd51||{}).a||0)]],
- tA=A.reduce((a,x)=>a+x[1],0),tL=L.reduce((a,x)=>a+x[1],0),eq=tA-tL;
- const r3=S.hist.slice(-3),rd=r3.reduce((a,h)=>a+h.rev,0)/Math.max(1,r3.length*30),dso=rd?Math.round((ar-S.recv.reduce((a,r)=>a+(r.v||0),0))/rd):null,duo=rd?Math.round(ca/rd):null,ccc=dso!=null?dso+duo-15:null,cd=burn()/30;
- learnL(['balance','ccc']);
- return {m:mLab(S.month),A,L,cap,tA,tL,eq,ccc:ccc!=null?{dso,duo,ccc,need:Math.max(0,ccc)*cd}:null}}
+function bsData(){learnL(['balance','ccc']);return {m:mLab(S.month),...ENGINE.balanceSheet(S,id=>CLIENTS[id])}}
 
 // ----- PESTEL + Cynefin tags on events -----
-const EVTAG={outage:['T','Chaotic'],ipask:['L','Complicated'],undercut:['E','Complex'],conflict:['S','Complex'],promote:['S','Complicated'],leavereq:['L','Clear'],weekend:['S','Complex'],pocask:['E','Complicated'],leak:['L','Chaotic'],subcon:['E','Complicated'],resign:['S','Complex'],estimate:['T','Complicated'],uatdelay:['E','Complex'],sunk:['E','Complicated'],referral:['S','Clear'],acquire:['E','Complex'],broker:['P','Clear'],poach:['S','Complex'],cr:['L','Complicated'],late:['E','Complicated'],burnout:['S','Complex'],investor:['E','Complicated'],pdpa:['L','Chaotic'],startupcash:['E','Complex']};
+const EVTAG={outage:['T','Chaotic'],ipask:['L','Complicated'],undercut:['E','Complex'],conflict:['S','Complex'],promote:['S','Complicated'],leavereq:['L','Clear'],weekend:['S','Complex'],pocask:['E','Complicated'],leak:['L','Chaotic'],subcon:['E','Complicated'],resign:['S','Complex'],estimate:['T','Complicated'],uatdelay:['E','Complex'],sunk:['E','Complicated'],referral:['S','Clear'],acquire:['E','Complex'],broker:['P','Clear'],govcr:['L','Complicated'],poach:['S','Complex'],cr:['L','Complicated'],late:['E','Complicated'],burnout:['S','Complex'],investor:['E','Complicated'],pdpa:['L','Chaotic'],startupcash:['E','Complex']};
 // PEN, CYN, pcHTML: src/content/tags.json + src/ui/modals.tsx (PcTags)
 
 // ----- new knowledge cards -----

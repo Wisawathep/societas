@@ -31,13 +31,14 @@ function govResult(d){
  const EB=ENGINE.evaluateBids({price:d.price,budget:c.budget,nComp:c.nComp||3,w:c.w||.5,q0,cheat:!!d.cheat,sme:smeGov(d.price)},rnd);
  const {all,big,qual,pass,score,bi,W}=EB;
  if(!pass[0]){d.stage='lost';learn('techpass');return {k:'tech',name:projName(d.id),q:qual[0]}}
+ if(EB.over){d.stage='lost';learn('refprice');return {k:'over',name:projName(d.id),price:d.price,budget:c.budget}}
  let won=EB.won,smeWin=EB.smeWin;if(smeWin)learn('smepref');
  if(EB.smeMissed)learn('smepref');
  if(won){
-  d.effort=c.eff+c.hid;d.mig=!d.facts.includes('mig');d.due=S.month+(c.months||6)+1;d.price=d.price;d.term='gov';
+  d.effort=c.eff+c.hid;d.mig=!d.facts.includes('mig');d.due=S.month+(c.months||6)+1;const cut=d.price-EB.price;d.price=EB.price;d.term='gov';
   const share=d.way==='jv'?.7:1;d.price*=share;
   win(d);const pb=d.price/share*CFG.PERF_BOND;S.cash-=pb;S.bonds+=pb;d.pbond=pb;
-  return {k:'won',name:projName(d.id),sme:!!smeWin,score:score[0],n:all.length,pb,jv:d.way==='jv',price:d.price,mig:!!d.mig,hid:c.hid};
+  return {k:'won',name:projName(d.id),sme:!!smeWin,score:score[0],n:all.length,pb,jv:d.way==='jv',price:d.price,mig:!!d.mig,hid:c.hid,cut};
  }
  d.stage='lost';learn('appeal');return {k:'lost',name:projName(d.id),score:score[0],best:Math.max(...score.slice(1)),rival:rival('govs').n,pass:pass.filter(Boolean).length,n:all.length,smeMiss:!!(W===1&&big[bi-1]&&!smeGov(d.price)&&d.price<=all[bi]*(1+CFG.SME_PREF))};
 }

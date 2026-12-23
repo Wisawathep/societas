@@ -5,6 +5,7 @@
 // click and change handlers.
 import { legacyHelpers, useGame } from '../store/bridge';
 import { mLab } from '../engine/calendar';
+import { onSubcontract } from '../engine/finance';
 import { netPrice, vatIncluded } from '../engine/projects';
 import termsJson from '../content/legacy/TERMS.json';
 import { baht } from './format';
@@ -44,7 +45,7 @@ export function ProjectCard({ d }: { d: CardDeal }) {
   const rem = p.effort - p.done, eta = v > 0 ? s.month + Math.ceil(rem / v) - 1 : null;
   const st0 = p.start || d.wonM || s.month, pe = st0 + (p.planM || 3) - 1, due = c.type === 'gov' && d.due ? d.due - 1 : pe;
   const team = s.team as unknown as Person[];
-  const mem = team.filter((x) => x.as === d.id), others = team.filter((x) => x.as !== d.id);
+  const mem = team.filter((x) => x.as === d.id), others = team.filter((x) => x.as !== d.id && !onSubcontract(s, x.id));
   const t = TERMS[String(d.term)] || { d: 0, m: 0.4, f: 0.3 };
   const mile: [number, number][] = c.type === 'gov' ? [[0.33, 0.3], [0.66, 0.4], [1, 0.3]] : [[0.5, t.m], [1, t.f]];
   const near = mile.some(([th, pc], i) => pc && !(p.ms || []).includes(i) && p.done >= (th - 0.15) * p.effort);

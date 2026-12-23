@@ -11,7 +11,9 @@ import { legacyHelpers, useLegacy } from '../store/bridge';
 import { baht } from './format';
 import { CFG } from '../engine/config';
 import { shownChoices } from '../engine/events';
+import { outflow } from '../engine/finance';
 import { netPrice, vatIncluded } from '../engine/projects';
+import { BID_OVER } from '../engine/sales';
 import type { GameState } from '../engine/state';
 import { useRef, useState } from 'react';
 import TAGS from '../content/tags.json';
@@ -275,6 +277,8 @@ function Proposal({ v }: { v: Extract<ModalView, { k: 'proposal' }> }) {
 
 /** The e-Bidding form: the hint follows the way of bidding and the price (legacy bidPrep). */
 function BidPrep({ v }: { v: Extract<ModalView, { k: 'bidPrep' }> }) {
+  const s = useLegacy((x) => x.s) as GameState, months = Number((legacyHelpers().client(v.id) as { months?: number } | undefined)?.months) || 6;
+  const runway = Math.max(0, s.cash - v.bond - v.budget * .05) / Math.max(1, outflow(s));
   const [way, setWay] = useState(v.okRef ? 'self' : 'jv');
   const price0 = String(Math.round(v.budget * .92 / 10000) * 10000), [price, setPrice] = useState(price0);
   const cost = v.eff * v.cp, p = netPrice(+price || 0, { type: v.type }), net = way === 'jv' ? p * .7 : p;
@@ -283,7 +287,7 @@ function BidPrep({ v }: { v: Extract<ModalView, { k: 'bidPrep' }> }) {
     <>
       <h2><span className="ptitle">เตรียมยื่นซอง e-Bidding</span></h2>
       <p className="note">
-        {v.name} · วงเงินงบประมาณ {baht(v.budget)} · {v.bond ? 'หลักประกันซอง ' + baht(v.bond) + ' (ถูกล็อกจนรู้ผล)' : 'วงเงินไม่เกิน 5 ล้านบาท ไม่ต้องวางหลักประกันซอง'} · ถ้าชนะต้องวางหลักประกันสัญญา 5%<br />
+        {v.name} · วงเงินงบประมาณ {baht(v.budget)} · {v.bond ? 'หลักประกันซอง ' + baht(v.bond) + ' (ถูกล็อกจนรู้ผล)' : 'วงเงินไม่เกิน 5 ล้านบาท ไม่ต้องวางหลักประกันซอง'} · ถ้าชนะต้องวางหลักประกันสัญญา 5% และได้คืนหลังส่งมอบ 12 เดือน<br />
         สถานะ SME: {v.sme ? 'ใช้แต้มต่อ SME-GP 10% ได้ในงานที่ตัดสินด้วยราคา (สัญญารัฐสะสมไม่เกิน 500 ล้านบาท)' : <b className="warn">ใช้สิทธิ SME ไม่ได้: งานรัฐปีนี้ {baht(v.govYear)} รวมงานนี้จะเกิน 500 ล้านบาท</b>} · ข้อเสนอเทคนิคต้องได้ 70 คะแนนขึ้นไป
       </p>
       <label htmlFor="gWay">วิธียื่น</label>
@@ -297,6 +301,8 @@ function BidPrep({ v }: { v: Extract<ModalView, { k: 'bidPrep' }> }) {
       </div>
       {guided() ? <MarginBox id="gGm" net={net} cost={cost} target={legacyHelpers().planGm()} /> : null}
       <p className="note" id="gHint">{hint}</p>
+      {+price > v.budget ? <p className="warn" id="gOver" role="status">{+price > v.budget * (1 + BID_OVER) + 1 ? 'ราคานี้สูงกว่าวงเงินเกิน 10% หน่วยงานรับไม่ได้ ถึงคะแนนดีที่สุดก็ไม่ได้งาน' : 'ราคานี้สูงกว่าวงเงิน ถ้าชนะ หน่วยงานจะต่อรองลงให้เหลือไม่เกินวงเงิน'}</p> : null}
+      {runway < months ? <p className="warn" id="gCash">เงินทุนหมุนเวียน: หลังวางหลักประกัน เงินสดพอจ่ายค่าใช้จ่ายอีกราว {runway.toFixed(1)} เดือน แต่สัญญานี้ยาว {months} เดือน และหน่วยงานจ่ายเป็นงวดหลังตรวจรับ ควรมีรายได้ทางอื่นหรือวงเงิน OD รองรับก่อนยื่น</p> : null}
       <label htmlFor="gWhy">เหตุผลของราคาและวิธียื่นนี้</label><textarea id="gWhy" rows={2} />
       <div className="acts"><button className="pri" data-act="bid" data-id={v.id}>ยื่นซอง (2)</button><button data-act="close">ยกเลิก</button></div>
     </>

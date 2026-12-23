@@ -28,7 +28,7 @@ function repWinAdj(c){const sg=mseg(c),n=(S.port||[]).filter(p=>p.ok&&p.seg===sg
 const blk=()=>ENGINE.blacklisted(S);
 function blkSet(why){S.blk={until:S.month+24,why,m:S.month};learn('blacklist');repAdj(-30,'govs','ถูกแจ้งเวียนชื่อเป็นผู้ทิ้งงาน: '+why,2);repAdj(-6,'all','ข่าวบริษัทถูกขึ้นบัญชีผู้ทิ้งงาน',2);
  mail('หนังสือเวียนผู้ทิ้งงาน (จำลอง)','gov','แจ้งเวียนรายชื่อผู้ทิ้งงาน',`บริษัท ${S.profile.name} ถูกแจ้งเวียนชื่อเป็นผู้ทิ้งงาน เหตุ: ${why}\nหน่วยงานของรัฐทุกแห่งจะไม่รับข้อเสนอจากบริษัทจนถึง ${mLab(S.month+24)}\n\nกฎหมายจริง: พ.ร.บ.จัดซื้อจัดจ้างฯ 2560 มาตรา 109 ให้ปลัดกระทรวงการคลังสั่งให้เป็นผู้ทิ้งงานได้ เมื่อไม่เข้าทำสัญญา ไม่ปฏิบัติตามสัญญา หรือขัดขวางการแข่งขันราคาอย่างเป็นธรรม ระยะเวลาห้ามจริงขึ้นกับกฎกระทรวง ในเกมนี้ใช้ 24 เดือน`)}
-function abandon(d,why){const c=CLIENTS[d.id];d.stage='lost';d.aband=true;S.recv=S.recv.filter(r=>r.id!==d.id);S.team.forEach(p=>{if(p.as===d.id)p.as=''});
+function abandon(d,why){const c=CLIENTS[d.id];d.stage='lost';d.aband=true;ENGINE.closeOut(S,d,c,'ตัดรายได้ที่จะเก็บไม่ได้จากการทิ้งงาน (หนี้สูญ)');
  if(d.pbond&&!d.pbRet){d.pbRet=1;S.bonds-=d.pbond;xcost('หลักประกันสัญญาถูกริบ',d.pbond,1)}
  S.port.push({id:d.id,n:c.name,who:c.who,seg:'govs',v:Math.round(d.price||0),m:S.month,q:0,ok:false,late:true,sat:'bad',trust:false,wom:0,ab:1});blkSet(why);log(`${projName(d.id)}: ${why} ถูกริบหลักประกันสัญญา และถูกแจ้งเป็นผู้ทิ้งงาน`)}
 EVX.govterm=['คณะกรรมการตรวจรับ (หน่วยงานรัฐ)','gov'];

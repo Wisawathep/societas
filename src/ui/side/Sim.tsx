@@ -1,8 +1,7 @@
 // Side Story project-sim screens (legacy simView/simBrief/simEnd, file 31): top bar, result box,
 // tabs (overview, stakeholders, backlog, mail, log), brief and the delivery debrief. Rules live
 // in src/engine/sim.ts; legacy owns the state and the [data-ss] clicks and publishes it here.
-import { grade } from '../../engine/side';
-import { effort, name, queue, SIM_CARDS, type SimAction, type SimDef, type SimResult, type SimState } from '../../engine/sim';
+import { effort, name, queue, simGrade, SIM_CARDS, type SimAction, type SimDef, type SimResult, type SimState } from '../../engine/sim';
 import { SsPor, type Role } from './SideStory';
 
 export interface SimSnap { S: SimState | null; tab: string; res: SimResult | null; acts: Record<string, SimAction> }
@@ -166,7 +165,7 @@ export function SimBrief({ id, D }: { id: string; D: SimDef }) {
 
 /** Delivery debrief (legacy simEnd): grade, process and outcome bars, every hidden need revealed. */
 export function SimEnd({ R, D, RL, card }: { R: SimState; D: SimDef; RL: Role; card: (k: string) => { t: string } | null }) {
-  const sc = R.end!, g = grade(sc.proc), I = R.items, ei = sc.out < 45 ? 0 : sc.out < 65 ? 1 : 2;
+  const sc = R.end!, g = simGrade(sc), I = R.items, ei = sc.out < 45 ? 0 : sc.out < 65 ? 1 : 2;
   return (
     <>
       <section className="pan ssendh"><div className="ssbig">{g}</div><div><p className="note">{RL.n} · ส่งมอบและ UAT สัปดาห์ที่ {D.weeks}</p><h2><span className="ptitle">{D.t}</span></h2><p>{D.tx.end[ei]}</p></div></section>
