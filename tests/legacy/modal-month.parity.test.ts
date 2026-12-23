@@ -21,7 +21,7 @@ function company(r: Rng, base: any) {
   s.profile = { name: 'ParityCo', color: '#e0001b', office: 'cowork', ceo: 'dev', fund: 'save', len: pick(r, [0, 12, 36]), focus: pick(r, ['priv', 'priv', 'st']), mode: pick(r, ['guided', 'real', 'blind']) };
   s.plans = [{ strat: 'diff', gm: 40, rev: 400000, swot: {}, v: 1, m: 1 }];
   s.team = Array.from({ length: ri(1, 7) }, (_, i) => ({ id: 'p' + i, n: 'คน' + i, r: pick(r, ROLES), k: ri(1, 5), s: ri(20, 90) * 1000, m: ri(30, 95), tr: '', h: 1, tm: 3, as: '' }));
-  s.govRef = pick(r, [0, 0, 1500000]);
+  s.govRef = pick(r, [0, 1500000, 1500000]); // self bids only: joint ventures share the work now (LG-28)
   s.deals = [];
   for (const id of PRIV) if (r() < 0.5) {
     const st = pick(r, ['lead', 'won']);
@@ -34,7 +34,7 @@ function company(r: Rng, base: any) {
     if (d.stage === 'won') { d.proj.effort += 400; if (d.id === 'startup' || d.id === 'district') d.stage = 'lead'; }
   }
   for (const p of s.team) if (p.as === 'startup' || p.as === 'district') p.as = '';
-  if (r() < 0.6) s.deals.push({ gcrEv: 1, id: 'gov', stage: 'bid', decide: s.month, way: pick(r, ['jv', 'self']), price: pick(r, [1600000, 2000000, 2300000]), qual: ri(0, 1), facts: ['req', 'crit', 'ref', 'pay', 'fine', 'bond', 'mig'].filter(() => r() < 0.6), meet: 0 });
+  if (r() < 0.6) s.deals.push({ gcrEv: 1, id: 'gov', stage: 'bid', decide: s.month, way: pick(r, ['self', 'self']), price: pick(r, [1600000, 2000000, 2300000]), qual: ri(0, 1), facts: ['req', 'crit', 'ref', 'pay', 'fine', 'bond', 'mig'].filter(() => r() < 0.6), meet: 0 });
   if (r() < 0.1) s.blk = { until: s.month + 2 };
   return s;
 }
@@ -90,7 +90,7 @@ describe('month-end summary matches the v10 build', async () => {
     const html = (h: string) => { const d = L.ev<any>('document.createElement("div")'); d.innerHTML = h; return (d.innerHTML as string).replace(/&nbsp;/g, ' '); };
     for (let i = 0; i < 300; i++) {
       const s = company(r, base);
-      s.deals = [{ id: 'gov', stage: 'bid', decide: s.month, way: pick(r, ['jv', 'self']), price: pick(r, [900000, 1600000, 2000000, 2300000]), qual: pick(r, [0, 1]), facts: ['req', 'crit', 'ref', 'pay', 'fine', 'bond', 'mig'].filter(() => r() < 0.6), meet: 0 }];
+      s.deals = [{ id: 'gov', stage: 'bid', decide: s.month, way: pick(r, ['self', 'self']), price: pick(r, [900000, 1600000, 2000000, 2300000]), qual: pick(r, [0, 1]), facts: ['req', 'crit', 'ref', 'pay', 'fine', 'bond', 'mig'].filter(() => r() < 0.6), meet: 0 }];
       s.hist = [{ rev: pick(r, [0, 500000, 5000000]) }];
       if (r() < 0.3) s.deals.push({ id: 'district', stage: 'won', wonM: s.month, price: 3000000, facts: [] });
       L.ev(`CLIENTS.gov.w=${pick(r, [0.5, 1, 1])}`);
@@ -105,4 +105,21 @@ describe('month-end summary matches the v10 build', async () => {
     L.ev(`CLIENTS.gov.w=${w0}`);
     expect([...seen].sort()).toEqual(expect.arrayContaining(['blk', 'noref', 'tech', 'lost', 'lost+sme', 'won', 'won+mig']));
   }, 60_000);
+
+  it('a joint venture won gives our share of the price, the work and the bond (review 2026-12-22 LG-09, LG-28)', () => {
+    let won = 0;
+    for (let i = 0; i < 40 && !won; i++) {
+      const s = company(r, base); delete s.blk;
+      s.deals = [{ id: 'gov', stage: 'bid', decide: s.month, way: 'jv', price: 1_800_000, qual: 1, facts: ['req', 'crit', 'ref', 'pay', 'fine', 'bond', 'mig'], meet: 0 }];
+      L.setS(s); realm.sync(); L.seed(i);
+      const bonds = L.getS().bonds, g = NEW.govResult(L.getS().deals[0]);
+      if (g.k !== 'won') continue;
+      const d = L.getS().deals[0] as any, k = ENGINE.JV_SHARE, c = L.ev<any>('CLIENTS.gov');
+      expect(d.price).toBeCloseTo(1_800_000 * k, 6);
+      expect(d.proj.effort).toBeCloseTo((c.eff + c.hid) * k, -1);
+      expect(L.getS().bonds - bonds).toBeCloseTo(1_800_000 * k * 0.05, 6);
+      won++;
+    }
+    expect(won).toBe(1);
+  });
 });
