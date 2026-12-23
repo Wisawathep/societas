@@ -5,7 +5,7 @@ let SETUPP=null;function setup(){
  const used=[];const roles=['Senior Developer','Senior Developer','Junior Developer','Junior Developer','Junior Developer','Project Manager (PM)','Business Analyst (BA)','System Analyst (SA)','DevOps Engineer','QA Engineer','UX/UI Designer','Account Manager'];
  setupTeam=roles.map(r=>{let c;do{c=genCand(used)}while(c.r!==r&&used.pop());return c});
  const R=obj=>Object.entries(obj).map(([k,o])=>[k,o.t,o.d]);
- modal('',{k:'setup1',name:SETUPP&&SETUPP.name||'',colors:Object.entries(COLORS),ceo:R(CEO_BG),focus:R(FOCUS),fund:R(FUND),office:R(OFFICE),lens:R(LENS),modes:R(MODES)});
+ modal('',{k:'setup1',name:SETUPP&&SETUPP.name||'',cur:SETUPP||undefined,colors:Object.entries(COLORS),ceo:R(CEO_BG),focus:R(FOCUS),fund:R(FUND),office:R(OFFICE),lens:R(LENS),modes:R(MODES)});
  $('sNext').onclick=()=>{const g=n=>document.querySelector(`input[name=${n}]:checked`).value;if(!$('sName').value.trim())return UI.setupNameMissing();
   SETUPP={name:$('sName').value.trim().slice(0,40),color:g('sColor'),ceo:g('sCeo'),focus:g('sFocus'),fund:g('sFund'),office:g('sOff'),mode:g('sMode'),len:+g('sLen'),vision:$('sVision').value.trim().slice(0,120)};planStep()};
 }

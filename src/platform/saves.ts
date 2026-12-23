@@ -3,8 +3,43 @@
 // refuses documents over 256 KiB, so a state that gets too big is stored gzipped instead:
 // { pack: base64(gzip(JSON)), month, sum, at }. Nothing is dropped from the state, and plain
 // saves are still read (review 2026-12-22 F1).
-import type { Db, DocSnap } from './claude';
+import type { Db, DocRef, DocSnap, Query } from './claude';
 import { docBytes, SAVE_MAX, slotPath, type SlotDoc, type SlotSummary } from '../engine/save';
+
+/** The DB may never answer; after this long a call fails with code 'timeout' (review F6). */
+export const DB_WAIT = 10_000;
+const late = () => Object.assign(new Error('ฐานข้อมูลไม่ตอบ'), { code: 'timeout' });
+
+function within<T>(p: Promise<T>, ms: number): Promise<T> {
+  let t: ReturnType<typeof setTimeout>;
+  return Promise.race([p, new Promise<never>((_, no) => { t = setTimeout(() => no(late()), ms); })]).finally(() => clearTimeout(t));
+}
+
+/**
+ * The DB with a time limit on every read and write. A write that ran out of time can still reach
+ * the DB later, after a newer one: then the newest write to that document is made again.
+ */
+export function timed(db: Db | null | undefined, ms = DB_WAIT): Db | null {
+  if (!db) return null;
+  const newest = new Map<string, () => Promise<void>>();
+  const write = (path: string, run: () => Promise<void>): Promise<void> => {
+    newest.set(path, run);
+    let out = false;
+    const p = run();
+    p.then(() => { const n = newest.get(path)!; if (out && n !== run) write(path, n).catch(() => {}); }, () => {});
+    return within(p, ms).catch((e) => { out = true; throw e; });
+  };
+  const query = <T>(q: Query<T>): Query<T> => ({
+    orderBy: (f, dir) => query(q.orderBy(f, dir)), limit: (n) => query(q.limit(n)), get: () => within(q.get(), ms),
+  });
+  return {
+    doc: <T>(path: string): DocRef<T> => {
+      const d = db.doc<T>(path);
+      return { get: () => within(d.get(), ms), set: (v) => write(path, () => d.set(v)), delete: () => write(path, () => d.delete()) };
+    },
+    collection: (path) => query(db.collection(path)),
+  };
+}
 
 /** Switch to the packed form a little before the DB limit. */
 const PACK_OVER = SAVE_MAX - 16 * 1024;
@@ -46,7 +81,7 @@ export async function stateText(d: Partial<SlotDoc & PackedDoc>): Promise<string
 }
 
 /**
- * Read a document, trying twice. 'err' = we do not know what is stored, so nothing may be
+ * Read a document, trying twice (once if the DB does not answer at all). 'err' = we do not know what is stored, so nothing may be
  * written over it. An empty answer from the cache does not mean the document is empty (F2, F3).
  */
 export async function readDoc<T>(db: Db, path: string, wait = 800): Promise<DocSnap<T> | 'err'> {
@@ -54,7 +89,7 @@ export async function readDoc<T>(db: Db, path: string, wait = 800): Promise<DocS
     try {
       const sn = await db.doc<T>(path).get();
       if (sn.exists || !sn.metadata?.fromCache) return sn;
-    } catch { /* try again */ }
+    } catch (e) { if ((e as { code?: string } | null)?.code === 'timeout') return 'err'; }
     if (i) return 'err';
     await new Promise((r) => setTimeout(r, wait));
   }

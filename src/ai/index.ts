@@ -4,17 +4,28 @@
 // caller falls back to its offline text (as the legacy build did inline).
 
 /** The artifact runtime's sample capability (only the JSON call is used). */
-export interface SampleCap { json(prompt: string, opts?: { cache?: boolean; modelTier?: string }): Promise<unknown> }
+export interface SampleCap { json(prompt: string, opts?: { cache?: boolean; modelTier?: string; signal?: AbortSignal }): Promise<unknown> }
 
 export type AskResult = { ok: true; data: unknown } | { ok: false; revoked: boolean };
 
-/** One JSON request. `revoked` is true when the user withdrew the AI permission (stop asking). */
-export async function askJson(sample: SampleCap | null, prompt: string): Promise<AskResult> {
+/** How long to wait for an answer. The first call also waits for the user's consent, so not too short. */
+export const AI_WAIT = 45_000;
+
+/**
+ * One JSON request. `revoked` is true when the user withdrew the AI permission (stop asking). No
+ * answer in time is a failed request, so callers go on with their offline text (review F7).
+ */
+export async function askJson(sample: SampleCap | null, prompt: string, ms = AI_WAIT): Promise<AskResult> {
   if (!sample) return { ok: false, revoked: false };
+  const stop = new AbortController();
+  let t: ReturnType<typeof setTimeout> | undefined;
   try {
-    return { ok: true, data: await sample.json(prompt, { cache: false, modelTier: 'quick' }) };
+    const timeout = new Promise<never>((_, no) => { t = setTimeout(() => { no(new Error('timeout')); stop.abort(); }, ms); });
+    return { ok: true, data: await Promise.race([sample.json(prompt, { cache: false, modelTier: 'quick', signal: stop.signal }), timeout]) };
   } catch (e) {
     return { ok: false, revoked: !!e && (e as { code?: string }).code === 'not_granted' };
+  } finally {
+    clearTimeout(t);
   }
 }
 

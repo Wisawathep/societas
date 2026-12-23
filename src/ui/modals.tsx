@@ -59,10 +59,13 @@ export type Opt = [v: string, l: string, r: string, h: string];
 export function Options({ k, opts }: { k: string; opts: Opt[] }) {
   const H = legacyHelpers(), month = useLegacy.getState().s?.month ?? 0;
   const g = H.mode() === 'guided', gr = g && month <= 6;
+  // the signal of a paid probe is kept in the state, so it is still there after postponing (review F8)
+  const pb = useLegacy.getState().s?.probe as { k: string; m: number; v?: string } | null | undefined;
+  const sig = pb?.k === k && pb.m === month ? opts.find((o) => o[0] === pb.v)?.[1] : undefined;
   return (
     <>
-      {probeNote?.k === k ? (
-        <div className="advice"><b>ผลการทดลองเล็กๆ:</b> ลองคุยกับคนที่เกี่ยวข้องและลองทางเล็กๆ ก่อน สัญญาณบอกว่าแนวทาง "{probeNote.label}" น่าจะได้ผลกับสถานการณ์นี้ (สัญญาณจากการทดลองไม่แม่น 100%)</div>
+      {sig ? (
+        <div className="advice"><b>ผลการทดลองเล็กๆ:</b> ลองคุยกับคนที่เกี่ยวข้องและลองทางเล็กๆ ก่อน สัญญาณบอกว่าแนวทาง "{sig}" น่าจะได้ผลกับสถานการณ์นี้ (สัญญาณจากการทดลองไม่แม่น 100%)</div>
       ) : H.probeShown(k) ? (
         <button className="opt" data-act="probe" data-k={k}><b>ทดลองเล็กๆ ก่อนตัดสินใจ (1 แต้ม)</b><span className="hint">Cynefin: เรื่องนี้เป็นปัญหาแบบ Complex ไม่มีคำตอบตายตัว ลองก่อนแล้วดูผล</span></button>
       ) : null}
@@ -77,11 +80,17 @@ export function Options({ k, opts }: { k: string; opts: Opt[] }) {
   );
 }
 
-/** The advisor's one-line tip with its card, guided mode only (was legacy adv). */
+/** The advisor's one-line tip, guided mode only (was legacy adv). Its card opens below it: see cardInline(). */
 export function Advisor({ card }: { card: string }) {
   const c = CARDS[card] as { t: string; use?: string } | undefined;
   if (!c || legacyHelpers().mode() !== 'guided') return null;
-  return <div className="advice"><b>ที่ปรึกษา:</b> {c.use} <button className="sm" data-act="card" data-id={card}>หลักคิด: {c.t}</button></div>;
+  const on = cardOpen === card;
+  return (
+    <>
+      <div className="advice"><b>ที่ปรึกษา:</b> {c.use} <button className="sm" data-act="card" data-id={card} aria-expanded={on || undefined}>{on ? 'ซ่อนหลักคิด' : <>หลักคิด: {c.t}</>}</button></div>
+      {on ? <div className="cardin"><LearningCard id={card} /></div> : null}
+    </>
+  );
 }
 
 const PEN: Record<string, string> = TAGS.pestel, CYN: Record<string, string> = TAGS.cynefin;
@@ -137,6 +146,7 @@ const REFLECT = ['ทางนี้เสี่ยงหรือแก้ป�
  *   the missing-name error on step 1.
  * - meet / meetEnd: a client meeting (scene, chat, suggested questions, question box; legacy
  *   drawMeet redraws it after every answer and listens to #qf submit) and its SPIN summary.
+ * - slotWait: the DB is slow to save or open a slot (see waiting());
  * - slotStuck: the current company could not be saved before switching slots;
  * - slots / slotConfirm: the save slots (load, play, new, delete) and the overwrite/delete check.
  * - newGame: replace the current company (only without a database; with one, slots open).
@@ -182,7 +192,8 @@ export type ModalView =
   | ({ k: 'setup3' } & Setup3)
   | { k: 'meet'; who: string; ai: boolean; left: number; busy: boolean; scene: MeetSceneData; turns: { r: string; t: string }[]; chips: string[] }
   | { k: 'meetEnd'; spin: [s: number, p: number, i: number, n: number, x: number]; miss: string[]; missN: number }
-  | { k: 'slots'; mode: string; db: boolean; rows: { n: number; me: boolean; x: null | SlotErr | SlotSum }[] }
+  | { k: 'slots'; mode: string; db: boolean; msg?: string; rows: { n: number; me: boolean; x: null | SlotErr | SlotSum }[] }
+  | { k: 'slotWait' }
   | { k: 'slotConfirm'; kind: 'del' | 'new'; n: number; name: string; month?: number; bad?: boolean }
   | { k: 'slotStuck'; act: 'slotload' | 'slotnewok'; n: number; cur: number; name: string }
   | { k: 'newGame'; name: string; db: boolean }
@@ -627,8 +638,17 @@ export function View({ v }: { v: ModalView }) {
           <h2><span className="ptitle">{v.mode === 'new' ? 'เลือกช่องสำหรับบริษัทใหม่' : 'สล็อตเซฟ'}</span></h2>
           <p className="note">มี {v.rows.length} ช่อง แต่ละช่องเก็บบริษัทแยกกัน เกมบันทึกอัตโนมัติลงช่องที่กำลังเล่น{v.mode === 'new' ? ' เลือกช่องว่างเพื่อเก็บบริษัทเดิมไว้' : ''}</p>
           {v.db ? null : <p className="warn">เปิดนอก claude.ai จึงบันทึกไม่ได้</p>}
+          {v.msg ? <p className="bad" role="alert">{v.msg}</p> : null}
           <div className="slots">{v.rows.map((r) => <SlotRow key={r.n} {...r} mode={v.mode} db={v.db} />)}</div>
           <div className="acts"><button data-act="slotx">ปิด</button></div>
+        </>
+      );
+    case 'slotWait':
+      return (
+        <>
+          <h2><span className="ptitle">กำลังรอฐานข้อมูล</span></h2>
+          <p role="status">กำลังบันทึกบริษัทเดิมและเปิดสล็อตที่เลือก ถ้าฐานข้อมูลไม่ตอบ เกมจะหยุดรอเองและเซฟเดิมยังอยู่</p>
+          <div className="acts"><button data-act="slotx">ยกเลิก</button></div>
         </>
       );
     case 'slotConfirm': {
@@ -799,15 +819,15 @@ export function View({ v }: { v: ModalView }) {
 }
 
 let root: Root | null = null, cur: ModalView | null = null;
-/** Result of the Cynefin probe on the open pop-up: shown in place of the probe button. */
-let probeNote: { k: string; label: string } | null = null;
+/** The advisor card opened inside the pop-up. */
+let cardOpen: string | null = null;
 /** Setup step 1 was sent on without a company name. */
 let nameMissing = false;
 
 /** Called by legacy modal() on every pop-up: drops the previous React view, then draws `v` in `el`. */
 export function modal(el: HTMLElement | null, v?: ModalView) {
   root?.unmount();
-  root = null; cur = null; probeNote = null; nameMissing = false;
+  root = null; cur = null; cardOpen = null; nameMissing = false;
   onModal(el && v ? v.k : null, v?.k === 'quizAns' ? v.ok : undefined);
   if (!el || !v) return;
   root = createRoot(el); cur = v;
@@ -815,20 +835,40 @@ export function modal(el: HTMLElement | null, v?: ModalView) {
   flushSync(() => r.render(<View v={v} />));
 }
 
-/** Legacy probeDo on a React pop-up: show the probe's signal (the option label it points to). */
-export function probeResult(k: string, label: string) {
+/** Draw the open pop-up again from the current state; fields the player filled in stay. */
+export function redraw() {
   if (!root || !cur) return;
-  probeNote = { k, label };
   const r = root, v = cur;
   flushSync(() => r.render(<View v={v} />));
+}
+
+/**
+ * Show or hide a card inside the open pop-up when its advisor tip offers it. A new pop-up would
+ * close the decision and lose what was filled in (review F8). False: open the card on its own.
+ */
+export function cardInline(id: string): boolean {
+  if (!document.querySelector(`#modal.open .advice [data-act="card"][data-id="${id}"]`)) return false;
+  cardOpen = cardOpen === id ? null : id;
+  redraw();
+  return true;
+}
+
+/**
+ * Wait for the DB while a pop-up is open: after half a second `show` says so. 'gone' = the player
+ * closed that notice, so the work must not go on (review F6).
+ */
+export async function waiting<T>(show: () => void, work: Promise<T>): Promise<T | 'gone'> {
+  const open = () => !!document.getElementById('modal')?.classList.contains('open');
+  let shown = false;
+  const t = setTimeout(() => { if (open()) { show(); shown = true; } }, 500);
+  try { const v = await work; return shown && !open() ? 'gone' : v; } finally { clearTimeout(t); }
 }
 
 /** Legacy setup step 1 without a name: show the error, then focus the name field. */
 export function setupNameMissing() {
   if (!root || !cur) return;
   nameMissing = true;
-  const r = root, v = cur;
-  flushSync(() => r.render(<View v={v} />));
+  redraw();
   const el = document.getElementById('sName');
   el?.focus(); el?.scrollIntoView?.({ block: 'center' });
 }

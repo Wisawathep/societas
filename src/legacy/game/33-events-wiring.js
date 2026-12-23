@@ -64,9 +64,9 @@ document.addEventListener('click',e=>{
  if(a==='ot'){const d=deal(id);d.proj.ot=!d.proj.ot;if(d.proj.ot)learn('ot');render();save();showQueue();return}
  if(a==='manage'){if(spend(1)){S.managed.push(id);render();save()}return}
  if(a==='afterMonth')return afterMonth();
- if(a==='card'){S.unread=(S.unread||[]).filter(x=>x!==t.dataset.id);modal('',{k:'card',id:t.dataset.id});return}
+ if(a==='card'){S.unread=(S.unread||[]).filter(x=>x!==t.dataset.id);if(!UI.cardInline(t.dataset.id))modal('',{k:'card',id:t.dataset.id});return}
  if(a==='reset'){S=fresh();$('modal').classList.remove('open');go('title');setup();return}
- if(a==='setupBack')return setup();
+ if(a==='setupBack'){S.draftPlan=readPlan();return setup()}
  if(a==='iv')return interview(id);
  if(a==='hire')return hire(id,+t.dataset.o);
  if(a==='fire')return fire(id);

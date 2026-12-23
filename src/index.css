@@ -67,3 +67,6 @@ section.pan.ssaside{position:sticky;top:76px}
 @media(max-width:1000px){section.pan.ssaside{position:relative;top:auto}}
 .vn b{z-index:1}
 @media(max-width:560px){.vn{container-type:inline-size}.vn b{max-width:56cqw;overflow:hidden;text-overflow:ellipsis}.ssvn .vme b{left:calc(16cqw + 8px)}.ssvn .vcl b{right:calc(14cqw + 8px)}}
+
+/* Review 2026-12-22 F8: a learning card opened inside a decision */
+.cardin{border:2px solid var(--line,#555);padding:4px 14px 10px;margin-top:10px}

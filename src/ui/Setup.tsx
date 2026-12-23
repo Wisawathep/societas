@@ -32,10 +32,11 @@ function Radios({ g, opts, def }: { g: string; opts: Choice[]; def: string }) {
   return <div className="choices">{opts.map(([k, t, d]) => <label key={k}><input type="radio" name={g} value={k} defaultChecked={k === def} /><b>{t}</b><span>{d}</span></label>)}</div>;
 }
 
-export interface Setup1 { name: string; colors: [string, string][]; ceo: Choice[]; focus: Choice[]; fund: Choice[]; office: Choice[]; lens: Choice[]; modes: Choice[] }
+export interface Setup1 { name: string; colors: [string, string][]; ceo: Choice[]; focus: Choice[]; fund: Choice[]; office: Choice[]; lens: Choice[]; modes: Choice[]; /** Step 1 as filled in before going back to it (review F9). */ cur?: Partial<Record<'color' | 'ceo' | 'focus' | 'fund' | 'office' | 'mode' | 'vision', string>> & { len?: number } }
 
 /** Step 1: name, colour, CEO background, focus, funding, office, vision, game length, mode. */
 export function SetupProfile({ v, nameMissing }: { v: Setup1; nameMissing: boolean }) {
+  const c = v.cur ?? {};
   return (
     <>
       <p className="note">ขั้นที่ 1 จาก 3</p>
@@ -44,15 +45,15 @@ export function SetupProfile({ v, nameMissing }: { v: Setup1; nameMissing: boole
       <input id="sName" defaultValue={v.name} maxLength={40} placeholder="พิมพ์ชื่อบริษัทของคุณ" aria-describedby="sNameErr" aria-invalid={nameMissing ? 'true' : undefined} required />
       <p className="bad" id="sNameErr" hidden={!nameMissing}>กรุณาตั้งชื่อบริษัทก่อน</p>
       <label style={{ marginTop: 12 }}>สีประจำบริษัท</label>
-      <div className="colors">{v.colors.map(([k, c], i) => <label key={k} aria-label={'สี ' + k}><input type="radio" name="sColor" value={k} defaultChecked={i === 0} /><span style={{ background: c }} /></label>)}</div>
-      <h3>คุณเคยทำงานด้านไหนมาก่อน</h3><Radios g="sCeo" opts={v.ceo} def="dev" />
-      <h3>บริษัทจะเน้นลูกค้ากลุ่มไหน</h3><Radios g="sFocus" opts={v.focus} def="priv" />
-      <h3>เงินทุนเริ่มต้นมาจากไหน</h3><Radios g="sFund" opts={v.fund} def="save" />
-      <h3>ทำงานที่ไหน</h3><Radios g="sOff" opts={v.office} def="cowork" />
+      <div className="colors">{v.colors.map(([k, bg], i) => <label key={k} aria-label={'สี ' + k}><input type="radio" name="sColor" value={k} defaultChecked={c.color ? k === c.color : i === 0} /><span style={{ background: bg }} /></label>)}</div>
+      <h3>คุณเคยทำงานด้านไหนมาก่อน</h3><Radios g="sCeo" opts={v.ceo} def={c.ceo ?? 'dev'} />
+      <h3>บริษัทจะเน้นลูกค้ากลุ่มไหน</h3><Radios g="sFocus" opts={v.focus} def={c.focus ?? 'priv'} />
+      <h3>เงินทุนเริ่มต้นมาจากไหน</h3><Radios g="sFund" opts={v.fund} def={c.fund ?? 'save'} />
+      <h3>ทำงานที่ไหน</h3><Radios g="sOff" opts={v.office} def={c.office ?? 'cowork'} />
       <label htmlFor="sVision" style={{ marginTop: 12 }}>วิสัยทัศน์ของบริษัท</label>
-      <input id="sVision" maxLength={120} defaultValue="ช่วยธุรกิจไทยเลิกทำงานซ้ำด้วยซอฟต์แวร์ที่ใช้ได้จริง" />
-      <h3>ระยะเวลาเล่น</h3><Radios g="sLen" opts={v.lens} def="36" />
-      <h3>โหมดการเรียน</h3><Radios g="sMode" opts={v.modes} def="guided" />
+      <input id="sVision" maxLength={120} defaultValue={c.vision ?? 'ช่วยธุรกิจไทยเลิกทำงานซ้ำด้วยซอฟต์แวร์ที่ใช้ได้จริง'} />
+      <h3>ระยะเวลาเล่น</h3><Radios g="sLen" opts={v.lens} def={String(c.len ?? 36)} />
+      <h3>โหมดการเรียน</h3><Radios g="sMode" opts={v.modes} def={c.mode ?? 'guided'} />
       <button className="pri" id="sNext">ต่อไป: แผนธุรกิจตั้งต้น</button>
     </>
   );

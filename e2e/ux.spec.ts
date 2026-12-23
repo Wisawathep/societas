@@ -150,3 +150,57 @@ test('H2: event choices are shuffled, keep their order when postponed, and the c
   await p.locator('#mbox [data-act="ev"][data-v="ignore"]').click();
   await expect(p.locator('#mbox')).toContainText('สองคนไม่คุยกันหลายวัน');
 });
+
+// ---- reviews/2026-12-22/functions.md F8, F9
+
+test('F8: the advisor card opens inside the decision, and a paid probe is still there after postponing', async ({ page }) => {
+  const p = await continueWith(page, (s) => { s.profile.mode = 'guided'; s.evPend = { k: 'conflict' }; });
+  const openEvent = async () => { await go(p, 'hq'); await p.locator('#dDec [data-act="pendev"]').first().evaluate((b: HTMLElement) => b.click()); await expect(p.locator('#mbox [data-act="ev"]').first()).toBeVisible(); };
+  await openEvent();
+  await p.locator('#mbox [data-act="probe"]').click();
+  const signal = p.locator('#mbox .advice', { hasText: 'ผลการทดลองเล็กๆ' });
+  await expect(signal).toBeVisible();
+  const said = await signal.textContent();
+  const tip = p.locator('#mbox .advice [data-act="card"]');
+  await tip.click();
+  await expect(p.locator('#mbox .cardin')).toContainText('ทฤษฎี');
+  await expect(p.locator('#mbox [data-act="ev"]').first()).toBeVisible();
+  await expect(signal).toHaveText(said!);
+  await tip.click();
+  await expect(p.locator('#mbox .cardin')).toHaveCount(0);
+  await p.keyboard.press('Escape');
+  await closeAll(p);
+  await openEvent();
+  await expect(signal).toHaveText(said!);
+  await expect(p.locator('#mbox [data-act="probe"]')).toHaveCount(0);
+});
+
+test('F8: opening the card keeps the kick-off ticks', async ({ page }) => {
+  const p = await continueWith(page, (s) => {
+    s.deals = [{ id: 'clinic', stage: 'won', facts: [], meet: 1, price: 1000000, term: '30/40/30', wonM: 1, opt: 'fit', proj: { effort: 10, done: 0, q: 80, start: 1, planM: 2, ms: [0], rec: 0 } }];
+  });
+  await p.locator('[data-act="kickoff"]').first().evaluate((b: HTMLElement) => b.click());
+  const tick = p.locator('#mbox input[name="ko"]').first();
+  await tick.uncheck();
+  await p.locator('#mbox .advice [data-act="card"]').click();
+  await expect(p.locator('#mbox .cardin')).toBeVisible();
+  await expect(tick).not.toBeChecked();
+});
+
+test('F9: going back in the setup keeps every answer', async ({ page }) => {
+  await boot(page, {});
+  await page.getByRole('button', { name: /^เริ่มเกม/ }).click();
+  await page.locator('#sName').fill('BackCo');
+  const want = { sColor: 'teal', sCeo: 'sales', sFocus: 'gov', sFund: 'loan', sOff: 'office', sLen: '12', sMode: 'real' };
+  for (const [g, v] of Object.entries(want)) await page.locator(`input[name=${g}][value="${v}"]`).evaluate((e: HTMLInputElement) => e.click());
+  await page.locator('#sVision').fill('วิสัยทัศน์ใหม่');
+  await page.locator('#sNext').click();
+  await page.locator('#pGm').fill('35');
+  await page.locator('#mbox [data-act="setupBack"]').click();
+  const got = await page.evaluate((ks) => Object.fromEntries(ks.map((k) => [k, document.querySelector<HTMLInputElement>(`input[name=${k}]:checked`)?.value])), Object.keys(want));
+  expect(got).toEqual(want);
+  await expect(page.locator('#sName')).toHaveValue('BackCo');
+  await expect(page.locator('#sVision')).toHaveValue('วิสัยทัศน์ใหม่');
+  await page.locator('#sNext').click();
+  await expect(page.locator('#pGm')).toHaveValue('35');
+});
