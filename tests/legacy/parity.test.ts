@@ -120,6 +120,13 @@ describe('Side Story content matches legacy', () => {
     const TEXT = new Set(['brief', 'l', 'f', 'h', 'say', 'r', 'end']);
     const noText = (x: unknown): unknown => Array.isArray(x) ? x.map(noText)
       : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, TEXT.has(k) && k !== 'cards' ? typeof v : noText(v)])) : x;
+    // later fact corrections: who approves a contract change (pm_change card), PDPA consent (S15)
+    type Pm = { pm1: { cards: Record<string, { th: string; use: string }> } };
+    const card = (x: unknown) => (x as Pm).pm1.cards.pm_change!;
+    Object.assign(card(L.SSCH), { th: card(c.SSCH).th, use: card(c.SSCH).use });
+    type Ba = { ba_p1: { needs: { id: string; f: string }[] } };
+    const n9 = (x: unknown) => (x as Ba).ba_p1.needs.find((n) => n.id === 'n9')!;
+    n9(L.SIMS).f = n9(c.SIMS).f;
     for (const k of ['SSR', 'SSORDER', 'SSCH', 'SIMS', 'SACT'] as const) {
       const v = k === 'SIMS' ? noTx(c[k] as Record<string, object>) : k === 'SSCH' ? legacyOnly(c[k]) : c[k];
       if (k === 'SSCH') expect(noText(v)).toEqual(noText(plain(L[k]))); else expect(v).toEqual(plain(L[k]));

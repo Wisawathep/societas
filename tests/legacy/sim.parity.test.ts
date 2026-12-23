@@ -13,6 +13,8 @@ describe('project sim rules match the v10 build', async () => {
   const L = await buildOracle('v10');
   const { SIMS, SACT } = content() as unknown as { SIMS: Record<string, SM.SimDef>; SACT: Record<string, SM.SimAction> };
   L.ev('ssSave=()=>{};ssRender=()=>{};scrollTo=()=>{};globalThis.__T=[];ssToast=m=>__T.push(m)');
+  // the PDPA fact was corrected after v10 (review finding S15): give the old build today's text
+  L.ev<(t: string) => void>("(t)=>{SIMS.ba_p1.needs.find(n=>n.id==='n9').f=t}")((SIMS.ba_p1 as unknown as { needs: { id: string; f: string }[] }).needs.find((n) => n.id === 'n9')!.f);
   const json = <T,>(code: string): T => L.ev<() => T>(`()=>JSON.parse(JSON.stringify(${code}))`)();
 
   it('random BA projects play out the same', () => {

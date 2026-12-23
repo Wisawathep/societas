@@ -14,6 +14,8 @@ describe('project-sim screens match the v10 build', async () => {
   const L = await buildOracle('v10');
   const { SIMS } = content();
   L.ev('scrollTo=()=>{};ssSave=()=>{}');
+  // the PDPA fact was corrected after v10 (review finding S15): give the old build today's text
+  L.ev<(t: string) => void>("(t)=>{SIMS.ba_p1.needs.find(n=>n.id==='n9').f=t}")((SIMS.ba_p1 as unknown as { needs: { id: string; f: string }[] }).needs.find((n) => n.id === 'n9')!.f);
   const norm = (h: string) => L.ev<(h: string) => string>(`(h)=>{const d=document.createElement('div');d.innerHTML=h;
     d.querySelectorAll('#ssToast,.sndw').forEach(e=>e.remove());
     const walk=n=>{for(const c of [...n.childNodes]){if(c.nodeType===3&&!c.textContent.trim()&&(c.previousSibling||c.nextSibling))c.remove();else if(c.nodeType===1)walk(c)}};walk(d);

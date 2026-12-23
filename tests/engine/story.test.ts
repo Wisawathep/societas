@@ -157,6 +157,75 @@ describe('Side Story role stories: rules', () => {
   });
 });
 
+describe('Side Story chapters follow what the player did', () => {
+  const play = (id: string, choose: (s: SD.Scene, i: number) => number, probes: string[] = []) => {
+    const C0 = C.SSCH[id]!, R = SD.startRun(id, C0), says: string[] = [];
+    probes.forEach((p) => SD.probe(R, C0, p)); R.ph = 'scene';
+    while (R.i < C0.sc.length) {
+      says.push(SD.sceneSay(C0, R));
+      const S0 = C0.sc[R.i]!, n = SD.visibleOptions(S0, R).indexOf(S0.o[choose(S0, R.i)]!);
+      SD.pick(R, C0, n); SD.next(R, C0);
+    }
+    return { R, says };
+  };
+  it('a scene opens differently after a choice that contradicts its usual opening (review finding S5)', () => {
+    // [chapter, scene, option] -> the scene that must not open the usual way
+    const cases: [string, number, number, number][] = [['dev2', 1, 0, 2], ['dev3', 1, 0, 2], ['dev4', 3, 1, 5], ['ops3', 2, 0, 3], ['qa3', 3, 0, 4], ['pm2', 2, 0, 4],
+      ['pm3', 1, 0, 3], ['pm3', 1, 2, 3], ['am4', 3, 0, 4], ['sa2', 1, 0, 2], ['sa3', 1, 0, 4], ['sa4', 2, 0, 5]];
+    for (const [id, sc, opt, later] of cases) {
+      const C0 = C.SSCH[id]!, free = (s: SD.Scene) => s.o.findIndex((o) => !o.show);
+      const bad = play(id, (s, i) => (i === sc - 1 ? opt : free(s))), usual = C0.sc[later - 1]!.say;
+      expect(bad.says[later - 1], id).not.toBe(usual);
+      expect(C0.sc[later - 1]!.alt!.map((a) => a.say), id).toContain(bad.says[later - 1]);
+      const good = play(id, (s, i) => (i === sc - 1 ? s.o.findIndex((o, j) => !o.show && !C0.sc[later - 1]!.alt!.some((a) => a.after[0] === i && a.after[1].includes(j))) : free(s)));
+      if (!C0.sc[later - 1]!.alt!.some((a) => a.after[0] !== sc - 1)) expect(good.says[later - 1], id).toBe(usual);
+    }
+  });
+  it('alternative openings point at an earlier scene and options that exist', () => {
+    for (const [id, c] of Object.entries(C.SSCH)) c.sc.forEach((s, i) => s.alt?.forEach(({ after: [k, opts], say }) => {
+      expect(k, id).toBeLessThan(i);
+      for (const o of opts) expect(c.sc[k]!.o[o], `${id} ${i + 1}`).toBeTruthy();
+      expect(say).toMatch(/^".+"$/);
+    }));
+  });
+  it('evidence the player never looked for does not give full points (review finding S7)', () => {
+    for (const [id, sc, fact] of [['qa4', 5, 'raw'], ['qa2', 3, 'script'], ['qa2', 5, 'script'], ['dev4', 4, 'stack'], ['ops4', 4, 'scale']] as const) {
+      const o = C.SSCH[id]!.sc[sc - 1]!.o.find((x) => x.need === fact)!;
+      const sum = (b?: SD.Branch) => Object.values(b?.d || {}).reduce((a, v) => a + v, 0);
+      expect(sum(o.y), id).toBeGreaterThan(sum(o.n));
+    }
+  });
+  it('every scene has an option worth process points without any probe (review finding S12)', () => {
+    for (const id of Object.keys(ARCS)) C.SSCH[id]!.sc.forEach((s, i) => {
+      const v = s.o.filter((o) => !o.show).map((o) => Object.values({ ...o.d, ...o.n?.d }).reduce((a, x) => a + x, 0));
+      expect(Math.max(...v), `${id} scene ${i + 1}`).toBeGreaterThan(0);
+    });
+  });
+  it('a replay never makes the ending worse, and a better outcome counts even with a lower process score (review finding S6)', () => {
+    const C0 = C.SSCH.pm1!, SS = { v: 1, best: {}, cards: [], cur: null } as unknown as SD.SideSave;
+    const run = (proc: number, out: number) => {
+      const R = SD.startRun('pm1', C0); R.d = { data: [proc, 100] }; for (const k of Object.keys(R.m)) R.m[k] = out;
+      SS.cur = R; SD.finish(SS, C0, 1);
+    };
+    run(63, 78); expect(SS.best.pm1).toEqual({ proc: 63, out: 78, g: 'B', at: 1 });
+    run(69, 45); expect(SS.best.pm1).toMatchObject({ proc: 69, out: 45, outBest: 78 });
+    run(50, 90); expect(SS.best.pm1).toMatchObject({ proc: 69, out: 45, outBest: 90 });
+    const b = { pm1: SS.best.pm1!, pm2: { out: 62 }, pm3: { out: 62 }, pm4: { out: 62 } };
+    expect(ST.outcome(b, C.STORY.pm!)).toBe(69);
+  });
+  it('key numbers and facts agree (review findings S8, S9, S13-S17)', () => {
+    const t = (id: string) => JSON.stringify(C.SSCH[id]);
+    expect(Math.round(6400 / 5 / (300 / 24) / 10) * 10).toBe(100);
+    expect(t('sa2')).toContain('100 เท่า'); expect(t('sa2')).not.toContain('30 เท่า');
+    expect(t('dev2')).not.toContain('ราคาส่ง');
+    expect(t('dev3')).not.toContain('สี่ทุ่ม'); expect(t('dev4')).not.toContain('สามทุ่มครึ่ง');
+    expect(t('qa3')).not.toMatch(/เช้าวันจันทร์ก่อนเปิด|ครึ่งวัน/);
+    expect(t('ops4')).not.toContain('หลังวันขายผ่านไป');
+    expect(JSON.stringify(C.STORY.dev)).not.toContain('2005');
+    expect(t('ux4')).toContain('มอบอำนาจ');
+  });
+});
+
 describe('Side Story role stories: screens', () => {
   const S = (SS: Record<string, unknown>, view: SideSnap['view']): SideSnap => ({
     SS: { v: 1, best: {}, cards: [], cur: null, ...SS } as SideSnap['SS'], view, ov: null, ch: C.SSCH as never, roles: C.SSR as never, order: C.SSORDER,
@@ -179,6 +248,14 @@ describe('Side Story role stories: screens', () => {
     const h = html(S({ best: { pm1: best('A', 80), pm2: best('S', 70), pm3: best('B', 60), pm4: best('A', 70) } }, { v: 'role', r: 'pm' }));
     expect(h).toContain('บทจบ · ตอนจบที่ดี');
     expect(h).toContain('อ่านบทจบ');
+  });
+  it('starting a chapter asks first while another one is in progress (review finding S11)', () => {
+    const cur = SD.startRun('qa2', C.SSCH.qa2!), view = { v: 'role', r: 'qa' }, b = { qa1: best('A', 70) };
+    expect(html(S({ best: b, cur }, view))).toContain('data-ss="start"'); // nothing done yet: nothing to lose
+    cur.ph = 'scene'; cur.i = 1;
+    const h = html(S({ best: b, cur }, view));
+    expect(h).not.toContain('data-ss="start"');
+    expect(h).toContain('เริ่มใหม่');
   });
   it('a chapter end offers the next chapter; the last one offers the ending', () => {
     const last = (id: string) => { const R = SD.startRun(id, C.SSCH[id]!); R.ph = 'end'; R.sc = { ds: [], proc: 60, out: 50 }; return R; };
