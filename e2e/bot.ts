@@ -59,7 +59,7 @@ async function workMonth(page: Page, heads: string[], log: boolean) {
   for (let i = 0; i < (await sels.count()); i++) {
     const sel = sels.nth(i);
     const v = await sel.inputValue();
-    const proj = await sel.locator('option').evaluateAll((os) => (os as HTMLOptionElement[]).find((o) => o.textContent!.startsWith('โปรเจค'))?.value ?? '');
+    const proj = await sel.locator('option').evaluateAll((os) => (os as HTMLOptionElement[]).find((o) => o.textContent!.startsWith('โครงการ'))?.value ?? '');
     if (proj && (v === '' || v === 'sales')) { await sel.selectOption(proj); await page.waitForTimeout(40); }
   }
   await go('hq');

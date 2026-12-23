@@ -3,6 +3,7 @@
 // players make the same moves on both, from the same sim seed; after every move the whole sim
 // state, the result box, toasts and the Side Story cards must match.
 import { describe, expect, it } from 'vitest';
+import { oneWordIn } from './oracle';
 import { buildOracle } from './oracle-build';
 import { content } from '../../src/content/side';
 import * as SM from '../../src/engine/sim';
@@ -11,7 +12,7 @@ import { mulberry32 } from '../../src/engine/rng';
 
 describe('project sim rules match the v10 build', async () => {
   const L = await buildOracle('v10');
-  const { SIMS, SACT } = content() as unknown as { SIMS: Record<string, SM.SimDef>; SACT: Record<string, SM.SimAction> };
+  const { SIMS, SACT } = oneWordIn(content()) as unknown as { SIMS: Record<string, SM.SimDef>; SACT: Record<string, SM.SimAction> };
   L.ev('ssSave=()=>{};ssRender=()=>{};scrollTo=()=>{};globalThis.__T=[];ssToast=m=>__T.push(m)');
   // the PDPA fact was corrected after v10 (review finding S15): give the old build today's text
   L.ev<(t: string) => void>("(t)=>{SIMS.ba_p1.needs.find(n=>n.id==='n9').f=t}")((SIMS.ba_p1 as unknown as { needs: { id: string; f: string }[] }).needs.find((n) => n.id === 'n9')!.f);

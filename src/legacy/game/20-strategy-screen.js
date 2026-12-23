@@ -1,5 +1,4 @@
 // ===== strategy screen =====
-// renderStrategy() is React now (src/ui/Strategy.tsx)
 function replan(){const cur=plan();if(S.ap<2&&S.freeReplan!==S.month)return toast('แต้มเวลาไม่พอเดือนนี้');learn('variance');
  modal('',{k:'replan',v:cur.v+1,plan:cur,strats:Object.entries(STRAT).map(([k,o])=>[k,o.t,o.d])})}
 // the plan form is React (src/ui/Setup.tsx PlanForm, in the replan and setup pop-ups)

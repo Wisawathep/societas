@@ -5,6 +5,7 @@
 import { JSDOM, VirtualConsole } from 'jsdom';
 import { readdirSync, readFileSync } from 'node:fs';
 import { mulberry32 } from '../../src/engine/rng';
+import { oneWord } from './oracle';
 
 export interface BuildOracle {
   /** Evaluate code inside the legacy scope (S, XEV, evChoose, ...). */
@@ -23,7 +24,7 @@ export function buildOracle(name: string): Promise<BuildOracle> {
 }
 
 async function load(name: string): Promise<BuildOracle> {
-  let html = readFileSync(new URL(`../../legacy/index.${name}.html`, import.meta.url), 'utf8').replace(/<link[^>]+fonts\.googleapis[^>]*>/g, '');
+  let html = oneWord(readFileSync(new URL(`../../legacy/index.${name}.html`, import.meta.url), 'utf8')).replace(/<link[^>]+fonts\.googleapis[^>]*>/g, '');
   // jsdom runs no module scripts: run the bundle as a classic script after the DOM is parsed
   const open = '<script type="module" crossorigin>', a = html.indexOf(open), b = html.indexOf('</script>', a);
   const body = html.slice(a + open.length, b).replace(/import\.meta/g, '({url:location.href})');

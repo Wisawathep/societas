@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { oneWord } from './oracle';
 import { buildOracle } from './oracle-build';
 import { SideBody, type SideSnap } from '../../src/ui/side/SideStory';
 import { mulberry32 } from '../../src/engine/rng';
@@ -22,7 +23,7 @@ describe('Side Story screens match the v10 build', async () => {
   const check = (what: string) => {
     L.ev('ssRender()');
     const old = L.ev<string>('document.getElementById("v-side").innerHTML');
-    expect(norm(renderToStaticMarkup(createElement(SideBody, { S: snap() }))), what).toBe(norm(old));
+    expect(oneWord(norm(renderToStaticMarkup(createElement(SideBody, { S: snap() })))), what).toBe(norm(old));
   };
   L.ev('SSON=true;SSRDY=true;SS={v:1,best:{},cards:[],cur:null,runs:0};SSV={v:"home",r:null};SSOV=null');
 

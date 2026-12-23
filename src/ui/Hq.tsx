@@ -106,7 +106,7 @@ export function Team() {
   if (!s.team.length) return <p className="note">ยังไม่มีพนักงาน</p>;
   const { projName } = legacyHelpers();
   const act = activeDeals(s);
-  const opts: [string, string][] = [['', 'ว่าง รอรับงาน'], ...act.map((d) => [d.id, 'โปรเจค: ' + projName(d.id)] as [string, string]),
+  const opts: [string, string][] = [['', 'ว่าง รอรับงาน'], ...act.map((d) => [d.id, 'โครงการ: ' + projName(d.id)] as [string, string]),
     ['train', 'ฝึกทักษะ (ค่าคอร์ส 8,000/เดือน)'], ['sales', 'ช่วยขาย / Presales']];
   return <>{s.team.map((p) => (
     <div className="person hasav" key={p.id}>

@@ -86,7 +86,7 @@ export function Projects() {
   const s = useGame();
   if (!s) return null;
   const act = activeDeals(s);
-  if (!act.length) return <p className="note">ยังไม่มีโปรเจค ทีมว่างคือเงินเดือนที่จ่ายโดยไม่มีรายได้</p>;
+  if (!act.length) return <p className="note">ยังไม่มีโครงการ ทีมว่างคือเงินเดือนที่จ่ายโดยไม่มีรายได้</p>;
   const { client, viewP, pstat } = legacyHelpers();
   return <>{act.map((d: Deal & any) => {
     const p = viewP(d), c = client(d.id), mem = s.team.filter((x) => x.as === d.id), v = projectV(s, d), st = pstat(d);
@@ -101,7 +101,7 @@ export function Projects() {
         <div className="note">{mem.length ? 'ทีม: ' + mem.map((x) => `${x.n} (${x.r})`).join(', ') : <><span className="bad">ยังไม่มีใครทำงานนี้</span> <button className="sm" data-go="team">จัดทีม</button></>}</div>
         <div className="acts">
           <button className="sm" data-act="audit" data-id={d.id} disabled={d.audit === s.month}>ตรวจเชิงลึก (1)</button>
-          <button className="sm" data-act="manage" data-id={d.id} disabled={s.managed.includes(d.id)}>คุมโปรเจคเดือนนี้ (1)</button>
+          <button className="sm" data-act="manage" data-id={d.id} disabled={s.managed.includes(d.id)}>คุมโครงการเดือนนี้ (1)</button>
           <button className={`sm ${p.ot ? 'on' : ''}`} data-act="ot" data-id={d.id} aria-pressed={!!p.ot}>{p.ot ? 'ยกเลิก OT' : 'สั่ง OT เดือนนี้'}</button>
         </div>
       </div>

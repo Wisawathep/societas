@@ -195,7 +195,7 @@ export function calendarItems(s: GameState, c: MonthClose, activeProjects: numbe
   releaseBonds(s, c);
   if (cm === 1 && (yr(s.month) === 4 || yr(s.month) === 7))
     c.lines.push([`ประกันสังคม: เพดานค่าจ้างขึ้นเป็น ${baht(ssoCap(s.month) * 20)} เงินสมทบสูงสุด ${baht(ssoCap(s.month))}/คน/เดือน ตามกฎกระทรวง`, 0]);
-  if (cm === 4 && activeProjects) c.lines.push(['เมษายน: วันหยุดสงกรานต์ งานโปรเจคเดินช้าลงราว 15%', 0]);
+  if (cm === 4 && activeProjects) c.lines.push(['เมษายน: วันหยุดสงกรานต์ งานโครงการเดินช้าลงราว 15%', 0]);
   if (cm === 4 && s.month > 12) {
     expense(s, c, 'ค่าสอบบัญชีและจัดทำงบการเงินประจำปี (ก่อนประชุมผู้ถือหุ้น)', auditFee(s));
     c.learn.push('audit');

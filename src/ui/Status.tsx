@@ -14,7 +14,7 @@ export function TimePoints() {
   return (
     <>
       <div className="apbox">{Array.from({ length: CFG.AP }, (_, i) => <i key={i} className={i < s.ap ? '' : 'used'} />)}</div>
-      <div className="note">เหลือ {s.ap} แต้ม · กำลังทีมรวม {teamV(s).toFixed(1)} แต้มงาน/เดือน · ลงโปรเจคอยู่ {busy}/{s.team.length} คน · ต้นทุนต่อแต้มงาน ≈ {baht(costPerPoint(s))}</div>
+      <div className="note">เหลือ {s.ap} แต้ม · กำลังทีมรวม {teamV(s).toFixed(1)} แต้มงาน/เดือน · ลงโครงการอยู่ {busy}/{s.team.length} คน · ต้นทุนต่อแต้มงาน ≈ {baht(costPerPoint(s))}</div>
     </>
   );
 }

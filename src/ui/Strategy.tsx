@@ -72,7 +72,7 @@ export function Strategy() {
             {row('รายได้เฉลี่ยต่อเดือน', B0.rev, cur.rev, avg, baht)}
             {row('กำไรขั้นต้น', B0.gm, cur.gm, gm, pct)}
           </tbody></table>
-          <p className="note">รายได้ = รายได้ตามงานที่ทำเสร็จ · กำไรขั้นต้น = รายได้ลบต้นทุนตรง (เงินเดือนคนที่ลงโปรเจค OT ฟรีแลนซ์ และคนที่ไปรับงานช่วง) {H.length ? '· ข้อมูล ' + H.length + ' เดือน' : '· ยังไม่มีข้อมูล เล่นจบเดือนแรกก่อน'}</p>
+          <p className="note">รายได้ = รายได้ตามงานที่ทำเสร็จ · กำไรขั้นต้น = รายได้ลบต้นทุนตรง (เงินเดือนคนที่ลงโครงการ OT ฟรีแลนซ์ และคนที่ไปรับงานช่วง) {H.length ? '· ข้อมูล ' + H.length + ' เดือน' : '· ยังไม่มีข้อมูล เล่นจบเดือนแรกก่อน'}</p>
           <button className="sm" data-act="card" data-id="variance">หลักคิด</button>
         </section>
         <section className="pan">
