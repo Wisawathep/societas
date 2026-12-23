@@ -12,6 +12,8 @@ export interface Config {
   OD_LIMIT: number; OD_RATE: number;
   FREELANCE: number; MONTHS: number; AP: number;
   GOV_FINE_MONTH: number; BID_BOND_MIN: number; VAT: number; MA_RATE: number;
+  /** Employee welfare fund: smallest team that must join, employer share of pay until 2031. */
+  WELFARE_MIN: number; WELFARE_RATE: number;
 }
 
 export const CFG: Readonly<Config> = Object.freeze(raw as Config);

@@ -94,7 +94,9 @@ describe('gate, kick-off and new-client pop-ups match the v10 build', async () =
       const b = await run(NEW, s, 900 + i, onHq);
       L.ev('VIEW="title"');
       expect(err).toContain('ok is not defined');
-      expect(b.S).toEqual(a.S);
+      // the words of the client fit its business now (review 2026-12-22 M8): compare the rest
+      const words = ({ mail, log, custom, ...S }: any) => ({ ...S, custom: Object.values(custom as Record<string, any>).map(({ name, who, persona, opening, facts, options, ...x }) => ({ ...x, facts: Object.keys(facts), options: options.map(({ name: _, ...o }: any) => o) })) });
+      expect(words(b.S)).toEqual(words(a.S));
       const c = Object.values(b.S.custom as Record<string, any>)[0];
       expect(b.html).toContain('ลูกค้าใหม่</p>');
       expect(b.html).toContain(c.name);

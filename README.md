@@ -50,7 +50,7 @@ with one client can spill over to others in the same group.
 
 ## Learn while you play
 
-- **170 knowledge cards** unlock through events in the game. Each one has the theory, a real example and a takeaway,
+- **171 knowledge cards** unlock through events in the game. Each one has the theory, a real example and a takeaway,
   and you can reread them in the codex.
 - **Khun Arunee, your mentor**, a former software-house CEO (fictional), is always one tap away in the chat
   button at the bottom right.

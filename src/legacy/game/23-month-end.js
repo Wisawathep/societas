@@ -22,12 +22,11 @@ function endMonth(){
  const {busy,util}=ENGINE.teamMonth(S,act);if(util<50||util===100)learn('util');
  ENGINE.releaseFinished(S,act);
  // gov result
- const gov=ENGINE.bidsDecided(S,ME).map(govResult);if(gov.length)mail('ระบบ e-GP','gov','ประกาศผลการพิจารณา e-Bidding',UI.govText(gov));
+ const gov=ENGINE.bidsDecided(S,ME).map(d=>govResult(d,lines));if(gov.length)mail('ระบบ e-GP','gov','ประกาศผลการพิจารณา e-Bidding',UI.govText(gov));
  ENGINE.missedDeadlines(S,lines,ME,projName);
  if(ENGINE.startupBust(S,ME,lines))learn('baddebt');
  const idle=busy===0;
- if(S.tcgM&&S.od&&S.month>S.tcgM&&(S.month-S.tcgM)%12===0)xcost('ค่าธรรมเนียม บสย. ค้ำประกัน OD รายปี',CFG.OD_LIMIT*.0175); // review logic.md L1
- EF(ENGINE.closePending);
+ EF(ENGINE.odGuaranteeFee);EF(ENGINE.closePending);
  {const c=ENGINE.newClose(S);Object.assign(c,{rev:mRev,cost:mCost,cin:mIn,dc:mDC});ENGINE.recordMonth(S,c)}
  {ENGINE.scoreOutcomes(S,util,outc);const ng=forecast(3).find(r=>r.end<0);if(ng){S.fneg=(S.fneg||0)+1;mail('CFO','exec','เตือน: Cash Flow Forecast ติดลบ',`ถ้าเป็นไปตามแผน เงินสดจะติดลบในเดือน ${ng.m} ครับ\nควรเร่งเก็บเงิน ขอมัดจำงานใหม่ ชะลอการจ้าง หรือเตรียมวงเงิน OD`,{act:{l:'ดู Forecast',go:'finance'}})}if(ng)lines.push([`CFO เตือน: forecast บอกว่าเงินสดจะติดลบเดือน ${ng.m}`,0])}
  lst(S.hist).lg=lgScores();
@@ -38,7 +37,7 @@ function endMonth(){
  if(S.month===1)learn('pnd');if(S.month===2)learn('company');if(S.month===13){learn('greiner');learn('okr')}if(S.team.length>=6)learn('oneonone');if(avgM()<55)learn('psysafe');if(act.length>=3)learn('kanban');if(act.some(d=>(d.proj.debt||0)>3))learn('techdebt');if(forecast(3).some(r=>r.end<0))learn('scenario');if(S.team.length>=4&&S.month>=5)learn('busfactor');if((S.vatDue||0)>0&&S.month>=3)learn('vatin');
  if(S.recv.length&&S.cash<2*burn())learn('cashcycle');
  if(mRev>0&&mIn<mRev*.5)learn('pnl');
- if(avgM()<50)S.event={k:'burnout'};
+ if(ENGINE.burnoutDue(S))S.event={k:'burnout'};
  EF(ENGINE.closeVat);
  log(`ปิดเดือน: เงินสดเปลี่ยนแปลง ${B(S.cash-b0)} คงเหลือ ${B(S.cash)}`);
  mailMonth(lst(S.hist),lines);

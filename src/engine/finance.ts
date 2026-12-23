@@ -67,11 +67,17 @@ export const inputVat = (s: GameState): number => {
   const office = s.profile ? (s.profile.office as string | undefined) : 'cowork';
   return Math.round((toolsCost(s) + (office === 'cowork' ? officeCost(s) : 0)) * CFG.VAT);
 };
+/**
+ * Employer share of the employee welfare fund (กองทุนสงเคราะห์ลูกจ้าง; review 2026-12-22 LG-29, M11):
+ * 10 employees or more, 0.25% of pay from January 2027 (game year 2), 0.5% from 2032 (year 7).
+ */
+export const welfareFund = (s: Pick<GameState, 'team' | 'month'>): number =>
+  s.team.length < CFG.WELFARE_MIN || yr(s.month) < 2 ? 0 : Math.round(s.team.reduce((a, p) => a + p.s, 0) * (yr(s.month) < 7 ? CFG.WELFARE_RATE : CFG.WELFARE_RATE * 2));
 /** Yearly audit fee, paid every April from year 2. */
 export const auditFee = (s: GameState): number => (s.team.length > 8 ? 60000 : 35000);
 /** Monthly fixed outgoings: pay + employer SSO + office + tools. */
 export const burn = (s: GameState): number =>
-  s.team.reduce((a, p) => a + p.s + employerSso(p, s.month), 0) + officeCost(s) + toolsCost(s);
+  s.team.reduce((a, p) => a + p.s + employerSso(p, s.month), 0) + welfareFund(s) + officeCost(s) + toolsCost(s);
 /** Burn plus the family-loan instalment. */
 export const outflow = (s: GameState): number => burn(s) + (s.loan > 0 ? LOAN_PAY : 0);
 /**
@@ -237,6 +243,8 @@ export function payOperating(s: GameState, c: MonthClose) {
   const bench = s.team.filter((p) => !p.as).reduce((a, p) => a + p.s, 0);
   if (bench) c.lines.push([`  ในนี้เป็นเงินเดือนคนว่าง ${baht(bench)} ไม่ได้อยู่ในงานที่เก็บเงินได้ (ต้นทุนของ Utilization ต่ำ)`, 0]);
   expense(s, c, 'ประกันสังคมส่วนนายจ้าง', sso);
+  const fund = welfareFund(s);
+  if (fund) { expense(s, c, 'กองทุนสงเคราะห์ลูกจ้างส่วนนายจ้าง', fund); c.learn.push('ewf'); }
   expense(s, c, `ค่าออฟฟิศ (${officeOf(s)?.t ?? ''})`, officeCost(s));
   expense(s, c, 'ค่าเครื่องมือและ Cloud', toolsCost(s));
   // Review logic.md M6: building rent is VAT-exempt (Revenue Code s.81(1)(ฑ)), so only tools and a
@@ -482,4 +490,4 @@ export function forecast(s: GameState, n = 6, est: Inflow[] = []): ForecastRow[]
 /** Runway in months at current outflow. */
 export const runway = (s: GameState): number => { const o = outflow(s); return o ? s.cash / o : Infinity; };
 
-function baht(n: number) { return `${(Math.round(n) || 0).toLocaleString('th-TH')} ฿`; }
+export function baht(n: number) { return `${(Math.round(n) || 0).toLocaleString('th-TH')} ฿`; }

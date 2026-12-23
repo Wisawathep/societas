@@ -1,6 +1,7 @@
 // Learning-card pop-ups are React now (src/ui/modals.tsx). The markup of every card and of the
 // unlock pop-up must match the build before the port (legacy/index.v10.html: cardHTML and
 // showQueue), compared after parsing both in the same jsdom realm.
+import { CHANGED_CARDS, NEW_CARDS } from './changed-cards';
 import { describe, expect, it } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -13,9 +14,9 @@ describe('learning-card pop-ups match the v10 build', async () => {
   const norm = (html: string) => L.ev<(h: string) => string>('(h)=>{const d=document.createElement("div");d.innerHTML=h;return d.innerHTML}')(html);
 
   it('every card body (legacy cardHTML)', () => {
-    expect(Object.keys(L.ev<object>('CARDS'))).toEqual(Object.keys(CARDS));
+    expect(Object.keys(L.ev<object>('CARDS'))).toEqual(Object.keys(CARDS).filter((k) => !(k in NEW_CARDS)));
     for (const id of Object.keys(CARDS)) {
-      if (id === 'smepref') continue; // rewritten for the SME-GP rules of 1 Oct 2026 (review 2026-12-22 H3)
+      if (id in NEW_CARDS || id in CHANGED_CARDS) continue;
       const old = L.ev<(i: string) => string>('cardHTML')(id);
       expect(norm(renderToStaticMarkup(createElement(LearningCard, { id }))), id).toBe(norm(old));
     }

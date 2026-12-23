@@ -23,8 +23,8 @@ function bid(id){
  if(!S.brokerSeen||rnd()<.3){S.brokerSeen=1;S.brokerId=id;S.event={k:'broker'}}render();save();reflect(d.bidEval,()=>runEvent());
 }
 // one e-Bidding result for the month summary and the e-GP mail (src/ui/GovResult.tsx draws it)
-function govResult(d){
- const c=CLIENTS[d.id],bond=bidBond(c.budget);S.bonds-=bond;S.cash+=bond;
+function govResult(d,lines){
+ const c=CLIENTS[d.id];ENGINE.moveBond(S,lines,-bidBond(c.budget),'ได้หลักประกันซองคืน: '+projName(d.id));
  if(blk()){d.stage='lost';return {k:'blk',name:projName(d.id)}}if(d.way==='self'&&refMax()<c.reqV){d.stage='lost';learn('appeal');learn('reflet');return {k:'noref',name:projName(d.id),reqV:c.reqV}}
  const q0=ENGINE.govQuality({qual:d.qual,facts:d.facts.length,govFocus:S.profile.focus==='gov',sa:has('System Analyst (SA)'),pm:has('Project Manager (PM)'),ux:has('UX/UI Designer'),hasReference:refMax()>0});
  const EB=ENGINE.evaluateBids({price:d.price,budget:c.budget,nComp:c.nComp||3,w:c.w||.5,q0,cheat:!!d.cheat,sme:smeGov(d.price)},rnd);
@@ -35,7 +35,7 @@ function govResult(d){
  if(EB.smeMissed)learn('smepref');
  if(won){
   const share=ENGINE.jvShare(d.way);d.effort=Math.round((c.eff+c.hid)*share);d.mig=!d.facts.includes('mig');d.due=S.month+(c.months||6)+1;const cut=d.price-EB.price;d.price=EB.price;d.term='gov';d.price*=share;
-  win(d);const pb=d.price*CFG.PERF_BOND;S.cash-=pb;S.bonds+=pb;d.pbond=pb;
+  win(d);const pb=d.price*CFG.PERF_BOND;ENGINE.moveBond(S,lines,pb,'วางหลักประกันสัญญา 5%: '+projName(d.id));d.pbond=pb;
   return {k:'won',name:projName(d.id),sme:!!smeWin,score:score[0],n:all.length,pb,jv:d.way==='jv',price:d.price,mig:!!d.mig,hid:Math.round(c.hid*share),cut};
  }
  d.stage='lost';learn('appeal');return {k:'lost',name:projName(d.id),score:score[0],best:Math.max(...score.slice(1)),rival:rival('govs').n,pass:pass.filter(Boolean).length,n:all.length,smeMiss:!!(W===1&&big[bi-1]&&!smeGov(d.price)&&d.price<=all[bi]*(1+CFG.SME_PREF))};

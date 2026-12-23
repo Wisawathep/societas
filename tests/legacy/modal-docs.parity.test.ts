@@ -1,16 +1,16 @@
-// Company documents and the monthly quiz are React views now (src/ui/DocPaper.tsx via
-// src/ui/modals.tsx doc; quiz, quizAns). Today's docView / quiz / qAns with the new modal() run
+// Company documents are React views now (src/ui/DocPaper.tsx via
+// src/ui/modals.tsx doc). Today's docView with the new modal() runs
 // against the build before the port (legacy/index.v10.html) in the same jsdom realm: every kind of
-// document on random companies (text with < & " ' to check escaping), every quiz answer. Same
-// pop-ups, same state, no React errors.
+// document on random companies (text with < & " ' to check escaping). Same
+// pop-ups, same state, no React errors. The quiz has its own rules now: tests/engine/quiz.test.ts.
 import { describe, expect, it } from 'vitest';
 import { buildOracle, clashPrelude, fnSource, reactInRealm } from './oracle-build';
 import * as ENGINE from '../../src/engine';
 import { mulberry32, pick, type Rng } from '../../src/engine/rng';
 
 const F = '25-hybrid-business-sim-virtual-company.js';
-const NEW_SRC = [fnSource('08-modal.js', 'modal'), fnSource(F, 'docView'), fnSource(F, 'quiz'), fnSource(F, 'qAns')].join('\n');
-type Side = { docView(k: string, id?: string): void; quiz(): void; qAns(i: number): void };
+const NEW_SRC = [fnSource('08-modal.js', 'modal'), fnSource(F, 'docView')].join('\n');
+type Side = { docView(k: string, id?: string): void };
 const IDS = ['clinic', 'gov', 'factory', 'startup', 'district'];
 const TXT = ['', 'ลูกค้า <สำคัญ> & "ด่วน"', "it's ok"];
 
@@ -34,12 +34,12 @@ function company(r: Rng, base: any, CLIENTS: Record<string, any>) {
   return s;
 }
 
-describe('documents and quiz pop-ups match the v10 build', async () => {
+describe('document pop-ups match the v10 build', async () => {
   const L = await buildOracle('v10');
   const realm = await reactInRealm(L);
   Object.assign(L.ev('window'), { __E: ENGINE });
-  const NEW = L.ev<Side>(`(()=>{const ENGINE=window.__E,UI=window.__UI;${clashPrelude(Object.keys(ENGINE))}\n\n${NEW_SRC}\n;return {docView,quiz,qAns}})()`);
-  const OLD = L.ev<Side>('({docView,quiz,qAns})');
+  const NEW = L.ev<Side>(`(()=>{const ENGINE=window.__E,UI=window.__UI;${clashPrelude(Object.keys(ENGINE))}\n\n${NEW_SRC}\n;return {docView}})()`);
+  const OLD = L.ev<Side>('({docView})');
   const CLIENTS = L.ev<Record<string, any>>('CLIENTS'), base = L.getS(), r = mulberry32(61);
   const run = (x: Side, s: any, seed: number, f: (x: Side) => string[]) => {
     L.setS(JSON.parse(JSON.stringify(s))); realm.sync();
@@ -56,20 +56,11 @@ describe('documents and quiz pop-ups match the v10 build', async () => {
       const docs: [string, string?][] = [['profile'], ['plan', '1'], ['plan', '2'], ['inv', '1'], ['inv', '3'], ['mr', '2'], ['yr', '1'], ...IDS.flatMap((id) => (id === 'gov' ? ['tor', 'con', 'ko'] : ['req', 'prop', 'con', 'ko']).map((k) => [k, id] as [string, string]))]; // the kinds docList offers per client
       const f = (x: Side) => docs.map(([k, id]) => { L.ev('document.getElementById("mbox").innerHTML=""'); x.docView(k, id); return realm.mbox(); });
       const a = run(OLD, s, i, f), b = run(NEW, s, i, f);
+      // agencies withhold 1%, not 3% (review 2026-12-22 M7)
+      a.shown = a.shown.map((h, j) => (docs[j]![0] === 'con' && docs[j]![1] === 'district' ? h.replace('ลูกค้าหัก ณ ที่จ่าย 3%', 'ลูกค้าหัก ณ ที่จ่าย 1%') : h));
       expect(b, `docs ${i}`).toEqual(a);
       a.shown.forEach((h, j) => { if (h.includes('paper')) kinds.add(docs[j]![0]); });
     }
     expect([...kinds].sort()).toEqual(['con', 'inv', 'ko', 'mr', 'plan', 'profile', 'prop', 'req', 'tor', 'yr']);
   }, 60_000); // ~700 documents: too slow for the 5 s default under load
-
-  it('the monthly quiz and each answer', () => {
-    for (let i = 0; i < 30; i++) {
-      const s = company(r, base, CLIENTS), v = Math.floor(r() * 4);
-      s.quiz = Array.from({ length: Math.floor(r() * 8) }, (_, j) => ({ m: j, c: 'fin', k: 'f' + j, ok: true }));
-      const f = (x: Side) => { x.quiz(); const q = realm.mbox(); x.qAns(v); return [q, realm.mbox()]; };
-      const a = run(OLD, s, i, f), b = run(NEW, s, i, f);
-      expect(b, `quiz ${i}`).toEqual(a);
-      expect(a.shown[0]).toContain('แบบทดสอบประจำเดือน');
-    }
-  }, 60_000);
 });

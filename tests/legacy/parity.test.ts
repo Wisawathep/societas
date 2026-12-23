@@ -75,9 +75,13 @@ describe('sales parity with legacy v9.1', () => {
 describe('learning card content matches legacy', () => {
   it('has the same cards and groups in the same order', async () => {
     const { CARDS, CARD_GROUPS } = await import('../../src/content/cards');
-    expect(Object.keys(CARDS)).toEqual(Object.keys(L.CARDS));
-    // smepref was rewritten for the SME-GP rules of 1 Oct 2026 (review 2026-12-22 H3)
-    expect(JSON.parse(JSON.stringify({ ...L.CARDS, smepref: CARDS.smepref }))).toEqual(CARDS);
+    const { CHANGED_CARDS, NEW_CARDS } = await import('./changed-cards');
+    expect(Object.keys(CARDS)).toEqual([...Object.keys(L.CARDS), ...Object.keys(NEW_CARDS)]);
+    for (const [k, c] of Object.entries(CARDS)) {
+      if (k in NEW_CARDS) continue;
+      if (k in CHANGED_CARDS) expect(c, `${k} is listed as changed`).not.toEqual(JSON.parse(JSON.stringify(L.CARDS[k])));
+      else expect(JSON.parse(JSON.stringify(L.CARDS[k])), k).toEqual(c);
+    }
     expect(Object.entries(CARD_GROUPS)).toEqual(Object.entries(L.CGN));
   });
 });
@@ -127,6 +131,13 @@ describe('Side Story content matches legacy', () => {
     type Ba = { ba_p1: { needs: { id: string; f: string }[] } };
     const n9 = (x: unknown) => (x as Ba).ba_p1.needs.find((n) => n.id === 'n9')!;
     n9(L.SIMS).f = n9(c.SIMS).f;
+    // M12, M13, M15, SLA wording: one more probe in the chapters where every probe fitted the time,
+    // a third open choice in ops1, and a rollback that only works when it was repaired
+    const X = L.SSCH as Record<string, any>, Y = c.SSCH as Record<string, any>;
+    for (const id of ['sa1', 'dev1', 'ops1', 'qa1', 'am1']) { expect(Y[id].probes).toHaveLength(X[id].probes.length + 1); X[id].probes.push(Y[id].probes.at(-1)); }
+    X.ops1.sc[1].o[0].gets = 'rbfix'; X.ops1.sc[1].o.push(Y.ops1.sc[1].o[3]); X.ops1.sc[2].o[1].need = 'rbfix';
+    X.ops1.cards.ops_budget.th = Y.ops1.cards.ops_budget.th;
+    X.ux1.sc[2].o[2] = Y.ux1.sc[2].o[2];
     for (const k of ['SSR', 'SSORDER', 'SSCH', 'SIMS', 'SACT'] as const) {
       const v = k === 'SIMS' ? noTx(c[k] as Record<string, object>) : k === 'SSCH' ? legacyOnly(c[k]) : c[k];
       if (k === 'SSCH') expect(noText(v)).toEqual(noText(plain(L[k]))); else expect(v).toEqual(plain(L[k]));

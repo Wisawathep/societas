@@ -53,7 +53,7 @@ export function Vrio() {
           return <tr key={x[0]}><td>{x[0]}</td><td>{ck(x[1])}</td><td>{ck(x[2])}</td><td>{ck(x[3])}</td><td>{ck(x[4])}</td><td className={c}><b>{l}</b></td></tr>;
         })}
       </tbody></table></div>
-      <p className="note">Barney (1991): ความได้เปรียบที่ยั่งยืนมาจากทรัพยากรที่ครบทั้ง 4 ข้อ ไม่ใช่จากการทำทุกอย่างเหมือนคู่แข่ง</p>
+      <p className="note">Barney (1991, 1995): ความได้เปรียบที่ยั่งยืนมาจากทรัพยากรที่ครบทั้ง 4 ข้อ ไม่ใช่จากการทำทุกอย่างเหมือนคู่แข่ง</p>
       <button className="sm" data-act="card" data-id="vrio">หลักคิด</button>
     </section>
   );

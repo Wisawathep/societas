@@ -14,6 +14,7 @@ export default defineConfig({
     BRIDGE: fileURLToPath(new URL('./src/store/bridge.ts', import.meta.url)),
     AI: fileURLToPath(new URL('./src/ai/index.ts', import.meta.url)),
     SAVES: fileURLToPath(new URL('./src/platform/saves.ts', import.meta.url)),
+    CONTENT: fileURLToPath(new URL('./src/content/cards.ts', import.meta.url)),
     SIDE: fileURLToPath(new URL('./src/content/side/index.ts', import.meta.url)),
     UI: fileURLToPath(new URL('./src/ui/modals.tsx', import.meta.url)),
   }), react(), tailwindcss(), viteSingleFile()],
