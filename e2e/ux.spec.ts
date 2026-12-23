@@ -16,6 +16,7 @@ async function boot(page: Page, docs: Docs) {
 const isOpen = (page: Page) => page.evaluate(() => document.getElementById('modal')!.classList.contains('open'));
 /** Closing a pop-up can queue the next one (learning cards). */
 async function closeAll(page: Page) {
+  await page.waitForTimeout(120); // the next one opens 50 ms after the last closed
   for (let i = 0; i < 10 && await isOpen(page); i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(300); }
   await expect(page.locator('#modal')).not.toHaveClass(/open/);
 }
@@ -203,4 +204,31 @@ test('F9: going back in the setup keeps every answer', async ({ page }) => {
   await expect(page.locator('#sVision')).toHaveValue('วิสัยทัศน์ใหม่');
   await page.locator('#sNext').click();
   await expect(page.locator('#pGm')).toHaveValue('35');
+});
+
+// ---- U17-U19, U21
+
+test('mail count, closed deals, mentor chat start and paused figures (U17, U18, U19, U21)', async ({ page }) => {
+  const p = await continueWith(page, (s) => {
+    s.mail = Array.from({ length: 12 }, (_, i) => ({ id: 'z' + i, m: 1, from: 'CFO', tag: 'exec', subj: 'x' + i, body: 'y' }));
+    s.deals.push({ ...s.deals[0], id: s.deals[0].id === 'startup' ? 'clinic' : 'startup', stage: 'lost' }); s.unread = []; s.queue = [];
+  });
+  const before = Number(await p.locator('#nMail').textContent());
+  await go(p, 'inbox'); await closeAll(p);
+  await expect(p.locator('#nMail')).toHaveText(String(before - 1));
+  await expect(p.locator('#inboxx h2 .note').first()).toContainText(`${before - 1} ยังไม่อ่าน`);
+  await go(p, 'sales'); await closeAll(p);
+  const shut = p.locator('#deals details.more');
+  await expect(shut.locator('summary')).toHaveText('ดีลที่ปิดแล้ว (1)');
+  await expect(shut.locator('.steps i.on')).toHaveCount(0);
+  await go(p, 'hq'); await closeAll(p);
+  await p.locator('#advFab').click();
+  expect(await p.locator('#advMsgs').evaluate((b) => (b.querySelector('.advtip') as HTMLElement).getBoundingClientRect().top - b.getBoundingClientRect().top)).toBeGreaterThanOrEqual(0);
+  await p.locator('#advX').click();
+  const moving = () => p.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && !!(a.effect as KeyframeEffect).target?.closest('#city,.hcity,#game .por')).length);
+  expect(await moving()).toBeGreaterThan(0);
+  expect(await moving()).toBeLessThan(60);
+  await p.locator('#game [data-act="card"]').first().evaluate((b: HTMLElement) => b.click());
+  await expect.poll(moving).toBe(0);
+  await expect(p.locator('#modal')).toHaveAttribute('aria-labelledby', 'mboxh');
 });

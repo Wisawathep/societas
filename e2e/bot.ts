@@ -15,7 +15,7 @@ const ACTS = ['kickoff', 'maoffer', 'qualify', 'propose', 'bidprep', 'tor', 'mee
 async function answerModals(page: Page, heads: string[], log: boolean) {
   let chips = 0;
   for (let i = 0; i < 40 && (await page.locator('#modal.open').count()); i++) {
-    const h = ((await page.locator('#mbox h2').first().textContent({ timeout: 1000 }).catch(() => '')) ?? '').trim();
+    const h = ((await page.locator('#mbox h2:not(.cardt)').first().textContent({ timeout: 1000 }).catch(() => '')) ?? '').trim();
     heads.push(h);
     if (log) console.log('MODAL', h.slice(0, 60));
     if (/^ปิดเดือน/.test(h) && /เกมจบ/.test((await page.locator('#mbox').textContent()) ?? '')) { heads.push('END'); return true; }

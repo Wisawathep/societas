@@ -72,5 +72,5 @@ Object.assign(CARDS,{
 // renderCompany() and renderRoles() are React now (src/ui/Company.tsx)
 // renderCodex() is React now (src/ui/Codex.tsx)
 // Saved meetings for the log page (src/ui/MeetingHistory.tsx): null without a database.
-async function meetHistory(){if(!db)return null;const snap=await db.collection('meetings').orderBy('at','desc').limit(40).get();return snap.docs.map(d=>d.data()).filter(m=>!S.run||m.run===S.run)}
+const meetHistory=()=>SAVES.meetings(db,S.run);
 

@@ -2,7 +2,8 @@
 let SS={v:1,best:{},cards:[],cur:null,runs:0},SSL=false,SSON=false,SSV={v:'home',r:null},SSOV=null;
 const SR=ENGINE.side; // Side Story chapter rules live in src/engine/side.ts
 let SSRDY=false,SSERR=false,SIMOK=0; // SIMOK: end-week warning shown; the next click ends the week (until the screen redraws)
-function ssSave(){if(db&&!SSRDY)return;try{if(db)db.doc('saves/side').set({state:JSON.stringify(SS),at:Date.now()}).catch(()=>{})}catch(e){}}
+const ssPut=SAVES.queued(async()=>db.doc('saves/side').set({state:JSON.stringify(SS),at:Date.now()}),UI.sideSaved);
+function ssSave(){if(db&&SSRDY)ssPut()}
 async function ssLoad(){if(!db){SSRDY=true;return}if(SSL)return;SSL=true;SSERR=false;
  // a failed read is not an empty save: stay read-only until it works (review 2026-12-22 F3)
  try{const s=await SAVES.readDoc(db,'saves/side');if(s==='err')throw s;if(s.exists){const L=JSON.parse(s.data().state);if(L&&L.v===1){SS=L;SS.cards=SS.cards||[];SS.best=SS.best||{}}}}catch(e){SSL=false;SSERR=true;if(SSON)ssRender();return}SSRDY=true;if(SSON)ssRender()}

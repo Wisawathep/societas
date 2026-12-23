@@ -28,16 +28,19 @@ export { watchCut, cutReset } from './CutIn';
 export { logToast, achToast, achToastReset } from './Toasts';
 export { advOpen, advClose, advIsOpen, advBusy, advIsBusy } from './Advisor';
 export { sidePublish, sideToast } from './side/SideStory';
+export { actions } from './actions';
+export { mailBadge } from './Chrome';
+export { sideSaved } from './side/SideSave';
 export { saveAlert } from './SaveAlert';
 export { govText } from './GovResult';
 export { hsh, portrait, PLOOK, CLOOK, CLAB, EXL, pLook, avatar, cKind, cLook, clientAv, ceoLook } from './portrait';
 
 /** A learning card from the codex: theory, a real-life example with its source, and a takeaway. */
-export function LearningCard({ id }: { id: string }) {
+export function LearningCard({ id, h: H = 'h3' }: { id: string; h?: 'h2' | 'h3' }) {
   const c = CARDS[id] as { t: string; th?: string; ex?: string; src?: string; use?: string };
   return (
     <>
-      <h3>{c.t}</h3>
+      <H className={H === 'h2' ? 'cardt' : undefined}>{c.t}</H>
       <div className="card"><h4>ทฤษฎี</h4><p>{c.th}</p></div>
       <div className="card" style={{ borderColor: 'var(--teal)' }}>
         <h4 style={{ color: 'var(--teal)' }}>Real-life Example</h4>
@@ -349,12 +352,12 @@ const WHT = {
 export function View({ v }: { v: ModalView }) {
   switch (v.k) {
     case 'card':
-      return <><LearningCard id={v.id} /><button className="pri" data-act="close">ปิด</button></>;
+      return <><LearningCard id={v.id} h="h2" /><button className="pri" data-act="close">ปิด</button></>;
     case 'unlock':
       return (
         <>
           <p className="note">Learning Moment · ปลดล็อกการ์ดใหม่{v.more ? ` · มีอีก ${v.more} ใบ` : ''}</p>
-          <LearningCard id={v.id} />
+          <LearningCard id={v.id} h="h2" />
           <div className="acts">
             <button className="pri" data-act="close">เข้าใจแล้ว</button>
             {v.more ? <button data-act="qlater">เก็บอีก {v.more} ใบไว้อ่านในคลังความรู้</button> : null}

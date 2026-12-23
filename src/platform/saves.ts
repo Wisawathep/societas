@@ -30,7 +30,7 @@ export function timed(db: Db | null | undefined, ms = DB_WAIT): Db | null {
     return within(p, ms).catch((e) => { out = true; throw e; });
   };
   const query = <T>(q: Query<T>): Query<T> => ({
-    orderBy: (f, dir) => query(q.orderBy(f, dir)), limit: (n) => query(q.limit(n)), get: () => within(q.get(), ms),
+    where: (f, op, v) => query(q.where(f, op, v)), orderBy: (f, dir) => query(q.orderBy(f, dir)), limit: (n) => query(q.limit(n)), get: () => within(q.get(), ms),
   });
   return {
     doc: <T>(path: string): DocRef<T> => {
@@ -97,3 +97,77 @@ export async function readDoc<T>(db: Db, path: string, wait = 800): Promise<DocS
 
 /** Errors that writing the same save again cannot fix. */
 export const hopeless = (e: unknown) => ['invalid_argument', 'quota_exceeded', 'transform_error', 'revoked'].includes((e as { code?: string } | null)?.code ?? '');
+
+// ---- one document written in the background (Side Story) ----
+
+export type SaveState = 'ok' | 'retry' | 'stuck';
+
+/**
+ * A writer for one document: one write at a time, the newest state last, and a failed write is
+ * tried again with growing pauses (review F12). `on` hears about each result; from the second
+ * failure in a row it is 'retry', and 'stuck' when trying again cannot help.
+ */
+export function queued(write: () => Promise<void>, on: (k: SaveState, again: () => void) => void, first = 1500) {
+  let busy = false, dirty = false, fails = 0, t: ReturnType<typeof setTimeout> | undefined;
+  const save = () => { dirty = true; clearTimeout(t); void run(); };
+  const run = async () => {
+    if (busy || !dirty) return;
+    busy = true; dirty = false;
+    try {
+      await write();
+      fails = 0; on('ok', save);
+    } catch (e) {
+      dirty = true; fails++;
+      const stuck = hopeless(e);
+      if (stuck || fails > 1) on(stuck ? 'stuck' : 'retry', save);
+      if (!stuck) t = setTimeout(() => void run(), Math.min(60_000, first * 2 ** (fails - 1)));
+      busy = false;
+      return;
+    }
+    busy = false;
+    if (dirty) void run();
+  };
+  return save;
+}
+
+// ---- start-up and meeting notes ----
+
+/**
+ * The slot of a company that was already open when the DB answered (review F14): the slot in use
+ * when it is empty or holds the same company, otherwise the first free one.
+ */
+export function slotFor(cur: number, slots: Record<number, unknown>, stored: { run?: unknown; profile?: unknown } | null, run: unknown, n: number): number {
+  if (!stored?.profile || (run && stored.run === run)) return cur;
+  for (let i = 1; i <= n; i++) if (!slots[i]) return i;
+  return cur;
+}
+
+/** The last 40 meetings of one company (review F15: other companies' meetings used to fill the 40). */
+export async function meetings<T>(db: Db | null, run: unknown): Promise<T[] | null> {
+  if (!db) return null;
+  const all = db.collection<T>('meetings');
+  return (await (run ? all.where('run', '==', run) : all).orderBy('at', 'desc').limit(40).get()).docs.map((d) => d.data());
+}
+
+/** Delete a save slot, then the meeting notes only that company had (review F15). */
+export async function dropSlot(db: Db, n: number, slots: number): Promise<void> {
+  const run = async (i: number) => {
+    const sn = await readDoc<Partial<SlotDoc & PackedDoc>>(db, slotPath(i), 0);
+    if (sn === 'err') throw new Error('unread');
+    return sn.exists ? (JSON.parse((await stateText(sn.data()))!) as { run?: unknown }).run : undefined;
+  };
+  // what cannot be read is left alone: the notes are only clean-up
+  const mine = await run(n).catch(() => undefined);
+  await db.doc(slotPath(n)).delete();
+  if (mine) void dropMeetings(db, mine, () => Promise.all(Array.from({ length: slots }, (_, i) => i + 1).filter((i) => i !== n).map(run))).catch(() => {});
+}
+
+async function dropMeetings(db: Db, mine: unknown, others: () => Promise<unknown[]>) {
+  if ((await others()).includes(mine)) return;
+  for (;;) {
+    const { docs } = await db.collection('meetings').where('run', '==', mine).limit(40).get();
+    const ids = docs.flatMap((d) => (d.id ? [d.id] : []));
+    await Promise.all(ids.map((id) => db.doc('meetings/' + id).delete()));
+    if (docs.length < 40 || !ids.length) return;
+  }
+}

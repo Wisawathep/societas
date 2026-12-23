@@ -42,7 +42,7 @@ export function SoundControl() {
   useEffect(() => {
     if (!open) return;
     const close = (e: Event) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); setOpen(false); } };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); setOpen(false); box.current?.querySelector('button')?.focus(); } };
     document.addEventListener('pointerdown', close, true); document.addEventListener('keydown', esc, true);
     return () => { document.removeEventListener('pointerdown', close, true); document.removeEventListener('keydown', esc, true); };
   }, [open]);

@@ -30,6 +30,8 @@ import { MailPop, SbApN, SbCompany, SbMonth, SbPips, SbProgress, SbYearMonth } f
 import { DashDecisions, DashFinance, DashMail, DashRisks } from './Dash';
 import { SoundControl } from './SoundControl';
 import { startSound } from './audio/scene';
+import { watchFocus } from './focus';
+import { watchMotion } from './motion';
 import { SaveAlert } from './SaveAlert';
 import { LogMini, Market, Receivables, Stats, Team } from './Hq';
 
@@ -90,6 +92,8 @@ export function mountScreens() {
     const el = document.getElementById(id);
     if (el) createRoot(el).render(node);
   }
+  watchFocus();
+  watchMotion();
 }
 
 /** Settings buttons (app bar #setR, title corner #setT; Side Story's header renders its own), then the scene watcher. */

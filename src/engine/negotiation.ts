@@ -112,3 +112,8 @@ export function startContract(s: GameState, d: Deal, c: Client & { options?: { i
   d.proj.planM = c.type === 'gov' ? c.months || 6 : Math.max(1, Math.ceil(d.proj.effort / Math.max(1, v)));
   return bench;
 }
+
+/** A proposal the client answers now (not while its negotiation is open; bids have their own result). */
+export const dueProposal = (s: GameState, clients: Record<string, { type?: string } | undefined>) => (s.over ? undefined
+  : (s.deals as unknown as { id: string; stage: string; decide?: number; negP?: unknown; negS?: unknown }[])
+    .find((d) => d.stage === 'proposed' && d.decide! <= s.month && !d.negP && !d.negS && clients[d.id]?.type !== 'gov'));

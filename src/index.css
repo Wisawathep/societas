@@ -73,3 +73,28 @@ section.pan.ssaside{position:sticky;top:76px}
 
 /* Review 2026-12-22 F8: a learning card opened inside a decision */
 .cardin{border:2px solid var(--line,#555);padding:4px 14px 10px;margin-top:10px}
+
+/* ----- Review 2026-12-22, screens (U14-U21) ----- */
+/* U15 text that gets the focus after its button is gone */
+[tabindex="-1"]:focus{outline:none}
+[tabindex="-1"]:focus-visible{outline:3px solid var(--yel);outline-offset:3px}
+.ssres{scroll-margin-top:80px}
+.sssave:empty{display:none}
+.sssave{background:var(--yel);color:#000;padding:8px 16px;font-weight:600;position:sticky;top:0;z-index:8}
+/* U17 the mail count stays above the settings button */
+.bell{z-index:1}
+/* U20 contrast and smallest letters */
+.side button.cur #nAch{color:#0a0a0a}
+.tile:disabled{color:#a8a8a8}
+.sscards button:disabled{opacity:1;border-color:#444;color:#bbb}
+.advin button:disabled,#qf button:disabled,form.row button.pri:disabled{opacity:1;background:#333;border-color:#555;color:#cfcfcf}
+.choices label:has(input:checked) span{color:#fff}
+.bell .nb:not(:empty),.mpop .need,.ltk em,.rsg li small,.ssprobes button small{font-size:12px}
+button.mrow:hover:not(:disabled) .note{color:#333}
+@media(max-width:560px){svg.cashc text{font-size:20px}}
+/* U21 nothing moves where nobody can see it */
+.still *,body:has(#modal.open) :is(#city,.hcity,#game .por) *,body:has(#v-side:not([hidden])) #city *{animation-play-state:paused!important}
+/* the city behind the panels: only its lights in the gaps show, and nothing of it on small screens */
+#city .wf{animation-play-state:paused}
+@media(max-width:900px){#city *{animation-play-state:paused!important}}
+.co button:disabled,#aLead2:disabled{opacity:.7}

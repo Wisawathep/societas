@@ -18,7 +18,7 @@ const fakeDb = (o: Opts) => {
     },
     delete: async () => { delete docs[p]; },
   });
-  const col = () => ({ orderBy: () => col(), limit: () => col(), get: async () => ({ docs: [] }) });
+  const col = () => ({ where: () => col(), orderBy: () => col(), limit: () => col(), get: async () => ({ docs: [] }) });
   w.claude = { use: async (c: string) => (c === 'db' ? { doc: ref, collection: col } : null), hot: { snapshot: (f: unknown) => { w.__S = f; } } };
 };
 const errors: string[] = [];
@@ -234,4 +234,56 @@ test('the meeting summary opens at once and never covers a later pop-up (F6, F10
   await p.locator('#mbox [data-act="endmeet"]').click();
   await expect(p.locator('#mbox [data-act="endmeet"]')).toHaveCount(0, { timeout: 1000 });
   await expect(p.locator('#modal')).toHaveClass(/open/);
+});
+
+// ---- review 2026-12-22 F12-F14, U14, U15
+
+test('Side Story warns while it cannot save, and saves when the database is back (F12)', async ({ page }) => {
+  const p = await reopen(page, { failSet: ['side'] });
+  await p.locator('#tmenu [data-ss="open"]').click();
+  await p.locator('#v-side [data-ss="role"][data-r="qa"]').click();
+  await p.locator('#v-side [data-ss="start"]').first().click();
+  await expect(p.locator('#v-side .sssave')).toContainText('บันทึก Side Story ยังไม่สำเร็จ', { timeout: 10000 });
+  await p.evaluate(() => { (window as any).__db.failSet = []; });
+  await p.locator('#v-side .sssave button').click();
+  await expect(p.locator('#v-side .sssave')).toBeEmpty();
+  expect(await p.evaluate(() => JSON.parse((window as any).__docs['saves/side'].state).cur.ch)).toBe('qa1');
+});
+
+test('focus follows the player in Side Story and in settings (U15)', async ({ page }) => {
+  const p = await reopen(page, {});
+  const at = () => p.evaluate(() => { const a = document.activeElement!; return a.className + '|' + a.textContent!.slice(0, 30); });
+  await p.locator('#setT button').click();
+  await p.keyboard.press('Escape');
+  await expect(p.locator('#setT button')).toBeFocused();
+  await p.locator('#tmenu [data-ss="open"]').click();
+  await expect.poll(at).toContain('Side Story');
+  await p.locator('#v-side [data-ss="role"][data-r="qa"]').click();
+  await expect.poll(at).toContain('QA');
+  await p.locator('#v-side [data-ss="start"]').first().click();
+  await p.locator('#v-side [data-ss="go"]').click();
+  await p.locator('#v-side [data-ss="pick"]').first().click();
+  await expect.poll(at).toMatch(/^ssres/);
+});
+
+test('a company reopened with a proposal due carries on with the client\'s answer (F13)', async ({ page }) => {
+  const docs = await companies(page, 'DueCo'), d = docs['saves/slot1'], s = JSON.parse(d.state);
+  Object.assign(s.deals.find((x: any) => x.id === 'clinic'), { stage: 'proposed', decide: s.month, price: 900000, term: '30/40/30', waited: true, facts: [], ch: 0 });
+  d.state = JSON.stringify(s);
+  const p = await reopen(page, { docs });
+  await expect(p.locator('#modal')).toHaveClass(/open/, { timeout: 5000 });
+});
+
+test('a used action button says so, and focus stays in its panel (U14, U15)', async ({ page }) => {
+  const docs = await companies(page, 'LeadCo');
+  const p = await reopen(page, { docs });
+  await expect(p.locator('#tmenu')).toContainText('LeadCo');
+  await p.locator('#tmenu [data-act="slots"]').click();
+  await p.locator('#mbox [data-act="slotplay"]').click();
+  await closeModal(p);
+  await p.locator('#aLead').click();
+  await expect(p.locator('#aLead')).toHaveText('หาลูกค้าใหม่ (ใช้แล้วเดือนนี้)');
+  await expect(p.locator('#aLead')).toBeDisabled();
+  await closeModal(p);
+  await expect.poll(() => p.evaluate(() => document.activeElement !== document.body || document.getElementById('modal')!.classList.contains('open'))).toBe(true);
 });
