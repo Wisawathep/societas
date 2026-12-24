@@ -18,4 +18,4 @@ export const CHANGED_CARDS: Readonly<Record<string, string>> = {
   ].map((k) => [k, 'L10: source'])),
 };
 /** Cards added after the legacy build. */
-export const NEW_CARDS: Readonly<Record<string, string>> = { ewf: 'M11, LG-29: employee welfare fund' };
+export const NEW_CARDS: Readonly<Record<string, string>> = { ewf: 'M11, LG-29: employee welfare fund', domres: 'business domain research (2026-12-24)', vertical: 'business domain research (2026-12-24)' };

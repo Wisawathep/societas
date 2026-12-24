@@ -139,6 +139,8 @@ describe('Side Story content matches legacy', () => {
     X.ops1.sc[1].o[0].gets = 'rbfix'; X.ops1.sc[1].o.push(Y.ops1.sc[1].o[3]); X.ops1.sc[2].o[1].need = 'rbfix';
     X.ops1.cards.ops_budget.th = Y.ops1.cards.ops_budget.th;
     X.ux1.sc[2].o[2] = Y.ux1.sc[2].o[2];
+    // the work flow map and the raw material of the BA chapters are new (tests/engine/domain.test.ts)
+    delete Y.ba1.map; delete Y.ba1.mat;
     for (const k of ['SSR', 'SSORDER', 'SSCH', 'SIMS', 'SACT'] as const) {
       const v = k === 'SIMS' ? noTx(c[k] as Record<string, object>) : k === 'SSCH' ? legacyOnly(c[k]) : c[k];
       if (k === 'SSCH') expect(noText(plain(v))).toEqual(noText(plain(L[k]))); else expect(plain(v)).toEqual(plain(L[k]));
