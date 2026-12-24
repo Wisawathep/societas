@@ -5,6 +5,9 @@ import { baht } from './format';
 import { Html } from './Html';
 import { Bottleneck, RiskResponse } from './KnowledgePanels';
 import { MTAG } from './Docs';
+import { activeDeals } from '../engine/projects';
+import { LIB, libOwner, libStale } from '../engine/library';
+import { WORK } from '../engine/work';
 import { TAX_FORMS, filingTotal, returnsDue } from '../engine/taxfile';
 
 const LV = ['', 'ต่ำ', 'กลาง', 'สูง'];
@@ -22,11 +25,24 @@ function taxTodo(s: NonNullable<ReturnType<typeof useGame>>): ReturnType<ReturnT
     `${F.length} แบบ: ${[...new Set(F.map((f) => TAX_FORMS[f.k].code))].join(', ')} รวม ${baht(F.reduce((a, f) => a + filingTotal(f), 0))} ไม่ใช้แต้มเวลา`, 'go', 'finance', 'ไปยื่นแบบ']];
 }
 
+/** AI output piling up at the reviewers, and a code library nobody looks after. */
+function workTodo(s: NonNullable<ReturnType<typeof useGame>>): ReturnType<typeof taxTodo> {
+  if (s.over) return [];
+  const out: ReturnType<typeof taxTodo> = [], H = legacyHelpers();
+  for (const d of activeDeals(s)) {
+    const q = Math.round(Number(d.proj!.aiq) || 0);
+    if (q >= 3) out.push([2, `งาน AI รอตรวจ: ${H.projName(d.id)}`, `ค้าง ${q} แต้ม เพิ่มคนตรวจ ปรับระดับการตรวจ หรือลดการใช้ AI`, 'go', 'projects', 'ดูโครงการ']);
+  }
+  const old = Object.entries(WORK.segments).filter(([k]) => libStale(s, k)).map(([, t]) => t);
+  if (old.length) out.push([1, 'คลังงานใช้ซ้ำล้าสมัย', `${old.join(', ')}: ความใหม่ต่ำกว่า ${LIB.stale} ${libOwner(s) ? 'กำลังปรับปรุง' : 'ตั้งคนดูแลหรือเลิกใช้'}`, 'go', 'projects', 'ดูคลัง']);
+  return out;
+}
+
 export function DashDecisions() {
   const s = useGame();
   const H = legacyHelpers();
   if (!s?.profile || !shown()) return null;
-  const D = [...taxTodo(s), ...H.decisions()].sort((a, b) => b[0] - a[0]), row = ([u, t, d, a, id, l]: (typeof D)[number], i: number) => (
+  const D = [...taxTodo(s), ...workTodo(s), ...H.decisions()].sort((a, b) => b[0] - a[0]), row = ([u, t, d, a, id, l]: (typeof D)[number], i: number) => (
     <div className={`tip l${u >= 3 ? 3 : u === 2 ? 2 : 1}`} key={i}>
       <b>{t}</b><span>{d}</span>
       {a === 'go' ? <button className="sm" data-go={id}>{l}</button> : <button className="sm" data-act={a} data-id={id}>{l}</button>}
