@@ -123,6 +123,17 @@ bundle, so eval sees the engine version; `clashPrelude()` puts today's legacy de
     Screens: `src/ui/side/Sim.tsx` (`tests/legacy/sim-ui.parity.test.ts`: every tab after each random move,
     brief and debrief); legacy file 31 keeps only state, thin rule wrappers and the click handler.
 
+## AI-assisted work, checks by risk, code library (new feature, 2026-12-24)
+
+Per project (`src/engine/work.ts`, texts `src/content/work.json`, UI `src/ui/WorkControl.tsx`), kept on `deal.proj`:
+`ai` (0-2), `aiS` (month it started), `ship` (let unreviewed output through), `aiq` (points waiting for review), `raw`
+(points let through), `ctl` (check level for low/medium/high risk work; absent = standard) and `risk` (project risk when
+`ctl` was set). Without choices a project works exactly as before, and nothing here draws random numbers.
+`projectV` includes the speed of the checks; `deliveryV` adds AI output, limited by review capacity.
+Code library (`src/engine/library.ts`, `src/ui/LibraryPanel.tsx`): `S.lib` counts modules as before, `S.libQ` is the
+condition per segment (absent = 100) and `S.libOwn` the caretaker's employee id. Balance numbers are estimates, except the
+AI seat prices (list prices, November 2026).
+
 ## Side Story role stories (new feature, 2026-12-22)
 
 Each of the 8 roles has a story from the story doc (https://claude.ai/artifact/M1a1k3NS157yz4r5XbLrJq):
@@ -168,6 +179,10 @@ seeded game; first recorded from legacy v9.1).
   +2 starting quality per section. Skipping it: at most 4.5% extra work once per project (James: a big advantage, a small cost).
 - Expertise (1, 2-3, 4+ projects) adds win chance and saves work. 60% of a year's contracts from one business gives a warning,
   then a chance of a 3-month slow market. Nothing here draws from the game's Rng.
+- Customer understanding brief (`src/engine/brief.ts`, `src/content/brief.json`, `src/ui/Brief.tsx`): after the first meeting
+  the player labels statements as fact, inference, assumption or open question, once per deal (`deal.br`). +1% win chance per
+  right label; one point has the client confirm up to 2 open ones. At signing `deal.da` counts the wrong hidden guesses
+  (each 2% extra work once, at most 3). A deal without a brief hides everything the client has not told.
 - Side Story: `src/content/side/BA-FIELD.json` adds raw material (documents, field notes) and an AS-IS work flow map to the
   four BA chapters (`drawMap` in `src/engine/side.ts`, `src/ui/side/FlowMapDesk.tsx`). The map is optional.
 

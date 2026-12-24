@@ -1,7 +1,7 @@
 // Careers, development plans and the six-month review (src/engine/careers.ts).
 import { describe, expect, it } from 'vitest';
 import {
-  CAREERS, COURSE_FEE, NO_PATH_AFTER, assess, calibrate, careerMonth, careerTodo, giveTitle, hrd, mentorsFor, noPath, ownFactor, planGain, planOf,
+  CAREERS, COURSE_FEE, NO_PATH_AFTER, assess, calibrate, careerMonth, careerTodo, giveTitle, hrd, mentorsFor, noPath, ownFactor, planGain, idpOf,
   ratingMorale, reviewDue, reviewees, setPlan, setWeight, startCareers, submitReview, togetherFactor, wants, type Band, type Evidence,
 } from '../../src/engine/careers';
 import { newClose } from '../../src/engine/finance';
@@ -56,7 +56,7 @@ describe('development plans', () => {
     const c = run(s, 3);
     expect(s.cash).toBe(1e6 - 3 * COURSE_FEE);
     expect(c.cost).toBe(COURSE_FEE);
-    expect(planOf(s.team[0]!)!.done).toBe(4);
+    expect(idpOf(s.team[0]!)!.done).toBe(4);
     expect(ownFactor(s, s.team[1]!)).toBe(1); // coaching is over
     expect(careerTodo(s).some(([, t]) => t.includes(a))).toBe(true);
     const m = s.team[0]!.m, r = giveTitle(s, a, true)!;
@@ -73,18 +73,18 @@ describe('development plans', () => {
   it('below skill 3 a finished plan gives experience, and the wrong track takes twice as long', () => {
     const a = who('mgmt'), s = co([p(a, { k: 2, xp: 1 })]);
     setPlan(s, a, { tr: 'spec' }); run(s, 7);
-    expect(planOf(s.team[0]!)).toBeTruthy();
+    expect(idpOf(s.team[0]!)).toBeTruthy();
     run(s);
-    expect([planOf(s.team[0]!), s.team[0]!.xp]).toEqual([undefined, 6]);
+    expect([idpOf(s.team[0]!), s.team[0]!.xp]).toEqual([undefined, 6]);
   });
   it('changing is free, a new track keeps half the progress, and nobody coaches three people', () => {
     const s = co([p('a'), p('b'), p('c'), p('ครู', { k: 5 })]);
     for (const id of ['a', 'b', 'c']) setPlan(s, id, { tr: 'spec', mentor: 'ครู' });
-    expect([planOf(s.team[1]!)!.mentor, planOf(s.team[2]!)!.mentor]).toEqual(['ครู', undefined]);
+    expect([idpOf(s.team[1]!)!.mentor, idpOf(s.team[2]!)!.mentor]).toEqual(['ครู', undefined]);
     expect(mentorsFor(s, s.team[2]!)).toEqual([]);
-    planOf(s.team[0]!)!.pts = 3; const ap = s.ap;
+    idpOf(s.team[0]!)!.pts = 3; const ap = s.ap;
     expect(setPlan(s, 'a', { tr: 'mgmt', mentor: 'ครู' })).toBe('changed');
-    expect([planOf(s.team[0]!)!.pts, s.ap]).toEqual([1.5, ap]);
+    expect([idpOf(s.team[0]!)!.pts, s.ap]).toEqual([1.5, ap]);
     s.ap = 0; s.team.push(p('d'));
     expect(setPlan(s, 'd', { tr: 'spec' })).toBeNull();
   });

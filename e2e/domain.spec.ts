@@ -41,6 +41,24 @@ for (const width of [1280, 390]) {
     await page.locator('#mbox .chips.deep button').first().click();
     await expect(page.locator('#chat .msg.sys')).toHaveCount(2); // one question, two facts
     await expect(page.locator('#chat')).toContainText('Pain จริง');
+
+    // after the meeting: sort what is known from what is guessed, then have the client confirm
+    await page.locator('#mbox [data-act="endmeet"]').first().click();
+    await closeAll(page);
+    const brief = card.locator('.brief');
+    await brief.locator('summary').click();
+    const rows = brief.locator('.brrow'), n = await rows.count();
+    await expect(brief.getByRole('button', { name: /^ตรวจสรุป/ })).toBeDisabled();
+    for (let i = 0; i < n; i++) await rows.nth(i).getByRole('button', { name: 'สมมติฐาน' }).click();
+    await shot(page, '#deals .brief', '6-brief');
+    await brief.getByRole('button', { name: /^ตรวจสรุป/ }).click();
+    await closeAll(page);
+    await expect(brief.locator('summary')).toContainText(/ถูก [1-9]/);
+    await shot(page, '#deals .brief', '7-brief-done');
+    const known = await card.locator('.facts > div').count();
+    await brief.getByRole('button', { name: /^ขอให้ลูกค้ายืนยัน/ }).click();
+    await expect.poll(() => card.locator('.facts > div').count()).toBeGreaterThan(known);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     expect(errors).toEqual([]);
   });
 

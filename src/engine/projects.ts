@@ -13,6 +13,8 @@ import { whtRate } from './tax';
 import { addCost, addIncome, burn, employerSso, expense, type MonthClose, type Receivable } from './finance';
 import { FIT_OK } from './sales';
 import { ownFactor, togetherFactor } from './careers';
+import { LIB, libAdd, libraryMonth } from './library';
+import { WORK, acceptanceShift, aiFee, aiMonth, aiOf, effectivePlan, newDefects, planLeak, planSpeed, projectRisk } from './work';
 import type { Employee, GameState } from './state';
 import rolesJson from '../content/legacy/ROLES.json';
 import ceoJson from '../content/legacy/CEO_BG.json';
@@ -63,7 +65,7 @@ const managed = (s: GameState) => (s.managed as string[]).includes.bind(s.manage
 /** Role weight: how much of a developer's output the role adds to delivery. */
 export const roleWeight = (r: string) => (ROLES.find((x) => x.r === r) ?? { w: 0.5 }).w;
 /** Effective skill (legacy `ke`): new hires work at half speed in their first month. */
-export const effSkill = (s: GameState, p: Employee) => (p.k + (p.tr === 'สายเร็ว' ? 0.5 : 0)) * (p.h === s.month ? 0.5 : 1) * roleWeight(p.r) * ownFactor(s, p);
+export const effSkill = (s: GameState, p: Employee) => (p.k + (p.tr === 'สายเร็ว' ? 0.5 : 0)) * (p.h === s.month ? 0.5 : 1) * (s.libOwn === p.id ? 1 - LIB.time : 1) * roleWeight(p.r) * ownFactor(s, p);
 /** Work points per month for one person (legacy `pv`). */
 export const personV = (s: GameState, p: Employee) => effSkill(s, p) * (0.6 + p.m / 250) * 1.6;
 /** Whole team's work points incl. the CEO's own (legacy `teamV`). */
@@ -87,7 +89,10 @@ export const newcomer = (s: GameState, p: Employee, d: Deal) => {
 export const qaCapacity = (s: GameState, d: Deal) =>
   s.team.filter((x) => x.as === d.id && x.r === 'QA Engineer').reduce((a, x) => a + x.k * (0.6 + x.m / 250) * 1.6 * (x.h === s.month ? 0.5 : 1), 0) * 3;
 
-/** Work points a project gets this month (legacy `projV`). */
+/**
+ * Work points a project gets this month (legacy `projV`), including the speed of its checks when the
+ * player chose them. AI output comes on top: `deliveryV` in work.ts.
+ */
 export function projectV(s: GameState, d: Deal): number {
   const a = activeDeals(s), first = a[0]?.id === d.id, mem = s.team.filter((p) => p.as === d.id);
   const sen = mem.some((p) => p.r === 'Senior Developer'), pm = mem.some((p) => p.r === 'Project Manager (PM)'), sa = mem.some((p) => p.r === 'System Analyst (SA)');
@@ -95,7 +100,7 @@ export function projectV(s: GameState, d: Deal): number {
     * (mem.some((p) => newcomer(s, p, d)) ? 0.9 : 1) + (first ? ceoV(s) : 0);
   if (mem.length >= 3 && !pm) v *= 0.85;
   if (sa) v *= 1.1;
-  return v * togetherFactor(s, mem) * wipFactor(s) * (d.proj?.ot ? 1.25 : 1) * (managed(s)(d.id) ? 1.15 : 1) * (s.rest ? 0.85 : 1) + (s.freeTo === d.id ? s.free : 0);
+  return v * togetherFactor(s, mem) * wipFactor(s) * (d.proj?.ot ? 1.25 : 1) * (managed(s)(d.id) ? 1.15 : 1) * (s.rest ? 0.85 : 1) * (d.proj?.ctl ? planSpeed(effectivePlan(s, d), n(d.proj.risk)) : 1) + (s.freeTo === d.id ? s.free : 0);
 }
 
 /** Invoice a milestone: amount net of WHT, VAT on top (legacy `addRecv`). */
@@ -165,6 +170,7 @@ function resumePaused(s: GameState, lines: MonthClose['lines'], e: ProjectEnv) {
 export function runProjects(s: GameState, c: MonthClose, e: ProjectEnv): { act: Deal[]; activeProjects: number; otCost: number } {
   const lines = c.lines, learn = learnOf(c, e);
   resumePaused(s, lines, e);
+  libraryMonth(s, lines, WORK.segments, learn);
   const act = deals(s).filter((d) => d.stage === 'won' && d.proj && d.proj.done < d.proj.effort && !d.paused);
   let otCost = 0;
   const ma = ((s.ma as Ma[] | undefined) ?? []);
@@ -199,6 +205,15 @@ export function runProjects(s: GameState, c: MonthClose, e: ProjectEnv): { act: 
       learn('littles');
       lines.push([`ทำ ${activeDeals(s).length} โครงการพร้อมกัน เกินที่ทีมบริหารได้ (${wipLimit(s)}) ทุกโครงการช้าลง ${Math.round((1 - wipFactor(s)) * 100)}% (Little's Law)`, 0]);
     }
+    const level = projectRisk(d, cl).level, ai = aiMonth(s, d, level, add);
+    if (aiOf(d) || p.aiq) {
+      add = ai.out; p.aiq = ai.wait; p.raw = n(p.raw) + ai.raw;
+      const fee = aiFee(s, d);
+      if (fee) { expense(s, c, `ค่าเครื่องมือ AI (${e.projName(d.id)})`, fee); p.cost = (p.cost || 0) + fee; c.dc += fee; }
+      if (ai.wait > 0.5) lines.push([`${e.projName(d.id)}: งานที่ AI ทำรอคนตรวจ ${Math.round(ai.wait)} แต้ม ทีมตรวจได้เดือนละ ${Math.round(ai.cap)} แต้ม (คอขวดย้ายมาที่การตรวจ)`, 0]);
+      if (ai.raw > 0.5) lines.push([`${e.projName(d.id)}: ปล่อยงาน AI ที่ยังไม่ได้ตรวจ ${Math.round(ai.raw)} แต้ม อาจมีข้อผิดพลาดหลุดถึงลูกค้า`, 0]);
+      if (ai.wait > 0.5 || ai.raw > 0.5) learn('aireview');
+    }
     if (mem.some((x) => x.r === 'QA Engineer')) {
       const cap = qaCapacity(s, d), tot = add + (p.wait || 0), pass = Math.min(tot, cap);
       p.wait = tot - pass; add = pass;
@@ -208,7 +223,8 @@ export function runProjects(s: GameState, c: MonthClose, e: ProjectEnv): { act: 
       const dc = mem.reduce((a, m) => a + m.s + employerSso(m, s.month) + (p.ot ? m.s * 0.25 : 0), 0);
       p.cost = (p.cost || 0) + dc; c.dc += dc;
     }
-    if (!mem.some((x) => x.r === 'QA Engineer')) p.debt = (p.debt || 0) + add * 0.08 * (p.ot ? 1.5 : 1) * dirDebt(e);
+    if (!mem.some((x) => x.r === 'QA Engineer')) p.debt = (p.debt || 0) + add * 0.08 * (p.ot ? 1.5 : 1) * dirDebt(e) * (p.ctl ? planLeak(effectivePlan(s, d), level) : 1);
+    if (p.ctl || ai.reviewed || ai.raw) p.debt = (p.debt || 0) + newDefects(s, d, level, add, ai, mem.some((x) => x.r === 'QA Engineer')) * dirDebt(e);
     if (!d.ko && s.month > (d.wonM || 0)) {
       p.q = clamp(p.q - 2, 20, 100);
       lines.push([`${e.projName(d.id)}: ยังไม่มี Kick-off ทีมกับลูกค้าเข้าใจขอบเขตไม่ตรงกัน คุณภาพลดลง`, 0]);
@@ -235,7 +251,7 @@ export function runProjects(s: GameState, c: MonthClose, e: ProjectEnv): { act: 
     mile.forEach(([th, pct], i) => {
       if (pct && !p.ms!.includes(i) && p.done >= th * p.effort) {
         p.ms!.push(i); (p.msM = p.msM || {})[i] = s.month;
-        const gov = vatIncluded(cl), fail = e.rng() * 100 > p.q + (gov ? 10 : PRIVATE.accept) + qa + (d.ko && d.ko.acc ? 15 : 0) + (d.uat && s.month - d.uat <= 2 ? 15 : 0);
+        const gov = vatIncluded(cl), fail = e.rng() * 100 > p.q + (gov ? 10 : PRIVATE.accept) + qa + (d.ko && d.ko.acc ? 15 : 0) + (d.uat && s.month - d.uat <= 2 ? 15 : 0) + acceptanceShift(s, d, level);
         const late = !gov && e.rng() < PRIVATE.late * (d.ko && d.ko.acc ? 0.5 : 1) * (has(s, 'Account Manager') ? 0.5 : 1) ? 1 + Math.floor(e.rng() * 2) : 0;
         const m = s.month + (cl.pay || 1) + (fail ? 1 : 0) + late;
         addReceivable(s, d, cl, pct, `งวดที่ ${i + 1}`, m);
@@ -288,9 +304,8 @@ function deliver(s: GameState, c: MonthClose, e: ProjectEnv, d: Deal, cl: Client
   }
   if (d.pbond && !d.pbRet) lines.push([`หลักประกันสัญญา ${Math.round(d.pbond).toLocaleString('th-TH')} ฿ ยังล็อกอยู่จนพ้นระยะรับประกัน 12 เดือน`, 0]);
   if (d.ip === 'keep') {
-    const lib = ((s.lib as Record<string, number> | undefined) ??= {});
-    lib[segment(cl)] = (lib[segment(cl)] || 0) + 1;
-    lines.push(['เก็บโมดูลจากโครงการนี้เข้าคลังโค้ดของบริษัท งานกลุ่มเดียวกันครั้งหน้าจะเร็วขึ้น', 0]);
+    libAdd(s, segment(cl));
+    lines.push(['เก็บโมดูลจากโครงการนี้เข้าคลังโค้ดของบริษัท งานกลุ่มเดียวกันครั้งหน้าจะเร็วขึ้น (ต้องมีคนดูแล ไม่อย่างนั้นจะเก่า)', 0]);
   }
   if (p.bc && d.price) {
     const np = netPrice(d.price, cl);
@@ -304,7 +319,7 @@ function deliver(s: GameState, c: MonthClose, e: ProjectEnv, d: Deal, cl: Client
   if (bug > 0) {
     ma.push({ id: d.id, fee: 0, pts: Math.min(3, 1 + bug / 4), until: s.month + 2, w: true, bug: true });
     e.repAdj(-Math.min(5, bug), d.id, 'พบบั๊กหลังส่งมอบ: ' + cl.name);
-    lines.push([`พบบั๊กหลังส่งมอบ ${bug} จุด (ทีมไม่มี QA ทดสอบ) ต้องแก้ฟรี 2 เดือน`, 0]);
+    lines.push([`พบบั๊กหลังส่งมอบ ${bug} จุด (${p.raw ? 'มีงาน AI ที่ปล่อยโดยไม่ตรวจ' : p.ctl || p.ai ? 'การตรวจงานยังไม่พอ' : 'ทีมไม่มี QA ทดสอบ'}) ต้องแก้ฟรี 2 เดือน`, 0]);
   }
   if (cl.type.startsWith('gov')) {
     ma.push({ id: d.id, fee: 0, pts: 1, until: s.month + 12, w: true });

@@ -2,9 +2,11 @@
 // Same markup and data-act buttons as legacy; clicks go to the legacy document listener.
 import { legacyHelpers, useGame } from '../store/bridge';
 import type { ReactElement } from 'react';
-import { activeDeals, projectV } from '../engine/projects';
+import { activeDeals } from '../engine/projects';
+import { deliveryV } from '../engine/work';
 import type { Deal } from '../engine/projects';
 import { baht } from './format';
+import { BriefDesk } from './Brief';
 import { DomainDesk } from './Domain';
 import { ClientAvatar } from './Portraits';
 
@@ -63,6 +65,7 @@ function DealCard({ d }: { d: any }) {
       <div className="note">{String(status)}</div>
       {facts.length ? <div className="facts">{facts.map((f: any, i: number) => <div key={i}>• <b>{f.k}:</b> {f.v}</div>)}</div> : null}
       <DomainDesk d={d} c={c} />
+      <BriefDesk d={d} c={c} />
       <div className="acts">{acts}</div>
     </div>
   );
@@ -91,7 +94,7 @@ export function Projects() {
   if (!act.length) return <p className="note">ยังไม่มีโครงการ ทีมว่างคือเงินเดือนที่จ่ายโดยไม่มีรายได้</p>;
   const { client, viewP, pstat } = legacyHelpers();
   return <>{act.map((d: Deal & any) => {
-    const p = viewP(d), c = client(d.id), mem = s.team.filter((x) => x.as === d.id), v = projectV(s, d), st = pstat(d);
+    const p = viewP(d), c = client(d.id), mem = s.team.filter((x) => x.as === d.id), v = deliveryV(s, d, c), st = pstat(d);
     return (
       <div className="proj" key={d.id}>
         <b>{c.name}</b> <span className={`tag ${st.c}`}>{st.s}{st.known ? '' : ' · ทีมรายงาน'}</span>

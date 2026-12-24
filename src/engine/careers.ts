@@ -58,7 +58,7 @@ const r1 = (x: number) => Math.round(x * 10) / 10;
 const seedOf = (p: Employee) => [...(p.n + p.r)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
 
 export const hrd = (s: GameState) => s.hrd as Hrd | undefined;
-export const planOf = (p: Employee) => p.idp as CareerPlan | undefined;
+export const idpOf = (p: Employee) => p.idp as CareerPlan | undefined;
 export const trackOf = (p: Employee) => p.trk as CareerTrack | undefined;
 /** The track this person would choose; the CEO learns it in a 1:1. */
 export const wants = (p: Employee): CareerTrack => (seedOf(p) % 5 < 3 ? 'spec' : 'mgmt');
@@ -79,7 +79,7 @@ export function noPath(s: GameState, p: Employee): boolean {
 
 // ---------- effect on the work ----------
 
-const mentees = (s: GameState, id: string) => s.team.filter((x) => { const i = planOf(x); return i && !i.done && i.mentor === id; });
+const mentees = (s: GameState, id: string) => s.team.filter((x) => { const i = idpOf(x); return i && !i.done && i.mentor === id; });
 
 /** Own output: a specialist title +10% (+5% against their wish), a lead −10%, −10% per person coached. */
 export function ownFactor(s: GameState, p: Employee): number {
@@ -105,7 +105,7 @@ export const mentorsFor = (s: GameState, p: Employee) => s.team.filter((x) =>
 export function setPlan(s: GameState, id: string, x: { tr: CareerTrack; mentor?: string; course?: boolean }): 'new' | 'changed' | null {
   const p = s.team.find((y) => y.id === id), h = hrd(s);
   if (!p || !h || s.over || p.leaving || p.trk) return null;
-  const old = planOf(p), mentor = mentorsFor(s, p).some((y) => y.id === x.mentor) ? x.mentor : undefined;
+  const old = idpOf(p), mentor = mentorsFor(s, p).some((y) => y.id === x.mentor) ? x.mentor : undefined;
   if (old?.done) return null;
   if (!old) { if (s.ap < 1) return null; s.ap--; mor(p, 3); }
   p.idp = { tr: x.tr, m: old?.m ?? s.month, pts: old ? (old.tr === x.tr ? old.pts : old.pts / 2) : 0, ...(mentor ? { mentor } : {}), ...(x.course ? { course: true } : {}) } satisfies CareerPlan;
@@ -114,7 +114,7 @@ export function setPlan(s: GameState, id: string, x: { tr: CareerTrack; mentor?:
 
 /** Points the plan gains in a month as things stand. */
 export function planGain(s: GameState, p: Employee, act: readonly Deal[]): number {
-  const i = planOf(p);
+  const i = idpOf(p);
   if (!i || i.done) return 0;
   const d = act.find((x) => x.id === p.as);
   const coach = i.mentor && mentorsFor(s, p).some((x) => x.id === i.mentor) ? (hrd(s)?.w === 'solo' ? 0.25 : 0.5) : 0;
@@ -123,7 +123,7 @@ export function planGain(s: GameState, p: Employee, act: readonly Deal[]): numbe
 
 /** Give the title: with or without the raise. Against the person's wish it costs morale. */
 export function giveTitle(s: GameState, id: string, raise: boolean): { p: Employee; dm: number; fit: boolean } | null {
-  const p = s.team.find((x) => x.id === id), i = p && planOf(p);
+  const p = s.team.find((x) => x.id === id), i = p && idpOf(p);
   if (!p || !i?.done || s.over) return null;
   const fit = i.tr === wants(p), dm = (fit ? 10 : -8) + (raise ? 0 : -12);
   if (raise) p.s = Math.round((p.s * (1 + RAISE[i.tr])) / 100) * 100;
@@ -235,7 +235,7 @@ export function careerMonth(s: GameState, c: MonthClose, act: readonly Deal[]) {
     if (h.w !== 'mix' && performance(p) >= 75) mor(p, h.w === 'solo' ? 1 : -1);
   }
   for (const p of s.team) {
-    const i = planOf(p);
+    const i = idpOf(p);
     if (!i) continue;
     if (i.done) {
       if (s.month - i.done >= 2) { mor(p, -4); c.lines.push([say('waiting', { name: p.n }), 0]); }
@@ -261,7 +261,7 @@ export function careerMonth(s: GameState, c: MonthClose, act: readonly Deal[]) {
 /** To-do lines for the dashboard: [urgency, title, detail]. */
 export function careerTodo(s: GameState): [number, string, string][] {
   if (!hrd(s) || s.over) return [];
-  const ready = s.team.filter((p) => planOf(p)?.done), lost = s.team.filter((p) => noPath(s, p)), names = (x: Employee[]) => x.map((p) => p.n).join(', '), out: [number, string, string][] = [];
+  const ready = s.team.filter((p) => idpOf(p)?.done), lost = s.team.filter((p) => noPath(s, p)), names = (x: Employee[]) => x.map((p) => p.n).join(', '), out: [number, string, string][] = [];
   if (reviewees(s).length) out.push([3, 'แจ้งผลประเมิน 6 เดือน', `ทีม ${reviewees(s).length} คนรอผล ถ้าเลยเดือนนี้ขวัญจะลด`]);
   if (ready.length) out.push([2, `ตัดสินใจเรื่องตำแหน่ง: ${names(ready)}`, 'ทำแผนพัฒนาครบแล้ว รอคำตอบจากคุณ']);
   if (lost.length) out.push([2, `มองไม่เห็นทางโต: ${names(lost)}`, 'ยังไม่มีแผนพัฒนา ขวัญลดทุกเดือนและเสี่ยงลาออก']);

@@ -6,7 +6,7 @@ import { mLab } from '../engine/calendar';
 import { activeDeals } from '../engine/projects';
 import type { Employee, GameState } from '../engine/state';
 import {
-  CAREERS, COURSE_FEE, PLAN_NEED, RAISE, SHARE_ORDER, TEAM_SHARE, TITLE_SKILL, assess, calibrate, careerTitle, giveTitle, hrd, mentorsFor, noPath, planGain, planOf,
+  CAREERS, COURSE_FEE, PLAN_NEED, RAISE, SHARE_ORDER, TEAM_SHARE, TITLE_SKILL, assess, calibrate, careerTitle, giveTitle, hrd, mentorsFor, noPath, planGain, idpOf,
   reviewDue, reviewees, setPlan, setWeight, submitReview, trackOf, wantKnown, wants, type Band, type CareerTrack,
 } from '../engine/careers';
 import { baht } from './format';
@@ -100,7 +100,7 @@ function Review({ s }: { s: GameState }) {
 // ---------- careers ----------
 
 function PlanForm({ s, p, onDone }: { s: GameState; p: Employee; onDone(): void }) {
-  const old = planOf(p), M = mentorsFor(s, p);
+  const old = idpOf(p), M = mentorsFor(s, p);
   const [tr, setTr] = useState<CareerTrack | undefined>(old?.tr);
   const [mentor, setMentor] = useState(old?.mentor ?? '');
   const [course, setCourse] = useState(!!old?.course);
@@ -135,7 +135,7 @@ function PlanForm({ s, p, onDone }: { s: GameState; p: Employee; onDone(): void 
 }
 
 function Title({ s, p }: { s: GameState; p: Employee }) {
-  const tr = planOf(p)!.tr, T = CAREERS.tracks[tr], give = (raise: boolean) => {
+  const tr = idpOf(p)!.tr, T = CAREERS.tracks[tr], give = (raise: boolean) => {
     const r = giveTitle(s, p.id, raise);
     if (r) legacyHelpers().commit(`${p.n} เป็น${T.title}${raise ? ` ขึ้นเงินเดือน ${pct(RAISE[tr])}` : ' โดยยังไม่ขึ้นเงินเดือน'} ขวัญ ${r.dm >= 0 ? '+' : ''}${r.dm}${r.fit ? '' : ' เพราะไม่ใช่ทางที่เขาอยากไป'}`, 'dualladder');
   };
@@ -152,7 +152,7 @@ function Title({ s, p }: { s: GameState; p: Employee }) {
 
 function Path({ s, p }: { s: GameState; p: Employee }) {
   const [edit, setEdit] = useState(false);
-  const i = planOf(p), t = trackOf(p), gain = planGain(s, p, activeDeals(s)), mentor = s.team.find((x) => x.id === i?.mentor);
+  const i = idpOf(p), t = trackOf(p), gain = planGain(s, p, activeDeals(s)), mentor = s.team.find((x) => x.id === i?.mentor);
   return (
     <div className="cpath">
       <p><b>{p.n}</b> <span className="note">{p.r} · ทักษะ {p.k}/5{t ? ` · ${careerTitle(p)}` : ''}</span></p>
