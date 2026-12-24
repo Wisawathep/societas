@@ -12,13 +12,23 @@ export interface SceneOption extends Branch { l: string; show?: string; need?: s
 export interface AltSay { after: [scene: number, opts: number[]]; say: string }
 export interface Scene { say?: string; alt?: AltSay[]; o: SceneOption[]; [k: string]: unknown }
 export interface Probe { id: string; c: number; [k: string]: unknown }
-export interface Chapter { role: string; time: number; m: [string, string, number][]; dims: [string, string][]; probes: Probe[]; sc: Scene[]; cards: Record<string, unknown>; [k: string]: unknown }
+/** The client's work flow today (AS-IS), drawn by the player before writing requirements. */
+export interface FlowMap {
+  /** Steps in the right order, the step where the work goes wrong, and why. */
+  steps: string[]; weak: number; why: string;
+  /** Probes that show how the work is really done: one of them is needed before drawing. */
+  from: string[];
+  /** Meters and process points for a map that is right the first time (later: half). */
+  m: Delta; d: Delta;
+}
+export interface Chapter { map?: FlowMap; role: string; time: number; m: [string, string, number][]; dims: [string, string][]; probes: Probe[]; sc: Scene[]; cards: Record<string, unknown>; [k: string]: unknown }
 
 export interface Pick { i: number; l: string; r?: string; used: string | null }
 export interface Last { l: string; r?: string; dm: Delta; k: string | null; kn: boolean | null; sh: boolean }
 export interface Run {
   ch: string; t: number; f: string[]; m: Record<string, number>; d: Record<string, [number, number]>;
   /** What earlier choices got done (SceneOption.gets). */ got?: string[];
+  /** The work flow map: tries so far, and what the last one got wrong ('' = the map is right). */ map?: { n: number; bad: '' | 'order' | 'weak' };
   i: number; ph: 'brief' | 'scene' | 'res' | 'end'; picks: Pick[]; last: Last | null; newF?: string | null; sc?: Score;
 }
 export interface Score { ds: [string, number][]; proc: number; out: number }
@@ -41,6 +51,27 @@ export function probe(R: Run, C: Chapter, pid: string): 'ok' | 'time' | 'skip' {
   if (!p || R.f.includes(pid)) return 'skip';
   if (R.t < p.c) return 'time';
   R.t -= p.c; R.f.push(pid); R.newF = pid;
+  return 'ok';
+}
+
+/** Can the work flow be drawn yet? Only from what was read or seen, and only before the first scene. */
+export const canDraw = (R: Run, C: Chapter): boolean => !!C.map && R.ph === 'brief' && R.map?.bad !== '' && C.map.from.some((id) => R.f.includes(id));
+/** The steps in the order the screen offers them (indexes into the right order). */
+export const mapPlaces = (R: Run, C: Chapter, run: number): number[] =>
+  C.map!.steps.map((_, i) => i).sort((a, b) => placeOf(`${R.ch}|${run}|map|${a}`) - placeOf(`${R.ch}|${run}|map|${b}`));
+/**
+ * Hand in a work flow: the steps in order and the step that goes wrong. A right map moves the meters
+ * and adds process points, half of them after a wrong try. Skipping the map costs nothing.
+ */
+export function drawMap(R: Run, C: Chapter, order: number[], weak: number): 'ok' | 'order' | 'weak' | 'skip' {
+  const M = C.map;
+  if (!M || !canDraw(R, C)) return 'skip';
+  const n = (R.map?.n ?? 0) + 1, bad = order.length !== M.steps.length || order.some((x, i) => x !== i) ? 'order' : weak !== M.weak ? 'weak' : '';
+  R.map = { n, bad };
+  if (bad) return bad;
+  const part = (v: number) => (n === 1 ? v : Math.ceil(v / 2));
+  Object.entries(M.m).forEach(([k, v]) => { R.m[k] = Math.max(0, Math.min(100, R.m[k]! + part(v))); });
+  Object.entries(M.d).forEach(([k, v]) => { const x = part(v), cur = (R.d[k] ??= [0, 0]); cur[0] += x; cur[1] += x; });
   return 'ok';
 }
 

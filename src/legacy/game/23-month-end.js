@@ -38,7 +38,7 @@ function endMonth(){
  if(S.recv.length&&S.cash<2*burn())learn('cashcycle');
  if(mRev>0&&mIn<mRev*.5)learn('pnl');
  if(ENGINE.burnoutDue(S))S.event={k:'burnout'};
- EF(ENGINE.closeVat);ENGINE.openFilings(S);
+ EF(ENGINE.closeVat);ENGINE.openFilings(S);ENGINE.domainMonth(S,lines,{client:id=>CLIENTS[id],projName,learn});
  log(`ปิดเดือน: เงินสดเปลี่ยนแปลง ${B(S.cash-b0)} คงเหลือ ${B(S.cash)}`);
  mailMonth(lst(S.hist),lines);
  // next month

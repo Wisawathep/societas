@@ -5,6 +5,7 @@ import { baht } from './format';
 import { meddpicc } from '../engine/sales';
 import { sigSum } from '../engine/reputation';
 import type { Client } from '../engine/projects';
+import { DomainBook } from './Domain';
 import { ClientAvatar } from './Portraits';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -89,6 +90,7 @@ export function Sales() {
         {open.length ? open.map((d, i) => <Requirement key={i} d={d} c={C(d.id)} five={(s.five as Record<string, unknown>) || {}} guided={H.mode() === 'guided'} />) : <p className="note">ยังไม่มีดีลที่อยู่ระหว่าง Discovery</p>}
         <button className="sm" data-act="card" data-id="spin">หลักคิด SPIN</button>
       </section>
+      <DomainBook />
     </>
   );
 }
