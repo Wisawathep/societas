@@ -10,6 +10,8 @@ export interface Branch { d?: Delta; m?: Delta; r?: string; k?: string }
 export interface SceneOption extends Branch { l: string; show?: string; need?: string; /** What choosing it gets done: later scenes can `need` or `show` it like a probed fact. */ gets?: string; y?: Branch; n?: Branch }
 /** Another opening line for a scene, used when one of `opts` (indexes in the content) was chosen in the earlier scene. */
 export interface AltSay { after: [scene: number, opts: number[]]; say: string }
+/** A sentence added to a chapter's ending when every condition holds; `known` also asks if the last choice was made knowing its `need` fact. */
+export interface EndIf { after: [scene: number, opts: number[]][]; known?: boolean; t: string }
 export interface Scene { say?: string; alt?: AltSay[]; o: SceneOption[]; [k: string]: unknown }
 export interface Probe { id: string; c: number; [k: string]: unknown }
 /** The client's work flow today (AS-IS), drawn by the player before writing requirements. */
@@ -21,7 +23,7 @@ export interface FlowMap {
   /** Meters and process points for a map that is right the first time (later: half). */
   m: Delta; d: Delta;
 }
-export interface Chapter { map?: FlowMap; role: string; time: number; m: [string, string, number][]; dims: [string, string][]; probes: Probe[]; sc: Scene[]; cards: Record<string, unknown>; [k: string]: unknown }
+export interface Chapter { map?: FlowMap; role: string; time: number; m: [string, string, number][]; dims: [string, string][]; probes: Probe[]; sc: Scene[]; end?: string[]; endIf?: EndIf[]; cards: Record<string, unknown>; [k: string]: unknown }
 
 export interface Pick { i: number; l: string; r?: string; used: string | null }
 export interface Last { l: string; r?: string; dm: Delta; k: string | null; kn: boolean | null; sh: boolean }
@@ -75,10 +77,25 @@ export function drawMap(R: Run, C: Chapter, order: number[], weak: number): 'ok'
   return 'ok';
 }
 
+/** The choice made in scene s, if it was one of `opts` (indexes in the content). */
+const chose = (C: Chapter, R: Run, s: number, opts: number[]): Pick | undefined => R.picks.find((p) => p.i === s && opts.some((o) => C.sc[s]!.o[o]?.l === p.l));
+
+/**
+ * The ending of a finished run: the overall outcome, then what the player's own choices left behind
+ * (audit 2026-12-24 SS-01: the ending used to tell things the player had not done).
+ */
+export function endText(C: Chapter, R: Run): string {
+  const out = R.sc!.out, told = (C.endIf ?? []).filter(({ after, known }) => {
+    const ps = after.map(([s, opts]) => chose(C, R, s, opts));
+    return ps.every(Boolean) && (known === undefined || known === !!ps[ps.length - 1]!.used);
+  });
+  return [C.end![out < 45 ? 0 : out < 65 ? 1 : 2]!, ...told.map((e) => e.t)].join(' ');
+}
+
 /** The scene's opening line, following what the player chose earlier (review finding S5). */
 export function sceneSay(C: Chapter, R: Run): string {
   const S0 = C.sc[R.i]!;
-  const hit = S0.alt?.find(({ after: [s, opts] }) => R.picks.some((p) => p.i === s && opts.some((o) => C.sc[s]!.o[o]?.l === p.l)));
+  const hit = S0.alt?.find(({ after: [s, opts] }) => chose(C, R, s, opts));
   return hit?.say ?? S0.say ?? '';
 }
 
@@ -161,4 +178,31 @@ export function finish(SS: SideSave, C: Chapter, now: number): Score {
   if (top > kept.out) kept.outBest = top;
   SS.last = JSON.parse(JSON.stringify(R)) as Run; SS.cur = null;
   return sc;
+}
+
+/** Can this chapter run still be played with today's content? */
+function runFits(R: Run, C: Chapter | undefined): boolean {
+  if (!C || !R.m || !R.d || !Array.isArray(R.picks)) return false;
+  return C.m.every(([k]) => typeof R.m[k] === 'number') && Object.keys(R.m).length === C.m.length
+    && R.f.every((id) => C.probes.some((p) => p.id === id)) && R.i <= C.sc.length - (R.ph === 'end' ? 0 : 1) && R.picks.every((p) => !!C.sc[p.i]);
+}
+interface SimLike { id: string; st: Record<string, unknown>; items: Record<string, unknown> }
+interface SimDefLike { st: { id: string }[]; needs: { id: string }[]; wants: { id: string }[] }
+const simFits = (S: SimLike, D: SimDefLike | undefined): boolean => !!D && D.st.every((s) => !!S.st?.[s.id])
+  && Object.keys(S.items ?? {}).every((id) => [...D.needs, ...D.wants].some((x) => x.id === id));
+
+/**
+ * Read a stored Side Story save. A run left half-way in a chapter or project whose content has
+ * changed since is dropped, because its screens cannot be drawn (audit 2026-12-24 SS-11); grades and cards stay.
+ */
+export function openSave(L: SideSave | null, chapters: Record<string, Chapter>, sims: Record<string, SimDefLike>): { SS: SideSave; dropped: boolean } | null {
+  if (!L || L.v !== 1) return null;
+  const SS = L as SideSave & { sim?: SimLike | null; simLast?: SimLike };
+  SS.cards = SS.cards || []; SS.best = SS.best || {};
+  let dropped = false;
+  if (SS.cur && !runFits(SS.cur, chapters[SS.cur.ch])) { SS.cur = null; dropped = true; }
+  if (SS.sim && !simFits(SS.sim, sims[SS.sim.id])) { SS.sim = null; dropped = true; }
+  if (SS.last && !runFits(SS.last, chapters[SS.last.ch])) delete SS.last;
+  if (SS.simLast && !simFits(SS.simLast, sims[SS.simLast.id])) delete SS.simLast;
+  return { SS, dropped };
 }
