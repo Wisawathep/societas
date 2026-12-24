@@ -9,7 +9,11 @@ const KEY = 'societas.sound';
 export const SFX = ['click', 'open', 'toast', 'notify', 'correct', 'wrong', 'card', 'achieve', 'unlock', 'month', 'hire', 'deliver', 'win', 'gov', 'reject', 'lose', 'broke'] as const;
 const LOOKAHEAD = 0.35;
 
-type Bus = { scene: string; gain: GainNode; theme: Theme; next: number; n: number; el: HTMLAudioElement | null };
+// A track file plays in a plain <audio> element whose volume is set from here (it is not routed
+// through Web Audio: artifact files may come from another origin, where that would be silent).
+type Bus = { scene: string; gain: GainNode; theme: Theme; next: number; n: number; el: HTMLAudioElement | null; fade: number; to: number };
+/** Track files are mastered much louder than the synth themes. */
+const FILE_LEVEL = 0.8;
 
 class Player {
   ctx: AudioContext | null = null;
@@ -22,7 +26,11 @@ class Player {
   private timer: ReturnType<typeof setInterval> | null = null;
   private failed = new Set<string>();
   private lastBig = 0;
+  private duckEnd = 0;
+  private old: Bus[] = [];
   scene = '';
+  /** Whether the current scene's track file failed and its synth theme plays instead. */
+  get synth() { const f = themeFor(this.scene).file; return !f || this.failed.has(f); }
   settings: Settings = parseSettings(read());
   private subs = new Set<() => void>();
 
@@ -47,7 +55,11 @@ class Player {
     let s = 0x2545f491;
     for (let i = 0; i < d.length; i++) { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; d[i] = s / 2 ** 31 - 1; }
     this.apply();
-    document.addEventListener('visibilitychange', () => { if (!this.ctx) return; if (document.hidden) void this.ctx.suspend(); else void this.ctx.resume(); });
+    document.addEventListener('visibilitychange', () => {
+      if (!this.ctx) return;
+      if (document.hidden) { void this.ctx.suspend(); this.bus?.el?.pause(); }
+      else { void this.ctx.resume(); if (this.settings.on) void this.bus?.el?.play().catch(() => {}); }
+    });
     const sc = this.scene; this.scene = ''; this.play(sc);
   }
 
@@ -64,6 +76,7 @@ class Player {
     this.sfxBus.gain.setTargetAtTime(sfx * sfx, t, 0.02);
     if (on && this.bus?.el?.paused) void this.bus.el.play().catch(() => {});
     if (!on) this.bus?.el?.pause();
+    this.volumes();
   }
 
   /** Switches the background music to `scene`, crossfading from the one playing. */
@@ -75,25 +88,37 @@ class Player {
     const old = this.bus, t = c.currentTime;
     if (old) {
       old.gain.gain.cancelScheduledValues(t); old.gain.gain.setValueAtTime(old.gain.gain.value, t); old.gain.gain.linearRampToValueAtTime(0, t + 1.2);
-      setTimeout(() => { old.el?.pause(); old.gain.disconnect(); }, 1500);
+      old.to = 0; this.old.push(old);
+      setTimeout(() => { old.gain.disconnect(); }, 1500);
     }
     const theme = themeFor(scene), gain = c.createGain();
     gain.gain.setValueAtTime(0, t); gain.gain.linearRampToValueAtTime(1, t + 1.5);
     gain.connect(this.music);
-    const bus: Bus = { scene, gain, theme, next: t + 0.1, n: 0, el: null };
+    const bus: Bus = { scene, gain, theme, next: t + 0.1, n: 0, el: null, fade: 0, to: 1 };
     if (theme.file && !this.failed.has(theme.file)) {
       const el = new Audio(theme.file);
-      el.loop = true; el.crossOrigin = 'anonymous';
-      el.addEventListener('error', () => { this.failed.add(theme.file); if (this.bus === bus) bus.el = null; });
-      c.createMediaElementSource(el).connect(gain);
+      el.loop = true; el.volume = 0;
+      // a missing or blocked file falls back to the scene's synth theme
+      el.addEventListener('error', () => { this.failed.add(theme.file); if (bus.el === el) { bus.el = null; bus.next = 0; } this.emit(); });
       bus.el = el;
       if (this.settings.on) void el.play().catch(() => {});
     }
     this.bus = bus;
-    this.timer ??= setInterval(() => this.tick(), 100);
+    this.timer ??= setInterval(() => this.tick(), 50);
+  }
+
+  /** Fades and volume of the track files (the synth themes fade with Web Audio gains). */
+  private volumes() {
+    const { on, music } = this.settings, duck = performance.now() < this.duckEnd ? 0.35 : 1;
+    for (const b of [...this.old, ...(this.bus ? [this.bus] : [])]) {
+      b.fade += Math.sign(b.to - b.fade) * Math.min(Math.abs(b.to - b.fade), 0.05 / 1.2);
+      if (b.el) b.el.volume = on ? Math.min(1, b.fade * music * music * FILE_LEVEL * duck) : 0;
+    }
+    this.old = this.old.filter((b) => { if (b.fade > 0) return true; b.el?.pause(); return false; });
   }
 
   private tick() {
+    this.volumes();
     const c = this.ctx, b = this.bus;
     if (!c || !b || b.el || c.state !== 'running') return;
     if (b.next < c.currentTime) b.next = c.currentTime + 0.05; // after a pause, don't play the missed bars
@@ -196,6 +221,7 @@ class Player {
   }
   /** Dips the music under a big effect so it reads clearly. */
   private duckMusic(t: number, len: number) {
+    this.duckEnd = performance.now() + (len + 0.4) * 1000;
     const g = this.duck.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t);
     g.linearRampToValueAtTime(0.35, t + 0.08); g.setValueAtTime(0.35, t + len); g.linearRampToValueAtTime(1, t + len + 0.8);
   }

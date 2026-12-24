@@ -522,7 +522,9 @@ test('music follows the scene, the sound button saves its settings, effects play
     await gear().click();
     return t;
   };
-  await expect.poll(track).toContain('Night City Plaza');
+  await expect.poll(track).toContain('Midnight Cruiser · Zane Little Music');
+  // the track file is served next to index.html and loads
+  await expect.poll(() => page.evaluate(() => performance.getEntriesByType('resource').some((r) => r.name.endsWith('/audio/midnight-cruiser.mp3')))).toBe(true);
   await page.getByRole('button', { name: /^เริ่มเกม/ }).click();
   await page.locator('#sName').fill('SoundCo');
   for (let i = 0; i < 3; i++) await page.locator('#mbox button.pri').last().click();
@@ -536,9 +538,9 @@ test('music follows the scene, the sound button saves its settings, effects play
   // it sits between the mail and the exit buttons
   const xs = await page.evaluate(() => ['#bMail', '#setR .bset', '#bExit'].map((q) => document.querySelector(q)!.getBoundingClientRect().x));
   expect(xs[0]! < xs[1]! && xs[1]! < xs[2]!).toBe(true);
-  await expect.poll(track).toContain('Open Office');
+  await expect.poll(track).toContain('happy lofi day');
   await page.evaluate(() => { location.hash = 'finance'; });
-  await expect.poll(track).toContain('Balance Sheet');
+  await expect.poll(track).toContain('Jazzy blues');
   // turning the sound off is kept for the next visit
   await gear().click();
   await page.locator('.sndpop input[type=checkbox]').uncheck();
@@ -548,8 +550,19 @@ test('music follows the scene, the sound button saves its settings, effects play
   await expect(gear()).toHaveAttribute('aria-label', /ปิดอยู่/);
   await page.locator('#tmenu [data-ss="open"]').click();
   await page.locator('#v-side [data-ss="role"][data-r="qa"]').first().click();
-  await expect.poll(track).toContain('Side Story');
+  await expect.poll(track).toContain('Happy Adventure (Loop)');
   expect(errors).toEqual([]);
+});
+
+test('a track file that fails to load falls back to the synth theme, and the credits list every track', async ({ page }) => {
+  await page.route('**/audio/*.mp3', (r) => r.abort());
+  await page.goto('/');
+  const gear = page.locator('.bset:visible');
+  await gear.click();
+  await expect(page.locator('.sndpop .sndnow')).toContainText('Night City Plaza');
+  await page.locator('.sndcred summary').click();
+  await expect(page.locator('.sndcred li')).toHaveCount(8);
+  await expect(page.locator('.sndcred')).toContainText('November Snow โดย cynicmusic (CC0)');
 });
 
 test('React toasts and CEO portrait: a log line shows, a click opens the log and hides it', async ({ page }) => {

@@ -1,9 +1,9 @@
 {
- "_doc": "Background music per scene and sound effects. A scene plays `file` (a CC0/licensed track shipped next to index.html, e.g. audio/office.mp3) when set and it loads; otherwise it plays its synth theme. Chords: [root semitone above key, quality]. Patterns are 16 steps per bar: x = hit, o = soft hit, . = rest. Arp steps are chord-tone indexes (0-3, + = octave up) or . for rest.",
+ "_doc": "Background music per scene and sound effects. A scene plays `file` (from public/audio/, served next to index.html) (a CC0/licensed track shipped next to index.html, e.g. audio/office.mp3) when set and it loads; otherwise it plays its synth theme. Chords: [root semitone above key, quality]. Patterns are 16 steps per bar: x = hit, o = soft hit, . = rest. Arp steps are chord-tone indexes (0-3, + = octave up) or . for rest. `track` credits the file's author and licence (shown in the sound settings).",
  "scenes": {
   "title": {
    "name": "Night City Plaza",
-   "file": "",
+   "file": "audio/midnight-cruiser.mp3",
    "bpm": 92,
    "key": 57,
    "swing": 0.12,
@@ -32,11 +32,17 @@
    "lead": "saw",
    "kick": "x.......x.x.....",
    "snare": "....x.......x...",
-   "hat": "o.x.o.x.o.x.o.xo"
+   "hat": "o.x.o.x.o.x.o.xo",
+   "track": {
+    "title": "Midnight Cruiser",
+    "artist": "Zane Little Music",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/midnight-cruiser"
+   }
   },
   "office": {
    "name": "Open Office",
-   "file": "",
+   "file": "audio/happy-lofi-day.mp3",
    "bpm": 78,
    "key": 60,
    "swing": 0.18,
@@ -65,11 +71,17 @@
    "lead": "",
    "kick": "x.........x.....",
    "snare": "....x.......x...",
-   "hat": "o.o.o.o.o.o.o.o."
+   "hat": "o.o.o.o.o.o.o.o.",
+   "track": {
+    "title": "happy lofi day",
+    "artist": "Tarush Singhal",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/happy-lofi-day"
+   }
   },
   "sales": {
    "name": "Deal Flow",
-   "file": "",
+   "file": "audio/funked-up.mp3",
    "bpm": 104,
    "key": 62,
    "swing": 0.1,
@@ -98,11 +110,17 @@
    "lead": "square",
    "kick": "x.....x...x.....",
    "snare": "....x.......x..o",
-   "hat": "x.x.x.x.x.x.x.x."
+   "hat": "x.x.x.x.x.x.x.x.",
+   "track": {
+    "title": "Funked Up",
+    "artist": "Joth",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/funked-up"
+   }
   },
   "meeting": {
    "name": "Across the Table",
-   "file": "",
+   "file": "audio/jazz-slower.mp3",
    "bpm": 88,
    "key": 60,
    "swing": 0,
@@ -131,11 +149,17 @@
    "lead": "triangle",
    "kick": "x...............",
    "snare": "",
-   "hat": "....x.......x..."
+   "hat": "....x.......x...",
+   "track": {
+    "title": "Jazz Slower",
+    "artist": "Pro Sensory",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/jazz-slower"
+   }
   },
   "bidding": {
    "name": "e-Bidding Countdown",
-   "file": "",
+   "file": "audio/energetic-electro-tune.mp3",
    "bpm": 118,
    "key": 52,
    "swing": 0,
@@ -164,11 +188,17 @@
    "lead": "saw",
    "kick": "x...x...x...x...",
    "snare": "....x.......x...",
-   "hat": "..x...x...x...x."
+   "hat": "..x...x...x...x.",
+   "track": {
+    "title": "Energetic Electro Tune",
+    "artist": "TinyWorlds",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/energetic-electro-tune"
+   }
   },
   "finance": {
    "name": "Balance Sheet",
-   "file": "",
+   "file": "audio/jazzy-blues.mp3",
    "bpm": 74,
    "key": 63,
    "swing": 0.15,
@@ -197,11 +227,17 @@
    "lead": "",
    "kick": "x.......x.......",
    "snare": "....x.......x...",
-   "hat": "..o...o...o...o."
+   "hat": "..o...o...o...o.",
+   "track": {
+    "title": "Jazzy blues",
+    "artist": "LushoGames",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/jazzy-blues"
+   }
   },
   "learn": {
    "name": "Library",
-   "file": "",
+   "file": "audio/november-snow.mp3",
    "bpm": 66,
    "key": 65,
    "swing": 0,
@@ -230,11 +266,17 @@
    "lead": "bell",
    "kick": "",
    "snare": "",
-   "hat": ""
+   "hat": "",
+   "track": {
+    "title": "November Snow",
+    "artist": "cynicmusic",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/november-snow"
+   }
   },
   "side": {
    "name": "Side Story",
-   "file": "",
+   "file": "audio/happy-adventure-loop.mp3",
    "bpm": 96,
    "key": 60,
    "swing": 0.08,
@@ -263,7 +305,13 @@
    "lead": "triangle",
    "kick": "x.......x.......",
    "snare": "....x.......x...",
-   "hat": "x.o.x.o.x.o.x.o."
+   "hat": "x.o.x.o.x.o.x.o.",
+   "track": {
+    "title": "Happy Adventure (Loop)",
+    "artist": "TinyWorlds",
+    "licence": "CC0",
+    "url": "https://opengameart.org/content/happy-adventure-loop"
+   }
   }
  },
  "_sideRoles": "Side Story keeps one theme; each role shifts its key and lead sound so the role's colour has its own sound.",

@@ -5,8 +5,10 @@ import AUDIO from '../../content/audio.json';
 import SSR from '../../content/side/SSR.json';
 
 export type Lead = 'saw' | 'square' | 'triangle' | 'bell' | '';
+/** Credit for a scene's track file. */
+export interface Track { title: string; artist: string; licence: string; url: string }
 export interface Theme {
-  name: string; file: string; bpm: number; key: number; swing: number;
+  name: string; file: string; track?: Track; bpm: number; key: number; swing: number;
   chords: [number, string][]; pad: number;
   bass: string; keys: string; arp: string; lead: Lead | string;
   kick: string; snare: string; hat: string;
@@ -47,6 +49,12 @@ export function themeFor(scene: string): Theme {
   const r = role ? SIDE[role] : undefined;
   return r ? { ...t, key: t.key + r.shift, lead: r.lead } : t;
 }
+
+/** Every track file the game plays, once each, for the credits. */
+export const credits = (): Track[] => {
+  const seen = new Set<string>();
+  return Object.values(SCENES).flatMap((t) => (t.file && t.track && !seen.has(t.file) && seen.add(t.file) ? [t.track] : []));
+};
 
 export const modalSfx = (k: string) => MODAL_SFX[k] ?? 'open';
 export const cutinSfx = (k: string) => CUTIN_SFX[k] ?? null;
