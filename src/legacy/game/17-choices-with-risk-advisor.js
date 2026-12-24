@@ -15,7 +15,7 @@ function reflect(e,then){if(mode()==='blind'){then();return}CONT=then;modal('',{
 // project status (Earned Value)
 function pstat(d,truth){const p=d.proj;if(d.termd)return{s:'ยุติแล้ว',c:'bad'};if(p.done>=p.effort)return{s:'Completed',c:'ok'};if(d.paused)return{s:'On Hold',c:'warn'};
  const el=S.month-(p.start||d.wonM||S.month),pv=Math.min(1,el/(p.planM||3))*p.effort;if(pv<=0)return{s:'Not Started',c:'',spi:null};
- const spi=p.done/pv,lv=spi>=.95?0:spi>=.8?1:2,known=truth||d.audit===S.month||S.team.some(x=>x.as===d.id&&x.r==='Project Manager (PM)'),shown=known?lv:Math.max(0,lv-1);
+ const spi=p.done/pv,lv=spi>=.95?0:spi>=.8?1:2,known=truth||ENGINE.projectKnown(S,d),shown=known?lv:Math.max(0,lv-1);
  return{s:['On Track','At Risk','Delayed'][shown],c:['ok','warn','bad'][shown],spi:known?spi:null,known,real:lv}}
 // cash flow forecast
 function forecast(n=6){const est=[];

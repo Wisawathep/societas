@@ -157,6 +157,19 @@ seeded game; first recorded from legacy v9.1).
 - A return of month m is due in m+1. Not filed and paid by that month end = late: surcharge, VAT
   penalty and fine; after 3 month ends the agency collects. `by: 'office'` hands it to an accounting office.
 
+## Organization level and quarterly split
+
+- `src/engine/org.ts` (rules), `src/content/org.json` (texts), `src/ui/Org.tsx` (top of the strategy
+  screen), `tests/engine/org.test.ts`, `e2e/org.spec.ts`.
+- `state.org`: work processes with an owner and an adoption %, and the level 1-5. Adoption moves every
+  month with evidence (`followed`), the level only at quarter ends (`LEVEL_NEEDS`). `orgEffects` is
+  what a level gives; `projects.ts` and the government score read it.
+- `state.prio`: the quarter's split. Investment + exploration slow projects (`splitPace`) after idle
+  people took their share; investment gives experience and adoption, exploration a market experiment
+  drawn at the quarter end. It stays in force until changed.
+- Both stay undefined until the player uses them, then nothing changes and no random number is drawn:
+  the bot games and parity tests never touch them.
+
 ## Sound
 
 - `src/content/audio.json`: background music per scene (title, office, sales, meeting, bidding,

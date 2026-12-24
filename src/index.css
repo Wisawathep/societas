@@ -113,3 +113,20 @@ button.mrow:hover:not(:disabled) .note{color:#333}
 .txrows td{white-space:normal;overflow-wrap:break-word}.txrows td+td{width:46%}
 .txback{margin-top:16px}
 .txslip{max-width:560px}.txcode{font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* strategy screen: the quarter's split and the organization level (src/ui/Org.tsx) */
+.osplit{display:flex;gap:3px;margin:4px 0 12px}
+.osplit span{flex:1 1 0;min-width:max-content;padding:6px 10px;font-weight:700;color:#0a0a0a;background:#fff;white-space:nowrap}
+.osplit .i{background:var(--yel)}
+.osplit .e{background:var(--hot);color:#fff}
+.ogrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px;margin:8px 0 12px}
+.ogrid select{width:100%}
+.oproc{border:2px solid #555;padding:12px;background:#141414;display:flex;flex-direction:column}
+.oproc.on{border-color:#fff}
+.oproc .acts{margin-top:auto;padding-top:10px}
+.olv{list-style:none;margin:4px 0 12px;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.olv li{border-top:6px solid #555;padding-top:6px;font-size:14px;color:var(--mute)}
+.olv li b{display:block;font-size:20px;line-height:1.2}
+.olv li.done{border-color:#fff}
+.olv li.on{border-color:var(--hot);color:#fff}
+@media(max-width:520px){.olv li span{font-size:13px;line-height:1.4;display:block}}

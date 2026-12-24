@@ -12,6 +12,7 @@ import { cal } from './calendar';
 import { clamp, type Rng } from './rng';
 import { whtRate } from './tax';
 import { outflow, type MonthClose, type Receivable } from './finance';
+import { investXp } from './org';
 import { avgMorale, closeOut, type Client, type Deal, type Ma } from './projects';
 import { repSegment } from './reputation';
 import type { Employee, GameState } from './state';
@@ -90,11 +91,12 @@ export function releaseFinished(s: GameState, act: readonly Deal[]) {
   }
 }
 
-/** Work experience: each month on a won deal is 1 XP; 10 XP = +1 skill (max 5). */
+/** Work experience: each month on a won deal is 1 XP, plus the quarter's investment in the team; 10 XP = +1 skill (max 5). */
 export function gainExperience(s: GameState, e: Pick<MonthEnv, 'log'>) {
   for (const p of s.team) {
-    if (!deals(s).some((d) => d.id === p.as && d.stage === 'won')) continue;
-    p.xp = num(p.xp) + 1;
+    const got = (deals(s).some((d) => d.id === p.as && d.stage === 'won') ? 1 : 0) + investXp(s);
+    if (!got) continue;
+    p.xp = num(p.xp) + got;
     if (num(p.xp) >= 10 && p.k < 5) {
       p.xp = 0; p.k++;
       if (p.k >= 5) (s as Record<string, unknown>).grown = 1;
@@ -170,10 +172,10 @@ export const GOV_START: readonly number[] = [2, 4, 6, 8, 11];
 export function rollInbound(s: GameState, e: Pick<MonthEnv, 'rng' | 'dirOn'>) {
   const open = deals(s).filter((d) => OPEN.includes(d.stage)).length;
   const pr = inboundChance(s, e.dirOn);
-  if (s.month > 2 && open < 4 && e.rng() < pr) s.inbound = true;
+  if (s.month > 2 && open < 4 && e.rng() < pr) s.inbound = s.inbound || true; // a lead from a market experiment keeps its segment
   // A company set up for government work gets small direct-award jobs early on: e-Bidding pays late
   // and locks the bond, so it cannot live on tenders alone (review 2026-12-22 LG-09)
-  if (s.profile?.focus === 'gov' && GOV_START.includes(s.month)) s.inbound = 'govs';
+  if (typeof s.inbound !== 'string' && s.profile?.focus === 'gov' && GOV_START.includes(s.month)) s.inbound = 'govs';
 }
 
 /** Delivered clients may ask for phase 2 (10% a month × quality, ×2 with the farming directive). */

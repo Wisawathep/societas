@@ -15,6 +15,7 @@ export * as sim from './sim';
 export * as story from './story';
 export * from './balance';
 export * from './growth';
+export * from './org';
 export * from './month';
 export * from './events';
 export * from './hr';
