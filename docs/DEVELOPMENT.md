@@ -157,6 +157,20 @@ seeded game; first recorded from legacy v9.1).
 - A return of month m is due in m+1. Not filed and paid by that month end = late: surcharge, VAT
   penalty and fine; after 3 month ends the agency collects. `by: 'office'` hands it to an accounting office.
 
+## Business domain research
+
+- `src/engine/domain.ts` (rules, all numbers in `DOMAIN`), `src/content/domains.json` (12 businesses: work flow, law
+  with sources, terms, figures, deep questions), `src/ui/Domain.tsx` (homework box in deal cards, domain files on the
+  sales page), `tests/engine/domain.test.ts`, `e2e/domain.spec.ts`.
+- `state.dom` = `{f: {domain: {s: known sections, n: projects delivered}}, ba, slump, warn}`, created by the first research or
+  the first month end. New AI clients carry their business in `client.dom`; others are recognised by name.
+- Homework: +1 question per section, deep questions worth two facts, +5% win chance (bid: +2.5 technical points) and
+  +2 starting quality per section. Skipping it: at most 4.5% extra work once per project (James: a big advantage, a small cost).
+- Expertise (1, 2-3, 4+ projects) adds win chance and saves work. 60% of a year's contracts from one business gives a warning,
+  then a chance of a 3-month slow market. Nothing here draws from the game's Rng.
+- Side Story: `src/content/side/BA-FIELD.json` adds raw material (documents, field notes) and an AS-IS work flow map to the
+  four BA chapters (`drawMap` in `src/engine/side.ts`, `src/ui/side/FlowMapDesk.tsx`). The map is optional.
+
 ## Careers and performance reviews
 
 - `src/engine/careers.ts` (rules), `src/content/careers.json` (texts), `src/ui/Careers.tsx` (team screen),

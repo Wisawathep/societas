@@ -3,8 +3,8 @@
 // click handling ([data-ss] buttons); after each change it publishes a snapshot here. The BA
 // project-sim screens are in ./Sim.tsx, the role stories (prologue, chapters,
 // ending) in ./Story.tsx.
-import { useEffect, useRef, useSyncExternalStore, type CSSProperties } from 'react';
-import { grade, outOf, sceneSay, shownOptions, type AltSay, type Best, type Run, type SideSave } from '../../engine/side';
+import { Fragment, useEffect, useRef, useSyncExternalStore, type CSSProperties } from 'react';
+import { canDraw, grade, outOf, sceneSay, shownOptions, type AltSay, type Best, type FlowMap, type Run, type SideSave } from '../../engine/side';
 import { CLOOK, EXL, hsh, PLOOK, type Look } from '../portrait';
 import { Portrait } from '../Portraits';
 import type { SimDef } from '../../engine/sim';
@@ -13,6 +13,7 @@ import { SimBrief, SimEnd, SimView, type SimSnap } from './Sim';
 import { focusText } from '../focus';
 import { SideSaveAlert } from './SideSave';
 import { StartButton } from './StartButton';
+import { FlowMapDesk } from './FlowMapDesk';
 import { ENDS, StoryChapters, StoryHost, storyClose, storyOpen, storyRead } from './Story';
 import { complete, ending, outcome, type StoryDef } from '../../engine/story';
 import STORY from '../../content/side/STORY.json';
@@ -21,7 +22,7 @@ export interface Role { n: string; s: string; tag: string; c: string; k: string;
 interface Card { t: string; th: string; ex: string; use: string; src?: string }
 interface Probe { id: string; c: number; l: string; tech: string; f: string }
 interface Scene { h: string; who: [string, string]; say: string; alt?: AltSay[]; o: { l: string; show?: string }[] }
-interface Ch { id: string; role: string; time: number; m: [string, string, number][]; dims: [string, string][]; probes: Probe[]; sc: Scene[]; cards: Record<string, Card>; t: string; client: string; brief: string; end: string[] }
+interface Ch { id: string; role: string; time: number; m: [string, string, number][]; dims: [string, string][]; probes: Probe[]; sc: Scene[]; cards: Record<string, Card>; map?: FlowMap; /** Raw material of probes: the document or the field notes. */ mat?: Record<string, { t: string; rows: string[] }>; t: string; client: string; brief: string; end: string[] }
 type Sim = SimDef & { cards: Record<string, Card> };
 type Save = SideSave & { sim?: { id: string; w: number } | null; simLast?: SimSnap['S'] };
 export interface SideView { v: string; r: string | null; id?: string }
@@ -159,6 +160,9 @@ function Meters({ R, C }: { R: Run; C: Ch }) {
   return <>{C.m.map(([k, l]) => { const v = R.m[k]!; return <div className="ssm" key={k}><span>{l}</span><b>{v}</b><i><u style={bar(v, 35, 60)} /></i></div>; })}</>;
 }
 
+/** What the player read or saw, before anybody summed it up. */
+const Material = ({ m, open }: { m: { t: string; rows: string[] }; open: boolean }) => <details className="ssmat" open={open}><summary>{m.t}</summary>{m.rows.map((r) => <span key={r}>{r}</span>)}</details>;
+
 function Aside({ R, C }: { R: Run; C: Ch }) {
   const left = C.probes.filter((p) => !R.f.includes(p.id));
   return (
@@ -167,7 +171,7 @@ function Aside({ R, C }: { R: Run; C: Ch }) {
       <div className="sstime" aria-label={`เหลือ ${R.t} ชั่วโมง`}>{Array.from({ length: C.time }, (_, i) => <i key={i} className={i < R.t ? 'on' : ''} />)}<span>เหลือ {R.t} ชม.</span></div>
       <h3>สถานะ</h3><Meters R={R} C={C} />
       <h3>สมุดบันทึก</h3>
-      {R.f.length ? R.f.map((id) => { const p = C.probes.find((x) => x.id === id)!; return <p key={id} className={`ssfact${R.newF === id ? ' new' : ''}`}><b>{p.tech}</b> {p.f}</p>; })
+      {R.f.length ? R.f.map((id) => { const p = C.probes.find((x) => x.id === id)!; return <Fragment key={id}><p className={`ssfact${R.newF === id ? ' new' : ''}`}><b>{p.tech}</b> {p.f}</p>{C.mat?.[id] ? <Material m={C.mat[id]!} open={R.newF === id} /> : null}</Fragment>; })
         : <p className="note">ยังไม่มีข้อมูล ข้อมูลที่สืบได้จะเปิดทางเลือกใหม่ในบางฉาก</p>}
       {R.ph !== 'res' ? <>
         <h3>สืบข้อมูลเพิ่ม</h3>
@@ -205,6 +209,7 @@ function Play({ S }: { S: SideSnap }) {
         <p className="ssbrief">{C.brief}</p>
         <div className="tip"><b>เคล็ดลับ</b><span>{all > C.time ? `คุณมีเวลา ${C.time} ชั่วโมง แต่การสืบทุกเรื่องต้องใช้ ${all} ชั่วโมง เลือกสิ่งที่คิดว่าจะเปลี่ยนการตัดสินใจได้มากที่สุด` : `คุณมีเวลา ${C.time} ชั่วโมง พอสืบได้ทุกเรื่อง (${all} ชั่วโมง) แต่ลองคิดก่อนว่าเรื่องไหนจะเปลี่ยนการตัดสินใจ`} สืบเพิ่มระหว่างเรื่องได้ ตราบใดที่เวลายังเหลือ</span></div>
         <div className="acts"><button className="pri" data-ss="go">เริ่มเรื่อง</button></div>
+        {C.map ? <FlowMapDesk key={`${R.ch}|${S.SS.runs}`} R={R} C={C as never} M={C.map} run={S.SS.runs || 0} can={canDraw(R, C as never)} /> : null}
       </section>
     );
   } else {

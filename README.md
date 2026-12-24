@@ -41,6 +41,9 @@ and live with the late-delivery fines if you slip.
 
 **Deliver and manage the money**
 Every project runs in milestones, with a kick-off, change requests and warranty after delivery.
+Before a client meeting you can research the client's line of business (work flow, law, figures): it earns
+sharper questions and a better chance to win, and stays in the company's files for the next client.
+
 On the finance side you pay salaries, social security, VAT, withholding tax and corporate income tax.
 You file the tax and social security returns yourself each month: pick the papers, fill the form, submit it and
 pay at the bank. Miss the deadline and the surcharges start.

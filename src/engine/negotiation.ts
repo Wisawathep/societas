@@ -4,6 +4,7 @@
 import { clamp, type Rng } from './rng';
 import { burn, outflow } from './finance';
 import { netPrice, projectV, teamV, type Client, type Deal } from './projects';
+import { domainStart } from './domain';
 import { STAGE_PROB, weightedPipeline } from './sales';
 import type { Employee, GameState } from './state';
 import negJson from '../content/negotiation.json';
@@ -101,6 +102,7 @@ export function startContract(s: GameState, d: Deal, c: Client & { options?: { i
   if (d.price >= 2000000) { e.news('news', fill(T.news, { company: String(s.profile?.name), name: c.name, price: e.money(d.price) })); e.repAdj(1, 'talent', T.bigNews); }
   const cut = Number(d.scopeCut) || 0;
   d.proj = { effort: (o ? o.effort : Number(d.effort)) * (1 - cut) * e.lib, done: 0, q: e.strategy === 'diff' ? 85 : 80, paidMid: false, due: d.due, start: s.month };
+  if (s.dom) domainStart(s, c, d.proj);
   d.proj.bc = d.estCost ? Number(d.estCost) * (1 - cut) : d.proj.effort * e.dcPt;
   d.proj.ds = 1;
   { const np = netPrice(d.price, c); d.estGM = np ? (np - d.proj.bc) / np : 0; }

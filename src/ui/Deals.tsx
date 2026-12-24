@@ -5,6 +5,7 @@ import type { ReactElement } from 'react';
 import { activeDeals, projectV } from '../engine/projects';
 import type { Deal } from '../engine/projects';
 import { baht } from './format';
+import { DomainDesk } from './Domain';
 import { ClientAvatar } from './Portraits';
 
 const STAGES: Record<string, number> = { lead: 0, qual: 1, met: 2, proposed: 3, won: 4, lost: -1, tor: 0, prep: 1, bid: 3 };
@@ -61,6 +62,7 @@ function DealCard({ d }: { d: any }) {
       <div className="steps">{[0, 1, 2, 3, 4].map((i) => <i key={i} className={i <= st ? 'on' : ''} />)}</div>
       <div className="note">{String(status)}</div>
       {facts.length ? <div className="facts">{facts.map((f: any, i: number) => <div key={i}>• <b>{f.k}:</b> {f.v}</div>)}</div> : null}
+      <DomainDesk d={d} c={c} />
       <div className="acts">{acts}</div>
     </div>
   );

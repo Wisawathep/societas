@@ -35,6 +35,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-ss]');if(!
  if(a==='resume'){if(!SS.cur)return;SSV={v:'play',r:SSCH[SS.cur.ch].role};ssRender();return scrollTo(0,0)}
  if(a==='go'){SS.cur.ph='scene';ssSave();ssRender();return scrollTo(0,0)}
  if(a==='probe')return ssProbe(id);
+ if(a==='map'){SR.drawMap(SS.cur,SSCH[SS.cur.ch],t.dataset.o.split(',').map(Number),+t.dataset.w);ssSave();return ssRender()}
  if(a==='pick')return ssPick(+t.dataset.n);
  if(a==='next')return ssNext();
  if(a==='card'){SSOV=id;ssRender();return}

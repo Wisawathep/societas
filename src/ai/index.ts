@@ -50,6 +50,35 @@ export function parseClientReply(raw: unknown, factKeys: readonly string[]): Cli
   return { reply: cut(r.reply, 800), revealed, qtype };
 }
 
+/**
+ * The prompt for the client's next answer. `homework`: sections of the client's business the player
+ * studied (0-3); `must`: facts a question from that homework earns, so the answer has to tell them.
+ */
+export function clientPrompt(c: { persona: string; facts: Record<string, { v: string }> }, turns: { r: string; t: string }[], homework = 0, must?: readonly string[]): string {
+  return `คุณเล่นเป็นลูกค้าในเกมจำลองธุรกิจ Software House ภาษาไทย
+บทบาท: ${c.persona}
+ข้อมูลลับที่คุณรู้ (key: ข้อความ):
+${Object.entries(c.facts).map(([k, f]) => `${k}: ${f.v}`).join('\n')}
+
+กติกา:
+- ตอบเป็นภาษาไทยแบบคนจริง 1-3 ประโยค อยู่ในบทบาท
+- เปิดเผยข้อมูลลับข้อไหนก็ต่อเมื่อคำถามล่าสุดถามถึงเรื่องนั้นอย่างสมเหตุสมผล ห้ามเล่าเองโดยไม่มีใครถาม
+- ถ้าผู้เล่นรับปากราคาหรือเวลาเร็วเกินไป ให้ตอบรับอย่างพอใจ แต่ไม่ต้องเปิดข้อมูลลับ
+- จัดประเภทคำถามล่าสุดตาม SPIN: S, P, I, N หรือ X (ไม่ใช่คำถาม/คำถามชี้นำ/เสนอขาย)
+${homework ? '- ผู้เล่นศึกษาธุรกิจของคุณมาก่อน ถ้าคำถามแสดงว่าเข้าใจงานของคุณ ให้ไว้ใจและเล่าละเอียดขึ้น เปิดข้อมูลลับที่เกี่ยวกันได้ถึง 2 ข้อ\n' : ''}${must?.length ? `- คำถามล่าสุดมาจากการศึกษาธุรกิจของคุณ ต้องเล่าข้อมูลลับเหล่านี้ในคำตอบ: ${must.join(', ')}\n` : ''}
+บทสนทนา:
+${turns.filter((t) => t.r !== 'sys').map((t) => (t.r === 'me' ? 'ผู้เล่น: ' : 'ลูกค้า: ') + t.t).join('\n')}
+
+ตอบเป็น JSON เท่านั้น: {"reply":"...","revealed":["key"],"qtype":"S|P|I|N|X"}`;
+}
+
+/** The answer without AI: a suggested question gets its fact, one from the homework (`must`) gets all of its facts. */
+export function offlineReply(facts: Record<string, { v: string; q: string; s: string }>, q: string, must?: readonly string[]): ClientReply {
+  const keys = must?.length ? [...must] : Object.keys(facts).filter((k) => facts[k]!.q === q).slice(0, 1);
+  if (!keys.length) return { reply: 'อืม... ไม่แน่ใจว่าเข้าใจคำถามครับ', revealed: [], qtype: 'X' };
+  return { reply: keys.map((k) => facts[k]!.v).join(' '), revealed: keys, qtype: facts[keys[0]!]!.s as QType };
+}
+
 export interface ExecAnswer { answer: string; numbers: string[]; options: AiOption[] }
 /** CFO/COO/Sales/HR/CTO answer in the meeting room. */
 export function parseExecAnswer(raw: unknown): ExecAnswer | null {
