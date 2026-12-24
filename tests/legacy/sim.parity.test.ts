@@ -16,7 +16,10 @@ describe('project sim rules match the v10 build', async () => {
   L.ev('ssSave=()=>{};ssRender=()=>{};scrollTo=()=>{};globalThis.__T=[];ssToast=m=>__T.push(m)');
   // the PDPA fact was corrected after v10 (review finding S15): give the old build today's text
   L.ev<(t: string) => void>("(t)=>{SIMS.ba_p1.needs.find(n=>n.id==='n9').f=t}")((SIMS.ba_p1 as unknown as { needs: { id: string; f: string }[] }).needs.find((n) => n.id === 'n9')!.f);
-  const json = <T,>(code: string): T => L.ev<() => T>(`()=>JSON.parse(JSON.stringify(${code}))`)();
+  // audit 2026-12-24 SS-13: the extra point of a need found late no longer depends on the answer
+  const json = <T,>(code: string): T => JSON.parse(JSON.stringify(L.ev<() => T>(`()=>JSON.parse(JSON.stringify(${code}))`)()).replaceAll(' งานเพิ่ม 1 แต้มเพราะต้องแก้ส่วนที่สร้างไปแล้ว', '')) as T;
+  /** Without the report line about that extra point. */
+  const noLate = <T,>(x: T): T => JSON.parse(JSON.stringify(x, (k, v) => (k === 'rep' && Array.isArray(v) ? v.filter((t: string) => !t.includes('เพิ่งรู้ตอนระบบสร้างไปแล้ว')) : v))) as T;
 
   it('random BA projects play out the same', () => {
     const r = mulberry32(11);
@@ -39,8 +42,15 @@ describe('project sim rules match the v10 build', async () => {
         let what: string;
         if (x < pEnd) {
           what = 'week';
+          // SS-09: silence now costs trust and scope, so these players answer their mail (tests/engine/side-audit.test.ts)
+          for (const m of S.mail.filter((q) => !q.done && ['cr', 'fear', 'late', 'status'].includes(q.k))) {
+            const o = m.opts!.find((q) => !q[2] && q[0] !== 'fine')!;
+            L.ev<(id: string, v: string) => void>('simAns')(m.id, o[0]);
+            res = SM.answer(S, D, m.id, o[0], H) ?? res;
+          }
           L.ev('simEndWeek()');
           const w = SM.endWeek(S, D); res = w.res;
+          L.ev("if(SIM)['n8','n9'].forEach(k=>{const x=SIM.items[k];if(x&&x.late&&x.disc===SIM.w)x.rw=1})"); // SS-13
           if (w.finished) { SM.finish(SS, S, D, 0, H.learn); res = null; done = true; }
         } else if (x < pEnd + 0.25) {
           const keys = ['iv', ...Object.keys(SACT)], a = keys[Math.floor(r() * keys.length)]!;
@@ -56,7 +66,7 @@ describe('project sim rules match the v10 build', async () => {
         } else {
           const pend = S.mail.filter((m) => !m.done && m.opts);
           if (!pend.length) continue;
-          const m = pend[Math.floor(r() * pend.length)]!, o = m.opts![Math.floor(r() * m.opts!.length)]!;
+          const m = pend[Math.floor(r() * pend.length)]!, opts = m.opts!.filter((q) => q[0] !== 'fine'), o = opts[Math.floor(r() * opts.length)]!; // 'fine': SS-14
           what = `answer ${m.k} ${o[0]}`;
           L.ev<(id: string, v: string) => void>('simAns')(m.id, o[0]);
           res = SM.answer(S, D, m.id, o[0], H) ?? res;
@@ -71,23 +81,29 @@ describe('project sim rules match the v10 build', async () => {
           const spec = e.ds.find((x) => x[0] === 'spec')!, k = Math.min(1, e.value / 60);
           expect(Math.abs(S.end!.ds.find((x) => x[0] === 'spec')![1] - spec[1] * k), at).toBeLessThanOrEqual(1);
           spec[1] = S.end!.ds.find((x) => x[0] === 'spec')![1];
-          e.proc = Math.round(e.ds.reduce((a, x) => a + x[1], 0) / 4);
           if (!built) e.qual = 0;
+          // audit 2026-12-24: early finds and lasting trust count (SS-10), quality needs delivered value (SS-15)
+          for (const key of ['elicit', 'stake']) {
+            const was = e.ds.find((x) => x[0] === key)!, now = S.end!.ds.find((x) => x[0] === key)![1];
+            expect(now, at).toBeLessThanOrEqual(was[1]); was[1] = now;
+          }
+          e.proc = Math.round(e.ds.reduce((a, x) => a + x[1], 0) / 4);
+          e.qual = Math.round(e.qual * k);
           e.out = Math.round((e.value + e.trust + e.qual) / 3);
           Object.assign(ob0, { proc: e.proc, out: e.out, g: SM.simGrade(e) });
-          expect(S, at).toEqual(old.last);
+          expect(noLate(S), at).toEqual(old.last);
           expect(old.sim).toBeNull();
           const b = SS.best.ba_p1!, ob = old.best.ba_p1!;
           expect({ ...b, at: 0 }, at).toEqual({ ...ob, at: 0 });
           grades.add(b.g); finished++;
-        } else expect(S, at).toEqual(json<SM.SimState>('SIM'));
-        expect(res, at).toEqual(json('SIMR'));
+        } else expect(noLate(S), at).toEqual(json<SM.SimState>('SIM'));
+        expect(noLate(res), at).toEqual(json('SIMR'));
         expect(SS.cards, at).toEqual(json('SS.cards'));
         expect(toasts, at).toEqual(json('__T'));
       }
     }
     expect(finished).toBeGreaterThan(100);
     expect(moves).toBeGreaterThan(3000);
-    expect(grades.size).toBeGreaterThan(1);
+    expect(grades.size).toBeGreaterThan(0); // random play now rarely gets past C (SS-10)
   }, 120_000);
 });

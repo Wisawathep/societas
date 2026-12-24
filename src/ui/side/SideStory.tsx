@@ -4,7 +4,7 @@
 // project-sim screens are in ./Sim.tsx, the role stories (prologue, chapters,
 // ending) in ./Story.tsx.
 import { Fragment, useEffect, useRef, useSyncExternalStore, type CSSProperties } from 'react';
-import { canDraw, grade, outOf, sceneSay, shownOptions, type AltSay, type Best, type FlowMap, type Run, type SideSave } from '../../engine/side';
+import { canDraw, endText, grade, outOf, sceneSay, shownOptions, type AltSay, type Best, type FlowMap, type Run, type SideSave } from '../../engine/side';
 import { CLOOK, EXL, hsh, PLOOK, type Look } from '../portrait';
 import { Portrait } from '../Portraits';
 import type { SimDef } from '../../engine/sim';
@@ -47,6 +47,9 @@ export function sidePublish(s: SideSnap) {
   snap = { story: STORY as unknown as SideSnap['story'], ...s }; emit();
 }
 export function sideToast(t: string) { toast = { t, n: ++tn }; emit(); clearTimeout(tt); tt = setTimeout(() => { toast = null; emit(); }, 2600); }
+
+/** A half-played run could not be opened with today's content (engine openSave). */
+export function sideDropped() { sideToast('เนื้อเรื่องที่เล่นค้างไว้ถูกปรับใหม่ จึงต้องเริ่มบทนั้นอีกครั้ง เกรดและการ์ดยังอยู่ครบ'); clearTimeout(tt); tt = setTimeout(() => { toast = null; emit(); }, 9000); }
 
 export const roleStyle = (R?: Role): CSSProperties | undefined => (R ? ({ '--hot': R.c, '--acc': R.c, '--acck': R.k } as CSSProperties) : undefined);
 const DEF: Look = { hair: 'short', bacc: ['collar'] };
@@ -236,7 +239,7 @@ function Play({ S }: { S: SideSnap }) {
 function End({ S }: { S: SideSnap }) {
   const R = S.SS.last;
   if (!R) return <Home S={S} />;
-  const C = S.ch[R.ch]!, RL = S.roles[C.role]!, sc = R.sc!, ei = sc.out < 45 ? 0 : sc.out < 65 ? 1 : 2, g = grade(sc.proc);
+  const C = S.ch[R.ch]!, RL = S.roles[C.role]!, sc = R.sc!, g = grade(sc.proc);
   const dn = (k: string) => (C.dims.find((x) => x[0] === k) || [, k])[1], miss = C.probes.filter((p) => !R.f.includes(p.id));
   // in a role story: go on to the next chapter, or read the ending after the last one
   const st = S.story?.[C.role], k = st ? st.chapters.indexOf(R.ch) : -1, nid = st?.chapters[k + 1];
@@ -245,7 +248,7 @@ function End({ S }: { S: SideSnap }) {
     : complete(S.SS.best, st) ? <button className="pri" data-ss="role" data-r={C.role} onClick={() => storyRead(C.role, 'end')}>อ่านบทจบ</button> : null;
   return (
     <>
-      <section className="pan ssendh"><div className="ssbig">{g}</div><div><p className="note">{RL.n} · จบบท</p><h2><span className="ptitle">{C.t}</span></h2><p>{C.end[ei]}</p></div></section>
+      <section className="pan ssendh"><div className="ssbig">{g}</div><div><p className="note">{RL.n} · จบบท</p><h2><span className="ptitle">{C.t}</span></h2><p>{endText(C as never, R)}</p></div></section>
       {fin ? <section className="pan"><p><b>ตอนจบของเรื่องนี้ตอนนี้: {ENDS[fin]}</b> ผลลัพธ์รวม {outcome(S.SS.best, st!)} คิดจากผลลัพธ์ที่ดีที่สุดของทั้ง 4 บท{top !== null && top > sc.out ? ` บทนี้ยังนับ ${top} จากรอบก่อน` : ''}</p></section> : null}
       <div className="grid2">
         <section className="pan"><h2><span className="ptitle">คะแนนกระบวนการ {sc.proc}</span></h2><p className="note">วัดจากวิธีคิดและการตัดสินใจ ไม่ใช่โชค</p>

@@ -171,7 +171,9 @@ describe('Side Story chapters follow what the player did', () => {
   it('a scene opens differently after a choice that contradicts its usual opening (review finding S5)', () => {
     // [chapter, scene, option] -> the scene that must not open the usual way
     const cases: [string, number, number, number][] = [['dev2', 1, 0, 2], ['dev3', 1, 0, 2], ['dev4', 3, 1, 5], ['ops3', 2, 0, 3], ['qa3', 3, 0, 4], ['pm2', 2, 0, 4],
-      ['pm3', 1, 0, 3], ['pm3', 1, 2, 3], ['am4', 3, 0, 4], ['sa2', 1, 0, 2], ['sa3', 1, 0, 4], ['sa4', 2, 0, 5]];
+      ['pm3', 1, 0, 3], ['pm3', 1, 2, 3], ['am4', 3, 0, 4], ['sa2', 1, 0, 2], ['sa3', 1, 0, 4], ['sa4', 2, 0, 5],
+      // audit 2026-12-24 SS-02
+      ['sa1', 1, 0, 5], ['am1', 1, 0, 3], ['am2', 1, 2, 4], ['am3', 1, 0, 5], ['ux2', 1, 2, 2], ['dev2', 4, 0, 5], ['ops4', 1, 0, 4], ['qa2', 4, 0, 5]];
     for (const [id, sc, opt, later] of cases) {
       const C0 = C.SSCH[id]!, free = (s: SD.Scene) => s.o.findIndex((o) => !o.show);
       const bad = play(id, (s, i) => (i === sc - 1 ? opt : free(s))), usual = C0.sc[later - 1]!.say;
@@ -185,7 +187,7 @@ describe('Side Story chapters follow what the player did', () => {
     for (const [id, c] of Object.entries(C.SSCH)) c.sc.forEach((s, i) => s.alt?.forEach(({ after: [k, opts], say }) => {
       expect(k, id).toBeLessThan(i);
       for (const o of opts) expect(c.sc[k]!.o[o], `${id} ${i + 1}`).toBeTruthy();
-      expect(say).toMatch(/^".+"$/);
+      expect(say).toMatch(/^(".+"|\(.+\))$/s);
     }));
   });
   it('evidence the player never looked for does not give full points (review finding S7)', () => {

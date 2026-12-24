@@ -29,7 +29,10 @@ describe('project-sim screens match the v10 build', async () => {
   const check = (what: string) => {
     L.ev('ssRender()');
     const old = L.ev<string>('document.getElementById("v-side").innerHTML');
-    expect(oneWord(norm(renderToStaticMarkup(createElement(SideBody, { S: snap() })))), what).toBe(norm(old));
+    // audit 2026-12-24 SS-10: two score lines now say how they are counted
+    const now = oneWord(norm(renderToStaticMarkup(createElement(SideBody, { S: snap() }))))
+      .replace('ค้นพบภายในสัปดาห์ 3 ได้เต็ม สัปดาห์ 4-5 ได้ครึ่ง และใช้หลายเทคนิค', 'ค้นพบก่อนสัปดาห์ 6 และใช้หลายเทคนิค').replace('และทุกคนยังไว้ใจคุณตอนจบ', 'ไม่มีใครต่อต้าน');
+    expect(now, what).toBe(norm(old));
   };
 
   it('brief, every tab after random moves, debrief', () => {

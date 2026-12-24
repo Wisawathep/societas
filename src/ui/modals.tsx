@@ -29,7 +29,7 @@ import { MeetScene, type MeetSceneData } from './Portraits';
 export { watchCut, cutReset } from './CutIn';
 export { logToast, achToast, achToastReset } from './Toasts';
 export { advOpen, advClose, advIsOpen, advBusy, advIsBusy } from './Advisor';
-export { sidePublish, sideToast } from './side/SideStory';
+export { sideDropped, sidePublish, sideToast } from './side/SideStory';
 export { actions } from './actions';
 export { mailBadge } from './Chrome';
 export { sideSaved } from './side/SideSave';

@@ -27,7 +27,7 @@ export interface SimText {
     status: { demo: string; true: string; trueOk: string; trueBad: string; fine: string };
   };
   week: {
-    h: string; wait: string; built: string; bug: string; qRep: string; idle: string; notYet: string; qLateRes: string; qLate: string;
+    h: string; wait: string; built: string; bug: string; qRep: string; idle: string; notYet: string; qLateRes: string; qLate: string; silent: string; silentRep: string; lateRep: string; notFine: string;
     qMail: { from: string; subj: string; bodyAc: string; body: string; opts: SimOpt[] };
   };
   mails: Record<'cr' | 'fear' | 'n8' | 'n9' | 'status', MailTx>;
@@ -53,7 +53,7 @@ export interface SimState {
   id: string; w: number; ap: number; rs: number;
   st: Record<string, { sup: number; talk: number[]; con: boolean }>;
   items: Record<string, SimItem>; order: string[]; mail: SimMail[]; mn: number; log: { w: number; t: string }[];
-  tech: Record<string, number>; prior: number; priv?: number; proto: number; idle: number; cr: { free: number; proc: number; rej: number };
+  tech: Record<string, number>; prior: number; priv?: number; proto: number; idle: number; cr: { free: number; proc: number; rej: number; /** Requests left without an answer. */ none?: number };
   late: string[]; honest: number | null; wr: { w: number; rep: string[] }[]; fired: Record<string, number>;
   end?: SimScore; done?: number;
 }
@@ -189,7 +189,7 @@ function eventFx(S: SimState, D: SimDef, m: SimMail, v: string): string {
   }
   if (m.k === 'late') {
     const x = S.items[m.it!]!;
-    if (v === 'now') { x.story = true; x.rw = 1; return fmt(E.late.now, { t: name(D, m.it!) }); }
+    if (v === 'now') { x.story = true; return fmt(E.late.now, { t: name(D, m.it!) }); }
     return E.late.later;
   }
   if (m.k === 'status') {
@@ -229,6 +229,10 @@ export function queue(S: SimState, D: SimDef): string[] {
   return q;
 }
 
+/** Who loses trust when a mail of this kind is left unanswered ('' = depends on the late need). */
+const SENDER = { cr: 'dau', fear: 'cnt', status: 'own', late: '' } as const;
+const LATE_FROM: Record<string, string> = { n8: 'den', n9: 'acc' };
+
 /** End the week: dev builds, unanswered questions, trust decay, scheduled mails. */
 export function endWeek(S: SimState, D: SimDef): { res: SimResult; finished: boolean } {
   const W = D.tx.week, M = D.tx.mails, rep: string[] = [];
@@ -259,6 +263,13 @@ export function endWeek(S: SimState, D: SimDef): { res: SimResult; finished: boo
     const x = S.items[m.it!]!; x.q = false; x.guess = true; x.rw = (x.rw || 0) + 1;
     rep.push(fmt(W.qLate, { t: name(D, m.it!) }));
   });
+  // a mail nobody answered within its week is an answer too (audit 2026-12-24 SS-09)
+  S.mail.filter((m) => !m.done && m.k in SENDER && m.w <= S.w).forEach((m) => {
+    m.done = true; m.res = W.silent;
+    S.st[SENDER[m.k as keyof typeof SENDER] || LATE_FROM[m.it!]!]!.sup -= m.k === 'cr' ? 15 : 8; // leaving a request open is no better than refusing it
+    if (m.k === 'cr') S.cr.none = (S.cr.none || 0) + 1;
+    rep.push(fmt(W.silentRep, { n: m.from, s: m.subj }));
+  });
   Object.values(S.st).forEach((s) => {
     const lt = s.talk.length ? s.talk[s.talk.length - 1]! : 0;
     if (S.w - lt >= 3) s.sup = Math.max(0, s.sup - 3);
@@ -268,11 +279,13 @@ export function endWeek(S: SimState, D: SimDef): { res: SimResult; finished: boo
   if (w === 3 && !F.cr && !S.items.f1!.cut) { F.cr = 1; mail(S, { ...M.cr, w }); }
   if (w === 4 && !F.fear && st('cnt').sup < 50) { F.fear = 1; mail(S, { ...M.fear, w }); }
   const lateNeed = (id: 'n8' | 'n9', who: string, drop: number) => {
-    F[id] = 1; S.items[id] = { ...newItem('need', w), late: 1 }; S.order.push(id); S.late.push(id); st(who).sup -= drop; mail(S, { ...M[id], w });
+    F[id] = 1; S.items[id] = { ...newItem('need', w), late: 1, rw: 1 }; S.order.push(id); S.late.push(id); st(who).sup -= drop; mail(S, { ...M[id], w }); rep.push(fmt(W.lateRep, { t: name(D, id) }));
   };
   if (w === 6 && !F.n8 && !S.items.n8) lateNeed('n8', 'den', 10);
   if (w === 7 && !F.n9 && !S.items.n9) lateNeed('n9', 'acc', 5);
   if (w === 8 && !F.st) { F.st = 1; mail(S, { ...M.status, w, opts: [...(S.proto ? [M.status.demo!] : []), ...M.status.opts!] }); }
+  // "all on plan" is found out on delivery day when much of the value is missing (SS-14)
+  if (S.w >= D.weeks && S.honest === 0 && value(S, D) < 60) { const o = st('own'); o.sup = Math.max(0, o.sup - 15); rep.push(W.notFine); }
   S.wr.push({ w: S.w, rep });
   const res: SimResult = { h: fmt(W.h, { w: S.w }), t: '', rep, g: [] };
   if (S.w >= D.weeks) return { res, finished: true };
@@ -283,13 +296,14 @@ export function endWeek(S: SimState, D: SimDef): { res: SimResult; finished: boo
 /** Process (elicit, stake, scope, spec) and outcome (value, trust, quality) scores. */
 export function score(S: SimState, D: SimDef): SimScore {
   const I = S.items, nd = D.needs;
-  const disc5 = nd.filter((n) => I[n.id] && I[n.id]!.disc <= 5 && !I[n.id]!.late).length;
+  // needs found before the team starts to build count in full, up to week 5 half (SS-10)
+  const found = nd.reduce((a, n) => { const x = I[n.id]; return a + (!x || x.late || x.disc > 5 ? 0 : x.disc <= 3 ? 1 : 0.5); }, 0);
   const tech = ['iv', 'observe', 'doc', 'survey', 'workshop', 'proto'].filter((k) => S.tech[k]).length;
-  const elicit = Math.round(Math.min(1, disc5 / nd.length) * 70 + Math.min(1, tech / 4) * 30);
-  const cov = D.st.filter((s) => S.st[s.id]!.talk.length).length, low = Object.values(S.st).filter((s) => s.sup < 35).length;
+  const elicit = Math.round(Math.min(1, found / nd.length) * 70 + Math.min(1, tech / 4) * 30);
+  const cov = D.st.filter((s) => S.st[s.id]!.talk.length && S.st[s.id]!.sup >= 50).length, low = Object.values(S.st).filter((s) => s.sup < 35).length;
   const stake = Math.round(cov / D.st.length * 60 + Math.max(0, 40 - low * 15));
   const wb = D.wants.filter((w) => I[w.id] && I[w.id]!.built).length;
-  const scope = Math.max(0, Math.min(100, 100 - wb * 25 - S.cr.free * 15 - S.cr.rej * 10 + (S.prior && S.prior <= 4 ? 0 : -15)));
+  const scope = Math.max(0, Math.min(100, 100 - wb * 25 - S.cr.free * 15 - S.cr.rej * 10 - (S.cr.none || 0) * 10 + (S.prior && S.prior <= 4 ? 0 : -15)));
   const built = Object.values(I).filter((x) => x.built);
   // Good specs count in full only once they cover enough of the clinic's needs (review 2026-12-22 LG-18)
   const val = value(S, D);
@@ -297,7 +311,7 @@ export function score(S: SimState, D: SimDef): SimScore {
   const ds: [string, number][] = [['elicit', elicit], ['stake', stake], ['scope', scope], ['spec', spec]];
   const proc = Math.round(ds.reduce((a, [, v]) => a + v, 0) / 4);
   const trust = Math.round(D.st.reduce((a, s) => a + S.st[s.id]!.sup * s.inf, 0) / D.st.reduce((a, s) => a + s.inf, 0));
-  const defs = built.filter((x) => x.def).length, qual = built.length ? Math.max(0, 100 - defs * 12) : 0;
+  const defs = built.filter((x) => x.def).length, qual = built.length ? Math.round(Math.min(1, val / 60) * Math.max(0, 100 - defs * 12)) : 0; // SS-15: one clean story is not a clean product
   const waste = D.wants.filter((w) => I[w.id] && I[w.id]!.built).reduce((a, w) => a + w.eff, 0);
   const out = Math.round((val + Math.min(100, trust) + qual) / 3);
   return { ds, proc, value: val, trust: Math.min(100, trust), qual, defs, waste, out, idle: S.idle };
