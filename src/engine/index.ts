@@ -27,3 +27,4 @@ export * from './card-hooks';
 export * from './government';
 export * from './offline-clients';
 export * from './domain';
+export * from './brief';
