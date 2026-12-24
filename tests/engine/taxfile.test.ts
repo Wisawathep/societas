@@ -126,11 +126,11 @@ describe('late returns', () => {
 
   it('charges paid mid-month are a cost of the month but not deductible for income tax', () => {
     const s = co(); month(s); month(s);
-    const f = of(s, 'sso');
+    const f = of(s, 'pnd1');
     expect(f.late).toBe(1);
     file(s, f); expect(pay(s, f)).toBeNull();
     const extra = f.rc!.extra, base = newClose(s).cost;
-    expect(extra).toBe(Math.round(f.amt * 0.02));
+    expect(extra).toBe(Math.round(f.amt * 0.015) + 200);
     const c = month(s), h = (s.hist as { cost: number; nd?: number }[]).at(-1)!;
     expect(c.cost).toBeGreaterThan(base);
     expect(h.nd).toBe(extra);

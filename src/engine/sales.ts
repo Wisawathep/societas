@@ -153,10 +153,19 @@ export function evaluateBids(x: BidInput, rng: Rng): BidResult {
 /** Chance to close by pipeline stage (legacy PROB). Stages not listed count as 0. */
 export const STAGE_PROB: Readonly<Record<string, number>> = { lead: 0.1, qual: 0.2, met: 0.35, proposed: 0.5, tor: 0.1, prep: 0.2, bid: 0.3 };
 
-interface PipeDeal { id: string; stage: string; price?: number }
-/** Weighted pipeline: each open deal's value (price, else the client's budget) × its stage's close chance. */
+interface PipeDeal { id: string; stage: string; price?: number; ch?: unknown }
+/**
+ * Close chance used for the pipeline. A sent proposal counts by what the client thinks of it, in three
+ * rough bands, so that the total does not give away the hidden chance of one deal (audit 2026-12-24 SG-12).
+ */
+export function closeChance(d: PipeDeal): number {
+  const base = STAGE_PROB[d.stage] ?? 0;
+  if (d.stage !== 'proposed' || typeof d.ch !== 'number') return base;
+  return d.ch < 0.4 ? 0.3 : d.ch < 0.7 ? 0.5 : 0.8;
+}
+/** Weighted pipeline: each open deal's value (price, else the client's budget) × its close chance. */
 export const weightedPipeline = (deals: readonly PipeDeal[], clients: Readonly<Record<string, { budget: number } | undefined>>): number =>
-  deals.filter((d) => STAGE_PROB[d.stage] && clients[d.id]).reduce((a, d) => a + (d.price || clients[d.id]!.budget) * STAGE_PROB[d.stage]!, 0);
+  deals.filter((d) => closeChance(d) && clients[d.id]).reduce((a, d) => a + (d.price || clients[d.id]!.budget) * closeChance(d), 0);
 
 /**
  * MEDDPICC checklist of a deal (legacy `medd`): Metrics, Economic buyer, Decision criteria,
@@ -164,6 +173,7 @@ export const weightedPipeline = (deals: readonly PipeDeal[], clients: Readonly<R
  * Discovery found the matching client facts; Competition also counts after a Five Forces analysis
  * of the client's market segment.
  */
+const PAPER = ['credit', 'money', 'pdpa', 'method'];
 export function meddpicc(d: { facts?: string[]; meet?: number }, c: Client, five: Readonly<Record<string, unknown>>): boolean[] {
   const f = d.facts || [], h = (k: string) => f.includes(k);
   return [
@@ -171,7 +181,8 @@ export function meddpicc(d: { facts?: string[]; meet?: number }, c: Client, five
     h('dm'),
     h('quote') || h('accept') || h('method') || h('change') || (h('pain') && h('value')),
     h('process') || h('deadline'),
-    h('credit') || h('money') || h('pdpa') || h('method'),
+    // clients made by the game have no billing fact: who signs off the budget is the paper trail (audit 2026-12-24 SG-16)
+    h('credit') || h('money') || h('pdpa') || h('method') || (h('dm') && !!c.facts && !PAPER.some((k) => k in (c.facts as object))),
     h('pain'),
     (d.meet || 0) >= 2 || (h('pain') && h('impact')),
     h('quote') || !!five[segment(c)],

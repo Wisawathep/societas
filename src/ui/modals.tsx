@@ -13,7 +13,7 @@ import { CFG } from '../engine/config';
 import { shownChoices } from '../engine/events';
 import { OD_DEPOSIT, outflow } from '../engine/finance';
 import { TAX_FORMS, returnsDue } from '../engine/taxfile';
-import { bidQuality } from '../engine/bid';
+import { bidQuality, standing } from '../engine/bid';
 import { activeDeals, netPrice, teamV, vatIncluded, type Deal } from '../engine/projects';
 import { BID_OVER, JV_SHARE, jvShare } from '../engine/sales';
 import type { GameState } from '../engine/state';
@@ -286,7 +286,8 @@ function BidPrep({ v }: { v: Extract<ModalView, { k: 'bidPrep' }> }) {
   const [way, setWay] = useState(v.okRef ? 'self' : 'jv');
   const price0 = String(Math.round(v.budget * .92 / 10000) * 10000), [price, setPrice] = useState(price0);
   const share = jvShare(way), eff = Math.round(v.eff * share), cost = eff * v.cp, net = netPrice(+price || 0, { type: v.type }) * share;
-  const [qual, setQual] = useState(0), tech = Math.round(bidQuality(s, (s.deals as unknown as Deal[]).find((d) => d.id === v.id) ?? {}, legacyHelpers().client(v.id) as never, qual));
+  const [qual, setQual] = useState(0), tech = Math.round(bidQuality(s, { ...(s.deals as unknown as Deal[]).find((d) => d.id === v.id), way }, legacyHelpers().client(v.id) as never, qual));
+  const short = standing(s, v.budget, way, legacyHelpers().client as never, baht);
   const runway = Math.max(0, s.cash - v.bond - v.budget * share * .05) / Math.max(1, outflow(s));
   // how long the team needs for the work it already has plus this contract, at today's speed
   const queue = activeDeals(s).reduce((a, d) => a + d.proj!.effort - d.proj!.done, 0), speed = Math.max(1, teamV(s)), need = (queue + eff) / speed;
@@ -312,6 +313,7 @@ function BidPrep({ v }: { v: Extract<ModalView, { k: 'bidPrep' }> }) {
       <p className="note" id="gHint">{hint}</p>
       {+price > v.budget ? <p className="warn" id="gOver" role="status">{+price > v.budget * (1 + BID_OVER) + 1 ? 'ราคานี้สูงกว่าวงเงินเกิน 10% หน่วยงานรับไม่ได้ ถึงคะแนนดีที่สุดก็ไม่ได้งาน' : 'ราคานี้สูงกว่าวงเงิน ถ้าชนะ หน่วยงานจะต่อรองลงให้เหลือไม่เกินวงเงิน'}</p> : null}
       <p className={need > months + 1 ? 'warn' : 'note'} id="gTime">เวลา: ทีมตอนนี้ทำได้ราว {speed.toFixed(0)} แต้มงานต่อเดือน งานในมือรวมกับงานนี้ใช้ราว {need.toFixed(1)} เดือน สัญญาให้ {months} เดือน{need > months + 1 ? ' ถ้ารับไว้จะส่งไม่ทันและโดนค่าปรับ ต้องเพิ่มคนหรือลดงานอื่นก่อน' : ''}</p>
+      {short ? <p className="warn" id="gStand" role="status">ฐานะการเงินไม่ผ่านคุณสมบัติ: {short}</p> : null}
       {way === 'jv' ? <p className="note" id="gJv">พาร์ทเนอร์ที่มีผลงานเป็นผู้เข้าร่วมค้าหลัก จึงต้องรับงานมากกว่าคุณ ทั้งเงิน งาน และหลักประกันแบ่งตามสัดส่วนเดียวกัน</p> : null}
       {runway < months ? <p className="warn" id="gCash">เงินทุนหมุนเวียน: หลังวางหลักประกัน เงินสดพอจ่ายค่าใช้จ่ายอีกราว {runway.toFixed(1)} เดือน แต่สัญญานี้ยาว {months} เดือน และหน่วยงานจ่ายเป็นงวดหลังตรวจรับ ควรมีรายได้ทางอื่นหรือวงเงิน OD รองรับก่อนยื่น</p> : null}
       <label htmlFor="gWhy">เหตุผลของราคาและวิธียื่นนี้</label><textarea id="gWhy" rows={2} />
@@ -321,7 +323,7 @@ function BidPrep({ v }: { v: Extract<ModalView, { k: 'bidPrep' }> }) {
 }
 
 /** What a fixed-length game ends with (shown in the last month summary). */
-export interface MonthEnd { len: number; name: string; profit: number; refs: number; own: number; cards: number; allCards: number; tax: { closed: number; open: number; credit: number } }
+export interface MonthEnd { len: number; name: string; profit: number; /** Unpaid returns, and the late charges in them (audit 2026-12-24 TX-09). */ owed?: { total: number; extra: number }; refs: number; own: number; cards: number; allCards: number; tax: { closed: number; open: number; credit: number } }
 
 /** What a save slot shows (legacy SLOTS[n] summary; `at` already formatted). */
 export interface SlotSum { name?: string; month?: number; len?: number; cash: number; over: boolean; at: string }
@@ -555,7 +557,8 @@ export function View({ v }: { v: ModalView }) {
           {v.end && t ? (
             <>
               <p className="ok big">ครบ {v.end.len} เดือน {v.end.name} อยู่รอด</p>
-              <p>เงินสด {baht(v.cash)} · กำไรสะสม {baht(v.end.profit)} · หนังสือรับรองผลงาน {v.end.refs} ฉบับ · คุณถือหุ้น {v.end.own}% · การ์ดความรู้ {v.end.cards}/{v.end.allCards}</p>
+              <p>เงินสด {baht(v.cash)} · กำไรสะสม {baht(v.end.profit - (v.end.owed?.extra ?? 0))} · หนังสือรับรองผลงาน {v.end.refs} ฉบับ · คุณถือหุ้น {v.end.own}% · การ์ดความรู้ {v.end.cards}/{v.end.allCards}</p>
+              {v.end.owed?.total ? <p className="warn">ภาษีและเงินนำส่งที่ยังไม่ได้จ่าย {baht(v.end.owed.total)}{v.end.owed.extra ? ` ในนี้เป็นเงินเพิ่มและค่าปรับ ${baht(v.end.owed.extra)} ซึ่งหักจากกำไรสะสมแล้ว` : ''}</p> : null}
               <p className="note">ภาษีเงินได้นิติบุคคล (คิดทีละปีตามขั้นบันได): ปีที่ปิดบัญชีแล้วรวม {baht(t.closed)}{t.open ? ` + ปีล่าสุดที่ยังไม่ปิด ประมาณ ${baht(t.open)}` : ''} · เครดิตภาษีหัก ณ ที่จ่ายที่ยังไม่ได้ใช้ {baht(t.credit)}</p>
             </>
           ) : null}

@@ -40,7 +40,7 @@ function advise(){
   if(ENGINE.vatIncluded(CLIENTS[d.id])&&d.due&&d.proj&&d.due-S.month<=1&&d.proj.done<d.proj.effort)T.push([3,'งานรัฐ '+projName(d.id)+' ใกล้ครบกำหนด','ส่งช้าโดนปรับ 0.1% ของค่าจ้างต่อวัน พิจารณา OT ฟรีแลนซ์ หรือเจรจาขอขยายเวลาพร้อมเหตุผล','scope'])});
  {const neg=forecast().find(r=>r.end<0);if(neg)T.push([neg.m-S.month<=2?3:2,`Forecast: เงินสดจะติดลบเดือน ${neg.m}`,'ดูรายละเอียดที่ห้องประชุม แล้ววางแผนหาเงินเข้าหรือลดเงินออกตั้งแต่ตอนนี้','forecast'])}
  act.forEach(d=>{const st=pstat(d);if(st.known&&st.real===2)T.push([2,`${projName(d.id)} ช้ากว่าแผน (SPI ${st.spi.toFixed(2)})`,'พิจารณาลดขอบเขตกับลูกค้า เพิ่มคน หรือขอขยายเวลา ก่อนกระทบงวดเงิน','evm'])});
- if((S.vatDue||0)>0)T.push([1,`กันเงิน VAT ${B(S.vatDue)} ไว้นำส่งเดือนหน้า`,'VAT ที่รับมาเป็นเงินของรัฐ ไม่ใช่รายได้','vat']);
+ if(S.vatPrev>0)T.push([1,`กันเงิน VAT ${B(S.vatPrev)} ไว้นำส่งเดือนนี้`,'VAT ที่รับมาเป็นเงินของรัฐ ไม่ใช่รายได้','vat']);
  if(avgM()<55)T.push([2,'ทีมเริ่มหมดไฟ','ขวัญกำลังใจต่ำทำให้งานช้าและคนลาออก ใช้แต้มดูแลทีม หรือลด OT','herzberg']);
  return T.sort((a,b)=>b[0]-a[0]).slice(0,5);
 }

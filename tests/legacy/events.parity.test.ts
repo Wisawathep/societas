@@ -94,18 +94,21 @@ const snap = (L: BuildOracle) => {
 /** Income that now reaches the P&L (review 2026-12-22 LG-06): what the legacy result should have been. */
 const REWORDED: Record<string, [string, string]> = {
   'startupcash/pause': ['งานหยุด คุณไม่เสียต้นทุนเพิ่มกับงานนี้', EVENTS.base.startupcash!.r.pause!],
-'subcon/accept': ['(ตั้งสถานะคนที่ไปเป็นช่วยขาย เพื่อไม่ให้นับเป็นคนว่าง)', 'คนที่ไปถูกล็อกไว้กับงานนี้จนครบกำหนด แล้วจึงกลับมาว่าง'],
+  'estimate/tell': ['ลูกค้าไม่พอใจเล็กน้อย แต่ยอมแบ่งเฟส งานเพิ่ม 10%', 'ลูกค้าไม่พอใจเล็กน้อย แต่ยอมตัดงานบางส่วนไปเฟสหน้า เหลืองานเพิ่ม 10% จาก 20%'], // audit 2026-12-24 PH-19
+  'estimate/cut': ['ตารางดูทันขึ้น', 'ข้ามการทดสอบไปครึ่งหนึ่ง งานเพิ่มแค่ 10% จาก 20% ตารางดูทันขึ้น'],
+  'subcon/accept': ['(ตั้งสถานะคนที่ไปเป็นช่วยขาย เพื่อไม่ให้นับเป็นคนว่าง)', 'คนที่ไปถูกล็อกไว้กับงานนี้จนครบกำหนด แล้วจึงกลับมาว่าง'],
 };
 /**
  * Results that changed on purpose (review 2026-12-22 M2-M6, L7): the same change to the company,
  * other words. Compared without the pop-up, the log and the mail. Staying after an offer depends on
  * morale now (M16), so those two choices are only in tests/engine/content-rules.test.ts.
  */
-const OTHER_WORDS = new Set(['poach/let', 'burnout/rest', 'burnout/bonus', 'burnout/push', 'cr/free', 'late/wait', 'late/call', 'investor/honest']);
+const OTHER_WORDS = new Set(['poach/let', 'burnout/rest', 'burnout/bonus', 'burnout/push', 'cr/free', 'late/wait', 'late/call', 'investor/honest', 'investor/spin']);
 /** Choices that now do what they say, and rules that pick the right project or invoice (audit 2026-12-24 EV-13, EV-10, EV-07, EV-09, EV-21, FN-17, PH-04; tests/engine/audit-rules.test.ts). */
-const OTHER_RULE = new Set(['poach/counter', 'poach/talk', 'resign/counter', 'ipask/sell', 'sunk/nego', 'acquire/calc', 'acquire/quick', 'acquire/decline', 'cr/crq', 'cr/free', 'cr/later', 'late/fact', 'investor/raise', 'ipask/give', 'undercut/bundle', 'leavereq/shift', 'referral/fee', 'pocask/paid', 'pdpa/fix', 'uatdelay/push', 'uatdelay/clause', 'uatdelay/wait', 'estimate/absorb']);
-/** Events that happen in other cases now (audit 2026-12-24 EV-03, EV-08, EV-10, R11): today's rule picks the case, the effects still match. */
-const OTHER_CASE = new Set(['undercut', 'weekend', 'estimate', 'uatdelay', 'sunk']);
+const OTHER_RULE = new Set(['poach/counter', 'poach/talk', 'resign/counter', 'ipask/sell', 'sunk/nego', 'acquire/calc', 'acquire/quick', 'acquire/decline', 'cr/crq', 'cr/free', 'cr/later', 'late/fact', 'investor/raise', 'ipask/give', 'undercut/bundle', 'leavereq/shift', 'referral/fee', 'pocask/paid', 'pdpa/fix', 'uatdelay/push', 'uatdelay/clause', 'uatdelay/wait', 'estimate/absorb',
+  'resign/let', 'leavereq/approve']); // PH-25 and EV-20: tests/engine/audit-low.test.ts
+/** Events that happen in other cases now (audit 2026-12-24 EV-03, EV-08, EV-10, EV-20, R11): today's rule picks the case, the effects still match. */
+const OTHER_CASE = new Set(['undercut', 'weekend', 'estimate', 'uatdelay', 'sunk', 'promote', 'leavereq']);
 function sameOutcome(k: string, v: string, a: any, b: any, note: string) {
   const id = `${k}/${v}`, bare = ({ S: { log, mail, ...S } }: any) => S;
   if (k === 'burnout') expect(bare(b.shown), note).toEqual(bare(a.shown)); // names a person of the team
@@ -116,6 +119,8 @@ function sameOutcome(k: string, v: string, a: any, b: any, note: string) {
 /** Also the paused project that can start again, and the subcontract that locks its people (LG-14, LG-15). */
 function booked(k: string, v: string, before: any, a: { shown?: any; after: any }) {
   if (k === 'estimate') { a.shown = JSON.parse(JSON.stringify(a.shown).replaceAll('ที่ประเมิน 40%', 'ที่ประเมิน 20%')); a.after = JSON.parse(JSON.stringify(a.after).replaceAll('ที่ประเมิน 40%', 'ที่ประเมิน 20%')); }
+  // the story fits the moment it happens in (audit 2026-12-24 EV-20)
+  if (k === 'late' || k === 'investor') a = JSON.parse(JSON.stringify(a).replaceAll('งวดที่ครบกำหนดยังไม่เข้า ฝ่ายบัญชีลูกค้าบอกว่า \\"รอรอบจ่ายเดือนหน้า', 'ฝ่ายบัญชีลูกค้าบอกว่างวดที่ใกล้ครบกำหนดจะจ่ายไม่ทัน \\"ต้องรอรอบจ่ายถัดไป').replaceAll('ครึ่งปีแล้ว ผลเป็น', 'ครึ่งปีที่ผ่านมา ผลเป็น'));
   const w = REWORDED[`${k}/${v}`];
   if (w) a.after = JSON.parse(JSON.stringify(a.after).replaceAll(w[0], w[1]));
   if (k === 'startupcash' && v === 'pause') a.after.S.deals.find((x: any) => x.id === 'startup').pausedM = before.month;

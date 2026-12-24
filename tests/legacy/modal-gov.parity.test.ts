@@ -55,7 +55,9 @@ describe('TOR and e-Bidding pop-ups match the v10 build', async () => {
   const states = Array.from({ length: 50 }, () => company(r, base));
 
   it('reading the TOR', () => {
-    for (const [i, s] of states.entries()) {
+    for (const [i, s0] of states.entries()) {
+      // hidden work can be found on the first reading now (audit 2026-12-24 SG-14; tests/engine/audit-low.test.ts)
+      const s = { ...s0, deals: s0.deals.map((d: any) => (d.id === 'gov' ? { ...d, facts: [...new Set([...d.facts, 'mig'])] } : d)) };
       const a = run(OLD, s, i, (x) => x.readTor('gov')), b = run(NEW, s, i, (x) => x.readTor('gov'));
       const note = /<p class="note">เกมนับเวลาเป็นเดือนเต็ม[^<]*<\/p>/; // LG-27
       if (a.html !== '') expect(note.test(b.html), `tor ${i}`).toBe(a.html.includes('อ่าน TOR'));
@@ -82,6 +84,7 @@ describe('TOR and e-Bidding pop-ups match the v10 build', async () => {
         return out;
       };
       const a = run(OLD, s, i, f), b = run(NEW, s, i, f), n = a.out.length;
+      if (b.out.some((h: string) => h.includes('id="gStand"'))) continue; // not sound enough to bid alone (audit 2026-12-24 SG-17)
       expect(b.out.map(noNew), `form ${i}`).toEqual(a.out.map(noNew));
       if (b.out.length > 1) expect(b.out[0]).toContain('SME-GP 10%');
       a.out = b.out = [];

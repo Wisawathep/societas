@@ -38,7 +38,8 @@ export function candidate(rng: Rng, used: string[], id: (n: number) => string, m
   const free = HR.names.filter((x) => !used.includes(x));
   const name = free[randInt(rng, 0, free.length - 1)] || HR.fallbackName;
   used.push(name);
-  const s = Math.round((ro.s[0] + ((ro.s[1] - ro.s[0]) * (claim - ro.k[0] + rng())) / (ro.k[1] - ro.k[0] + 1)) * wageIndex(month) / 1000) * 1000;
+  // nobody asks for more than the role pays (audit 2026-12-24 PH-24)
+  const s = Math.round((ro.s[0] + ((ro.s[1] - ro.s[0]) * (Math.min(claim, ro.k[1]) - ro.k[0] + rng())) / (ro.k[1] - ro.k[0] + 1)) * wageIndex(month) / 1000) * 1000;
   const cid = id(randInt(rng, 100, 999));
   return { id: cid, n: name, r: ro.r, k, claim, s, tr: TRAITS[randInt(rng, 0, TRAITS.length - 1)]![0], yrs: Math.max(1, k * 2 + randInt(rng, -1, 2)), known: false };
 }
@@ -73,8 +74,19 @@ export function interview(s: GameState, id: string): Candidate | null {
  * ends the job on the next pay day but one (s.17), so without working on, this month's wage and one
  * more are due as well (audit 2026-12-24 PH-09).
  */
+/** Months in the company; founders count from month 1. */
+export const tenure = (s: GameState, p: Employee): number => s.month - Math.max(1, Number(p.h) || 0);
+
+/** "Look after the team": +7 morale for everyone, twice a month at most (audit 2026-12-24 PH-25). */
+export const CARE_MAX = 2;
+export const careLeft = (s: GameState): number => { const c = s.care as { m: number; n: number } | undefined; return CARE_MAX - (c?.m === s.month ? c.n : 0); };
+export function careTeam(s: GameState) {
+  s.care = { m: s.month, n: CARE_MAX - careLeft(s) + 1 };
+  for (const p of s.team) p.m = clamp(p.m + 7, 0, 100);
+}
+
 export function severance(s: GameState, p: Employee) {
-  const ten = s.month - Math.max(1, Number(p.h) || 0), sev = severanceMonths(ten);
+  const ten = tenure(s, p), sev = severanceMonths(ten);
   return { ten, sev, tot: p.s * (sev + 2) };
 }
 

@@ -6,7 +6,7 @@ import { addCost, burn, outflow } from './finance';
 import { activeDeals, netPrice, projectV, segment, teamV, type Client, type Deal } from './projects';
 import { LIB, libStale } from './library';
 import { domainStart } from './domain';
-import { STAGE_PROB, weightedPipeline } from './sales';
+import { closeChance, weightedPipeline } from './sales';
 import type { Employee, GameState } from './state';
 import negJson from '../content/negotiation.json';
 import termsJson from '../content/legacy/TERMS.json';
@@ -31,7 +31,7 @@ export interface Batna { rw: number; others: number; sc: number; lv: string; adj
  */
 export function batna(s: GameState, d: Deal, clients: Readonly<Record<string, Client | undefined>>): Batna {
   const o = outflow(s), rw = o ? s.cash / o : 9;
-  const others = Math.max(0, weightedPipeline(s.deals as never, clients as never) - (STAGE_PROB[d.stage] || 0) * d.price);
+  const others = Math.max(0, weightedPipeline(s.deals as never, clients as never) - closeChance(d) * d.price);
   const sc = others / Math.max(1, burn(s) * 3) + rw / 6;
   return { rw, others, sc, lv: sc >= 1.3 ? NEG.batna.strong : sc >= 0.7 ? NEG.batna.mid : NEG.batna.weak, adj: sc >= 1.3 ? 0.08 : sc >= 0.7 ? 0 : -0.08 };
 }
@@ -72,7 +72,7 @@ export type NegResult = { out: 'win'; msg: string } | { out: 'walk'; b: Batna } 
 export function negotiate(s: GameState, d: Deal, c: Client, v: string, rng: Rng, b: () => Batna): NegResult {
   const R = NEG.result;
   let msg = '';
-  if (v === 'give') { d.price *= 1 - (Number(d.ask) || 0.15); msg = R.give!; }
+  if (v === 'give') { const cut = Number(d.ask) || 0.15; d.price *= 1 - cut; msg = fill(R.give!, { pct: Math.round(cut * 100) }); }
   if (v === 'equity') { d.equity = d.price * 0.3; d.price *= 0.7; msg = R.equity!; }
   const dep = tradeTerm(d, c);
   if ((v === 'trade' && !isGov(c)) || v === 'scope') {

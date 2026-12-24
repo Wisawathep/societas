@@ -19,7 +19,7 @@ import formsJson from '../content/tax-forms.json';
 
 export type FormKey = 'pnd1' | 'pnd3' | 'pnd53' | 'sso' | 'pp30' | 'pnd51' | 'pnd50';
 export type Agency = 'rd' | 'sso';
-export interface TaxForm { code: string; name: string; agency: Agency; paper: number; online: number; card: string; why: string; fields: [key: string, label: string, hint: string][] }
+export interface TaxForm { code: string; name: string; agency: Agency; paper: number; online: number; /** Said next to the deadline. */ note?: string; card: string; why: string; fields: [key: string, label: string, hint: string][] }
 export const TAX_FORMS = formsJson.forms as unknown as Record<FormKey, TaxForm>;
 export const AGENCY = formsJson.agency as Record<Agency, { name: string; site: string; url: string }>;
 
@@ -125,6 +125,11 @@ export const filingTotal = (f: Filing, forced = false): number => f.amt + extraS
 // ---------- lists ----------
 
 export const openReturns = (s: GameState): Filing[] => (taxDesk(s)?.list ?? []).filter((f) => f.st !== 'paid');
+/** Unpaid returns when the game ends, and the late charges in them that the profit does not hold yet (audit 2026-12-24 TX-09). */
+export const taxOwed = (s: GameState): { total: number; extra: number } => {
+  const F = openReturns(s), total = sum(F, (f) => filingTotal(f));
+  return { total, extra: total - sum(F, (f) => f.amt) };
+};
 /** Returns the CEO still has to file or pay before this month ends. */
 export const returnsDue = (s: GameState): Filing[] => (taxDesk(s)?.by === 'self' ? openReturns(s).filter((f) => f.due <= s.month) : []);
 /** Money kept back from staff, freelancers and the landlord that is not handed over yet (balance sheet). */
@@ -218,9 +223,9 @@ export function checkDocs(s: GameState, f: Filing, picked: readonly string[]): {
 
 /** Boxes of the form this return has (a box without a figure is left out). */
 export const formFields = (f: Filing) => TAX_FORMS[f.k].fields.filter(([k]) => k in f.f);
-/** Boxes whose number does not match the papers (1 baht of rounding is fine). */
+/** Boxes whose number does not match the papers: 1 baht of rounding is fine, a head count must be exact (audit 2026-12-24 TX-07). */
 export const checkForm = (f: Filing, vals: Record<string, number | undefined>): string[] =>
-  formFields(f).filter(([k]) => { const x = vals[k]; return x == null || !Number.isFinite(x) || Math.abs(x - f.f[k]!) > 1; }).map(([k]) => k);
+  formFields(f).filter(([k]) => { const x = vals[k]; return x == null || !Number.isFinite(x) || Math.abs(x - f.f[k]!) > (k === 'n' ? 0 : 1); }).map(([k]) => k);
 
 /** 15-digit control code of the Pay-in Slip: the same for the same return. */
 export function controlCode(f: Pick<Filing, 'id' | 'm' | 'k'>): string {
@@ -246,7 +251,8 @@ function settle(s: GameState, f: Filing, extra: number) {
   if (f.k === 'pp30') s.vatPrev = Math.max(0, num(s.vatPrev) - f.amt);
   if (f.k === 'pnd51') { s.p51Paid = num(s.p51Paid) + f.amt; s.pnd51 = null; }
   if (f.k === 'pnd50') s.citDue = null;
-  taxDesk(s)!.nd += extra;
+  // the add-back is for charges under the Revenue Code, not for the social security surcharge (audit 2026-12-24 TX-10)
+  if (f.k !== 'sso') taxDesk(s)!.nd += extra;
 }
 
 export type PayError = 'code' | 'amount' | 'agency' | 'cash';

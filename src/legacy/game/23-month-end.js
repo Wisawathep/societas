@@ -5,7 +5,6 @@ function endMonth(){
  // finance steps run in the TS engine (src/engine/finance.ts); EF adds each step's totals here
  const EF=(f,...x)=>{const c=ENGINE.newClose(S);c.lines=lines;f(S,c,...x);mRev+=c.rev;mCost+=c.cost;mIn+=c.cin;mDC+=c.dc;c.learn.forEach(k=>learn(k))};
  syncV6();dirPre(lines);
- // month steps outside finance/projects run in src/engine/month.ts
  const ME={rng:rnd,client:id=>CLIENTS[id],dirOn,repAdj,outc,log};
  // projects + revenue recognition (percentage of completion)
  const PJ=ENGINE.newClose(S);PJ.lines=lines;const {act,otCost}=ENGINE.runProjects(S,PJ,{rng:rnd,client:id=>CLIENTS[id],projName,dirOn,repAdj,portAdd,outc,learn});mRev+=PJ.rev;mCost+=PJ.cost;mIn+=PJ.cin;mDC+=PJ.dc;
@@ -56,7 +55,7 @@ function endMonth(){
  const net=S.cash-b0,own=Math.round((1-S.equity)*100);
  
  CHAIN=true;modal('',{k:'month',m:S.month-1,next:S.month,lines,net,cash:S.cash,rev:mRev,cost:mCost,util,busy,team:S.team.length,gov,over:!!S.over,
-  end:done&&!S.over?{len:LEN(),name:S.profile.name,profit:S.fin.rev-S.fin.cost,refs:portN(),own,cards:S.cards.length,allCards:Object.keys(CARDS).length,tax:ENGINE.taxToDate(S)}:null,done});
+  end:done&&!S.over?{len:LEN(),name:S.profile.name,profit:S.fin.rev-S.fin.cost,owed:ENGINE.taxOwed(S),refs:portN(),own,cards:S.cards.length,allCards:Object.keys(CARDS).length,tax:ENGINE.taxToDate(S)}:null,done});
  if(done){S.over=true;learn('cit')}
  if(S.inbound&&!S.over){const k=S.inbound;S.inbound=false;genClient(true,k===true?undefined:k)}
  save();

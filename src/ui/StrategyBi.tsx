@@ -18,7 +18,8 @@ const SEGI: Record<string, [string, string, string, string]> = {
 const RISK: Record<string, string> = { 'ต่ำ': 'lo', 'กลาง': 'md', 'สูง': 'hi' };
 
 function Trend({ f }: { f: number }) {
-  return f >= 1.15 ? <b className="ok">▲ ขยายตัว</b> : f <= 0.85 ? <b className="bad">▼ หดตัว</b> : <b>● ทรงตัว</b>;
+  const p = Math.round((f - 1) * 100), t = p ? ` ${p > 0 ? '+' : '−'}${Math.abs(p)}%` : '';
+  return f >= 1.15 ? <b className="ok">▲ ขยายตัว{t}</b> : f <= 0.85 ? <b className="bad">▼ หดตัว{t}</b> : <b>● ทรงตัว{t}</b>;
 }
 
 export function StrategyBi() {

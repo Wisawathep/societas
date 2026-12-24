@@ -57,6 +57,8 @@ function both(L: BuildOracle, realm: Realm, OLD: Side, NEW: Side, s: any, seed: 
   // the promised date leaves room for the work already signed, and trades have other terms and can be refused
   // (audit 2026-12-24 BL-03, SG-01; tests/engine/audit-balance.test.ts)
   for (const o of out) { for (const d of o.S.deals) if (d.proj) delete d.proj.planM; o.modal = noTrade(o.modal); }
+  // the words follow the size of the discount (audit 2026-12-24 SG-18)
+  for (const o of out) o.modal = o.modal.replace(/ลูกค้ายิ้ม แต่(ราคานี้กินกำไรไปเกือบหมด|ส่วนลด \d+% ออกจากกำไรของงานนี้ทั้งก้อน เพราะงานไม่ได้น้อยลง)/, 'ลูกค้ายิ้ม');
   expect(out[1]).toEqual(out[0]);
 }
 
