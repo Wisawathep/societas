@@ -15,7 +15,7 @@ async function genClient(auto,forceT){
  g=g||AI.parseGenClient(ENGINE.offlineClient(tk,sector,budget)); // AI text checked and cut in src/ai; offline text goes through the same check
  const cut=(x,n)=>String(x||'').slice(0,n),facts=g.facts;
  const fitE=Math.max(8,Math.round(budget*.55/15000)),id='ai'+Date.now().toString(36);
- const c={ai:true,tl:' '+T.tl,rules:T.rules,realism:cut(g.realism,240),name:cut(g.name,80),type:T.type,who:cut(g.who,60),budget,pay:T.pay,persona:cut(g.persona,300),opening:cut(g.opening,300),facts,
+ const c={ai:true,dom:ENGINE.domainOf({name:sector,type:T.type}),tl:' '+T.tl,rules:T.rules,realism:cut(g.realism,240),name:cut(g.name,80),type:T.type,who:cut(g.who,60),budget,pay:T.pay,persona:cut(g.persona,300),opening:cut(g.opening,300),facts,
   options:[{id:'over',name:cut(g.opt.over,90),effort:Math.round(fitE*2.2),fit:.45},{id:'basic',name:cut(g.opt.basic,90),effort:Math.max(5,Math.round(fitE*.55)),fit:.55},{id:'fit',name:cut(g.opt.fit,90),effort:fitE,fit:.95,need:'pain'}]};
  S.custom=S.custom||{};S.custom[id]=c;CLIENTS[id]=c;
  S.deals.push({id,stage:'lead',facts:[],meet:0,cm:S.month});log(`${c.name} ติดต่อเข้ามา (${T.tl})`);mail(c.who+' · '+c.name.split(':')[0].slice(0,40),tk==='govs'?'gov':'client',`ขอใบเสนอราคา: ${c.name}`,c.opening+'\n\nงบที่แจ้งไว้ '+B(budget),{need:true,chk:'lead:'+id,act:{l:'ไปที่ดีลนี้',go:'sales'}});

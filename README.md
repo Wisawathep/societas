@@ -41,6 +41,9 @@ and live with the late-delivery fines if you slip.
 
 **Deliver and manage the money**
 Every project runs in milestones, with a kick-off, change requests and warranty after delivery.
+Before a client meeting you can research the client's line of business (work flow, law, figures): it earns
+sharper questions and a better chance to win, and stays in the company's files for the next client.
+
 On the finance side you pay salaries, social security, VAT, withholding tax and corporate income tax.
 You file the tax and social security returns yourself each month: pick the papers, fill the form, submit it and
 pay at the bank. Miss the deadline and the surcharges start.
@@ -52,7 +55,7 @@ with one client can spill over to others in the same group.
 
 ## Learn while you play
 
-- **174 knowledge cards** unlock through events in the game. Each one has the theory, a real example and a takeaway,
+- **176 knowledge cards** unlock through events in the game. Each one has the theory, a real example and a takeaway,
   and you can reread them in the codex.
 - **Khun Arunee, your mentor**, a former software-house CEO (fictional), is always one tap away in the chat
   button at the bottom right.

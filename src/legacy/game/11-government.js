@@ -26,7 +26,7 @@ function bid(id){
 function govResult(d,lines){
  const c=CLIENTS[d.id];ENGINE.moveBond(S,lines,-bidBond(c.budget),'ได้หลักประกันซองคืน: '+projName(d.id));
  if(blk()){d.stage='lost';return {k:'blk',name:projName(d.id)}}if(d.way==='self'&&refMax()<c.reqV){d.stage='lost';learn('appeal');learn('reflet');return {k:'noref',name:projName(d.id),reqV:c.reqV}}
- const q0=ENGINE.govQuality({qual:d.qual,facts:d.facts.length,govFocus:S.profile.focus==='gov',sa:has('System Analyst (SA)'),pm:has('Project Manager (PM)'),ux:has('UX/UI Designer'),hasReference:refMax()>0,org:ENGINE.orgEffects(S).gov});
+ const q0=ENGINE.govQuality({qual:d.qual,facts:d.facts.length,govFocus:S.profile.focus==='gov',sa:has('System Analyst (SA)'),pm:has('Project Manager (PM)'),ux:has('UX/UI Designer'),hasReference:refMax()>0,org:ENGINE.orgEffects(S).gov})+ENGINE.domainBid(S,c);
  const EB=ENGINE.evaluateBids({price:d.price,budget:c.budget,nComp:c.nComp||3,w:c.w||.5,q0,cheat:!!d.cheat,sme:smeGov(d.price)},rnd);
  const {all,big,qual,pass,score,bi,W}=EB;
  if(!pass[0]){d.stage='lost';learn('techpass');return {k:'tech',name:projName(d.id),q:qual[0]}}

@@ -196,7 +196,7 @@ export type ModalView =
   | ({ k: 'setup1' } & Setup1)
   | { k: 'setup2'; plan: Plan; strats: [k: string, t: string, d: string][] }
   | ({ k: 'setup3' } & Setup3)
-  | { k: 'meet'; who: string; ai: boolean; left: number; busy: boolean; scene: MeetSceneData; turns: { r: string; t: string }[]; chips: string[] }
+  | { k: 'meet'; who: string; ai: boolean; left: number; busy: boolean; scene: MeetSceneData; turns: { r: string; t: string }[]; chips: string[]; /** Questions from researching the client's business. */ deep?: string[] }
   | { k: 'meetEnd'; spin: [s: number, p: number, i: number, n: number, x: number]; miss: string[]; missN: number }
   | { k: 'slots'; mode: string; db: boolean; msg?: string; rows: { n: number; me: boolean; x: null | SlotErr | SlotSum }[] }
   | { k: 'slotWait' }
@@ -626,6 +626,8 @@ export function View({ v }: { v: ModalView }) {
           <div className="chat" id="chat">{v.turns.map((m, i) => <div key={i} className={'msg ' + m.r}>{m.t}</div>)}</div>
           {v.left > 0 ? (
             <>
+              {v.deep?.length ? <><div className="note ok">คำถามเจาะลึกจากการศึกษาธุรกิจ (ได้ข้อมูลถึง 2 เรื่องต่อคำถาม)</div>
+                <div className="chips deep">{v.deep.map((q) => <button key={q} className="sm" data-act="chip" data-q={q}>{q}</button>)}</div></> : null}
               <div className="note">คำถามแนะนำ (กดเพื่อใช้)</div>
               <div className="chips">{v.chips.map((q, i) => <button key={i} className="sm" data-act="chip" data-q={q}>{q}</button>)}</div>
               <form id="qf" className="row"><input id="qin" placeholder="พิมพ์คำถามถึงลูกค้า..." autoComplete="off" readOnly={!v.ai} disabled={v.busy} /><button className="pri" style={{ flex: 'none' }} disabled={v.busy}>ถาม</button></form>
