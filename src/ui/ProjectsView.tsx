@@ -3,6 +3,7 @@
 import { legacyHelpers, useGame } from '../store/bridge';
 import { mLab } from '../engine/calendar';
 import { baht } from './format';
+import { LibraryPanel } from './LibraryPanel';
 import { ProjectCard, type CardDeal } from './ProjectCard';
 
 interface Proj { effort: number; done: number; q: number }
@@ -32,9 +33,12 @@ export function ProjectsView() {
           <button className="sm" data-act="card" data-id="evm">หลักคิด SPI</button>
           <button className="sm" data-act="card" data-id="scope">Scope Change</button>
           <button className="sm" data-act="card" data-id="uat">UAT</button>
+          <button className="sm" data-act="card" data-id="riskqc">ตรวจตามความเสี่ยง</button>
+          <button className="sm" data-act="card" data-id="aireview">AI กับการตรวจ</button>
         </div>
       </section>
       {act.length ? act.map((d) => <ProjectCard key={d.id} d={d as unknown as CardDeal} />) : <section className="pan"><p className="note">ยังไม่มีโครงการที่กำลังทำ ไปหน้าขายและลูกค้าเพื่อปิดดีล</p></section>}
+      <LibraryPanel />
       {done.length ? (
         <section className="pan">
           <h2><span className="ptitle">{done.some((d) => d.termd) ? 'ส่งมอบหรือยุติแล้ว' : 'ส่งมอบแล้ว'}</span></h2>
