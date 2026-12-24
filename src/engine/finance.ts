@@ -6,6 +6,7 @@
 // happened into a MonthClose context: ledger lines for the month summary, P&L totals, and
 // learning-card keys to unlock. Project work, reputation, directives and events are later
 // port steps; they plug into `closeFinance` through hooks.
+import { SAAS, SCHOOL } from './growth';
 import { CFG } from './config';
 import { cal, yr } from './calendar';
 import { cit, ewhtOn, smeEligible, ssoCap } from './tax';
@@ -82,6 +83,19 @@ export const auditFee = (s: GameState): number => (s.team.length > 8 ? 60000 : 3
 /** Monthly fixed outgoings: pay + employer SSO + office + tools, and the accounting office when it files the taxes. */
 export const burn = (s: GameState): number =>
   s.team.reduce((a, p) => a + p.s + employerSso(p, s.month), 0) + welfareFund(s) + officeCost(s) + toolsCost(s) + (taxDesk(s)?.by === 'office' ? OFFICE_FEE : 0);
+/** What a normal month costs, line by line, for the dashboard (legacy dashFinData; audit 2026-12-24 FN-13 adds what it left out). */
+export function monthlyCosts(s: GameState): [string, number][] {
+  const g = s.growth as { k: string; m: number; mrr?: number } | null | undefined, age = g ? s.month - g.m : 0;
+  return ([
+    ['เงินเดือน', s.team.reduce((a, p) => a + p.s, 0)], ['ประกันสังคม', s.team.reduce((a, p) => a + employerSso(p, s.month), 0)], ['กองทุนสงเคราะห์ลูกจ้าง', welfareFund(s)],
+    ['ออฟฟิศ', officeCost(s)], ['เครื่องมือ/Cloud', toolsCost(s)], ['สำนักงานบัญชี', taxDesk(s)?.by === 'office' ? OFFICE_FEE : 0],
+    ['ค่าคอร์สฝึกอบรม', s.team.filter((p) => p.as === 'train').length * COURSE],
+    ['ผ่อนเงินยืม', Math.min(Math.max(0, s.loan), LOAN_PAY)], ['ดอกเบี้ย OD', s.odUsed * odRate(s)],
+    ['ลงทุนสินค้า', g?.k === 'pdev' && age < SAAS.months ? SAAS.invest : 0], ['สถาบันอบรม', g?.k === 'div' ? (age < SCHOOL.months && !g.mrr ? SCHOOL.setup : SCHOOL.fixed) : 0],
+  ] as [string, number][]).filter((x) => x[1] > 0);
+}
+/** Training course, per person and month. */
+const COURSE = 8000;
 /** Burn plus the family-loan instalment. */
 export const outflow = (s: GameState): number => burn(s) + Math.min(Math.max(0, s.loan), LOAN_PAY);
 
@@ -110,13 +124,14 @@ export function openOdDeposit(s: GameState): boolean {
  * Losses of earlier years that year `y` can still deduct: each loss lasts 5 accounting years and
  * the oldest is used first (Revenue Code s.65 ter (12); review 2026-12-22 LG-05).
  */
-export function lossCarried(years: readonly { y: number; pf: number }[], y: number): number {
+export function lossCarried(years: readonly { y: number; pf: number; tx?: number }[], y: number): number {
   let pool: { y: number; a: number }[] = [];
   for (const Y of years) {
     if (Y.y >= y) break;
     pool = pool.filter((l) => l.y >= Y.y - 5);
-    if (Y.pf < 0) { pool.push({ y: Y.y, a: -Y.pf }); continue; }
-    let left = Y.pf;
+    const p = Y.tx ?? Y.pf; // the taxable result: fines are added back (audit 2026-12-24 TX-05)
+    if (p < 0) { pool.push({ y: Y.y, a: -p }); continue; }
+    let left = p;
     for (const l of pool) { const u = Math.min(l.a, left); l.a -= u; left -= u; }
   }
   return pool.filter((l) => l.y >= y - 5).reduce((a, l) => a + l.a, 0);
@@ -152,7 +167,7 @@ export const odRate = (s: GameState): number => CFG.OD_RATE * (profileStr(s, 'ce
 
 // ---------- receivables (state.recv) ----------
 
-export interface Receivable { id: string; l: string; a: number; v?: number; wht?: number; m: number; no?: number; /** Part of it was sold to a factor. */ fac?: number }
+export interface Receivable { id: string; l: string; a: number; v?: number; wht?: number; m: number; no?: number; /** Month it was billed. */ im?: number; /** Part of it was sold to a factor. */ fac?: number }
 interface Invoice { no: number; st: string; pm?: number; [k: string]: unknown }
 
 const findDeal = (s: GameState, id: string) => s.deals.find((d) => d.id === id) as Record<string, unknown> | undefined;
@@ -312,7 +327,7 @@ export function payOtAndTraining(s: GameState, c: MonthClose, otCost: number) {
   if (otCost) { expense(s, c, 'ค่าล่วงเวลา (OT 1.5 เท่า)', otCost); s.otM = num(s.otM) + 1; }
   const tr = s.team.filter((x) => x.as === 'train');
   if (!tr.length) return;
-  expense(s, c, 'ค่าคอร์สฝึกอบรม', tr.length * 8000);
+  expense(s, c, 'ค่าคอร์สฝึกอบรม', tr.length * COURSE);
   for (const x of tr) {
     x.tp = num(x.tp) + 1;
     if (num(x.tp) >= 2) {
@@ -385,7 +400,7 @@ export function closePending(s: GameState, c: MonthClose) {
 }
 
 export interface HistRow { m: number; cash: number; rev: number; cost: number; cin: number; dc: number; lg?: unknown; /** Late tax charges in `cost`, not deductible for income tax. */ nd?: number }
-export interface YearRow { y: number; rev: number; cost: number; pf: number; tax: number; cash: number; cards: number; team: number; rep: number; /** Loss brought forward and used this year. */ loss?: number }
+export interface YearRow { y: number; rev: number; cost: number; pf: number; tax: number; cash: number; cards: number; team: number; rep: number; /** Loss brought forward and used this year. */ loss?: number; /** Taxable result, when it is not `pf`. */ tx?: number }
 
 /** Add the month to running totals and history. */
 export function recordMonth(s: GameState, c: MonthClose) {
@@ -455,12 +470,12 @@ export function taxYear(s: GameState, c: MonthClose, gameDone: boolean) {
     s.p51Paid = 0;
     if (due > 0) s.citDue = { a: due, m: s.month + 5 };
     else if (due < 0) s.citRef = { a: -due, m: s.month + 8 };
-    const used = Math.round(Math.min(loss, Math.max(0, pf)));
+    const used = Math.round(Math.min(loss, Math.max(0, taxable)));
     const years = ((s.years as YearRow[] | undefined) ??= []);
     years.push({
       y, rev: Math.round(H.reduce((a, h) => a + h.rev, 0)), cost: Math.round(H.reduce((a, h) => a + h.cost, 0)), pf: Math.round(pf), tax,
       cash: Math.round(s.cash), cards: s.cards.length, team: s.team.length, rep: s.rep,
-      ...(used > 0 ? { loss: used } : {}),
+      ...(used > 0 ? { loss: used } : {}), ...(Math.round(taxable) !== Math.round(pf) ? { tx: Math.round(taxable) } : {}),
     });
     c.lines.push([`ปิดปีที่ ${y}: กำไรทั้งปี ${baht(pf)}${used > 0 ? ` หักขาดทุนสะสมยกมา ${baht(used)}` : ''} ภาษีเงินได้นิติบุคคลประมาณ ${baht(tax)} ${due > 0 ? 'จ่ายเพิ่ม ' + baht(due) + ' ตอนยื่น ภ.ง.ด.50 เดือนพฤษภาคม' : due < 0 ? 'ขอคืนภาษีได้ ' + baht(-due) + ' (ได้รับหลังสรรพากรตรวจ)' : ''}`, 0]);
     if (!gameDone && !s.over) s.annual = true;

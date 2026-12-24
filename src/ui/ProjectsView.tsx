@@ -23,7 +23,7 @@ export function ProjectsView() {
         <div className="kv">
           <div><span>โครงการที่ทำอยู่</span><b>{act.length}</b></div>
           <div><span>กำลังทีมรวม</span><b>{H.teamV().toFixed(1)} แต้ม/ด.</b></div>
-          <div><span>งานค้างทั้งหมด</span><b>{Math.round(act.reduce((a, d) => a + d.proj!.effort - d.proj!.done, 0))} แต้ม</b></div>
+          <div><span>งานค้างทั้งหมด</span><b>{Math.round(act.reduce((a, d) => { const p = H.viewP(d) as Proj; return a + p.effort - p.done; }, 0))} แต้ม</b></div>
           <div><span>คนว่าง</span><b className={free.length && act.length ? 'warn' : ''}>{free.length}</b></div>
           <div><span>งาน MA/รับประกัน</span><b>{((s.ma as unknown[]) || []).length} ระบบ</b></div>
           <div><span>ต้นทุนต่อแต้มงาน</span><b>{baht(H.costPt())}</b></div>

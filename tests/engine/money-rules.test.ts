@@ -68,6 +68,7 @@ describe('a contract that ends early (LG-11, LG-13)', () => {
   });
   it('stopping a project from the event frees the people on it', () => {
     const s = co(), d = won('clinic'); put(s, d); s.team = [person('a', 'clinic')];
+    s.inv = [{ no: 1, id: 'clinic', st: 'paid', base: 300_000 }]; // what was paid can be given back (audit 2026-12-24 EV-22)
     const e = env();
     xevTable(() => s, e).sunk!.fx.stop!({ k: 'sunk', t: 'clinic' } as never);
     expect(s.team[0]!.as).toBe('');

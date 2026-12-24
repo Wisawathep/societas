@@ -28,7 +28,7 @@ test('ported screens match the baseline text after a seeded active game', async 
   test.setTimeout(600_000);
   const run = async (url: string) => {
     const ctx = await browser.newContext(); const page = await ctx.newPage();
-    await playBot(page, url, 10, 1, true);
+    await playBot(page, url, 10, 4, true);
     const t = await texts(page); await ctx.close(); return t;
   };
   if (process.env.UPDATE_BASELINE || !existsSync(FILE)) {

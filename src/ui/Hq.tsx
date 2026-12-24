@@ -116,7 +116,7 @@ export function Team() {
       <div className="note">{baht(p.s)} <button className="sm" data-act="fire" data-id={p.id} aria-label={`เลิกจ้าง ${p.n}`}>เลิกจ้าง</button></div>
       <div style={{ gridColumn: '1/-1' }}>
         <label htmlFor={`as-${p.id}`} className="note">หน้าที่เดือนนี้{p.as === 'train' ? ` · เรียนแล้ว ${(p.tp as number) || 0}/2 เดือน` : ''}</label>
-        {onSubcontract(s, p.id) ? <p className="note" id={`as-${p.id}`}>ไปทำงานช่วงให้ผู้รับเหมาหลัก กลับมารับงานของเราได้ตั้งแต่ {mLab((s.sub as { until: number }).until + 1)}</p> : <AssignSelect p={p} opts={opts} />}
+        {onSubcontract(s, p.id) ? <p className="note" id={`as-${p.id}`}>ไปทำงานช่วงให้ผู้รับเหมาหลัก กลับมารับงานของเราได้ตั้งแต่ {mLab((s.sub as { until: number }).until + 1)}</p> : <AssignSelect p={p} opts={p.k >= 5 && p.as !== 'train' ? opts.filter(([k]) => k !== 'train') : opts} />}
       </div>
       <div className="bar"><i style={{ width: `${p.m}%`, background: `var(--${p.m < 45 ? 'red' : p.m < 60 ? 'yel' : 'teal'})` }} /></div>
     </div>

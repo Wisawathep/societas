@@ -58,6 +58,8 @@ describe('document pop-ups match the v10 build', async () => {
       const a = run(OLD, s, i, f), b = run(NEW, s, i, f);
       // agencies withhold 1%, not 3% (review 2026-12-22 M7)
       a.shown = a.shown.map((h, j) => (docs[j]![0] === 'con' && docs[j]![1] === 'district' ? h.replace('ลูกค้าหัก ณ ที่จ่าย 3%', 'ลูกค้าหัก ณ ที่จ่าย 1%') : h));
+      // a bill is a tax invoice only once it is paid (audit 2026-12-24 TX-11)
+      a.shown = a.shown.map((h, j) => (docs[j]![0] === 'inv' ? h.replace('ใบแจ้งหนี้ / ใบกำกับภาษี', s.inv[+docs[j]![1]! - 1].st === 'paid' ? 'ใบกำกับภาษี / ใบเสร็จรับเงิน' : 'ใบแจ้งหนี้') : h));
       expect(b, `docs ${i}`).toEqual(a);
       a.shown.forEach((h, j) => { if (h.includes('paper')) kinds.add(docs[j]![0]); });
     }

@@ -224,7 +224,7 @@ export function TaxDesk() {
                 return (
                   <tr key={f.id}>
                     <td><b>{T.code}</b> ของ {filingPeriod(f)}<br /><span className="note">{T.name}</span></td>
-                    <td>{f.late ? <span className="bad">เลยกำหนด {f.late} เดือน</span> : <>วันที่ {T.online} {mLab(f.due)}{T.paper !== T.online ? <><br /><span className="note">ยื่นกระดาษวันที่ {T.paper}</span></> : null}</>}</td>
+                    <td>{f.late ? <span className="bad">เลยกำหนด {f.late} เดือน</span> : <>วันที่ {T.online} {mLab(f.due)}{T.paper !== T.online ? <><br /><span className="note">ยื่นกระดาษวันที่ {T.paper}</span></> : null}{T.note ? <><br /><span className="note">{T.note}</span></> : null}</>}</td>
                     <td>{f.st === 'filed' || f.late ? baht(filingTotal(f)) : <span className="note">รู้เมื่อกรอกแบบ</span>}</td>
                     <td>{office || s.over ? null : <button className={`sm${f.late ? ' pri' : ''}`} onClick={() => { setOpen(f.id); setDone(null); }}>{f.st === 'filed' ? 'จ่ายเงิน' : 'เริ่มยื่น'}</button>}</td>
                   </tr>

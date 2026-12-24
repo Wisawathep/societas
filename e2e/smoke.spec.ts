@@ -61,10 +61,10 @@ test('React HQ panels render and assigning staff goes through legacy', async ({ 
   await expect(page.locator('#ap .apbox i')).toHaveCount(10);
   await expect(page.locator('#ap')).toContainText('ต้นทุนต่อแต้มงาน');
   await expect(page.locator('#deals .deal .steps i')).not.toHaveCount(0);
-  const sel = page.locator('#team select[data-as]').first();
+  const id = await page.locator('#team select[data-as]:has(option[value="train"])').first().getAttribute('data-as'); // no course for someone at skill 5
+  const sel = page.locator(`#team select[data-as="${id}"]`);
   await expect(sel).toBeAttached();
   await expect(page.locator('#team .person .av svg').first()).toBeAttached();
-  const id = await sel.getAttribute('data-as');
   await sel.evaluate((el: HTMLSelectElement) => { el.value = 'train'; el.dispatchEvent(new Event('change', { bubbles: true })); });
   await expect(page.locator(`#team label[for="as-${id}"]`)).toContainText('เรียนแล้ว 0/2 เดือน');
   await expect(sel).toHaveValue('train');

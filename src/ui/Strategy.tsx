@@ -1,13 +1,14 @@
 // Strategy screen, top part (legacy renderStrategy): profile, locked initial plan, the strategic
 // management cycle, plan-vs-actual variance and versioned strategic plans.
 import { legacyHelpers, useGame } from '../store/bridge';
+import { mLab } from '../engine/calendar';
 import { baht } from './format';
 import { OrgLevel, QuarterSplit } from './Org';
 import ceoJson from '../content/legacy/CEO_BG.json';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 interface Plan { v: number; m: number; strat: string; gm: number; rev: number; reason?: string; swot?: Record<string, string> }
-interface Hist { rev: number; dc?: number }
+interface Hist { m: number; rev: number; dc?: number }
 
 function Swot({ x }: { x?: Record<string, string> }) {
   if (!x || !Object.values(x).some(Boolean)) return <p className="note">ยังไม่ได้เขียน SWOT</p>;
@@ -27,8 +28,10 @@ export function Strategy() {
   if (!s || !P) return null;
   const plans = s.plans as Plan[], B0 = plans[0]!, cur = Hl.plan() as Plan, H = s.hist as Hist[];
   const rev = H.reduce((a, h) => a + h.rev, 0), dc = H.reduce((a, h) => a + (h.dc || 0), 0), avg = H.length ? rev / H.length : 0, gm = rev ? (rev - dc) / rev * 100 : 0;
-  const row = (n: string, a: number, b: number, c: number, f: (x: number) => string) => (
-    <tr><td>{n}</td><td>{f(a)}</td><td>{f(b)}</td><td><b>{H.length ? f(c) : '-'}</b></td><td className={H.length && c < b ? 'bad' : 'ok'}>{H.length ? (c >= b ? '+' : '') + f(c - b) : '-'}</td></tr>
+  // a new plan is judged on the months since it was made (audit 2026-12-24 EV-16)
+  const N = plans.length > 1 ? H.filter((h) => h.m >= cur.m) : H, r1 = N.reduce((a, h) => a + h.rev, 0), avg1 = N.length ? r1 / N.length : 0, gm1 = r1 ? (r1 - N.reduce((a, h) => a + (h.dc || 0), 0)) / r1 * 100 : 0;
+  const row = (n: string, a: number, b: number, c: number, x: number, f: (x: number) => string) => (
+    <tr><td>{n}</td><td>{f(a)}</td><td>{f(b)}</td><td><b>{H.length ? f(c) : '-'}</b></td>{plans.length > 1 ? <td><b>{N.length ? f(x) : '-'}</b></td> : null}<td className={N.length && x < b ? 'bad' : 'ok'}>{N.length ? (x >= b ? '+' : '') + f(x - b) : '-'}</td></tr>
   );
   const pct = (x: number) => Math.round(x) + '%';
   return (
@@ -72,9 +75,9 @@ export function Strategy() {
         <section className="pan">
           <h2><span className="ptitle">แผนเทียบผลจริง</span> <span className="note">Variance Analysis</span></h2>
           <table><tbody>
-            <tr><td></td><td>แผนตั้งต้น</td><td>แผนปัจจุบัน v{cur.v}</td><td>ผลจริง</td><td>ต่างจากแผนปัจจุบัน</td></tr>
-            {row('รายได้เฉลี่ยต่อเดือน', B0.rev, cur.rev, avg, baht)}
-            {row('กำไรขั้นต้น', B0.gm, cur.gm, gm, pct)}
+            <tr><td></td><td>แผนตั้งต้น</td><td>แผนปัจจุบัน v{cur.v}</td><td>ผลจริง{plans.length > 1 ? 'ทั้งเกม' : ''}</td>{plans.length > 1 ? <td>ผลจริงตั้งแต่ {mLab(cur.m)}</td> : null}<td>ต่างจากแผนปัจจุบัน</td></tr>
+            {row('รายได้เฉลี่ยต่อเดือน', B0.rev, cur.rev, avg, avg1, baht)}
+            {row('กำไรขั้นต้น', B0.gm, cur.gm, gm, gm1, pct)}
           </tbody></table>
           <p className="note">รายได้ = รายได้ตามงานที่ทำเสร็จ · กำไรขั้นต้น = รายได้ลบต้นทุนตรง (เงินเดือนคนที่ลงโครงการ OT ฟรีแลนซ์ และคนที่ไปรับงานช่วง) {H.length ? '· ข้อมูล ' + H.length + ' เดือน' : '· ยังไม่มีข้อมูล เล่นจบเดือนแรกก่อน'}</p>
           <button className="sm" data-act="card" data-id="variance">หลักคิด</button>

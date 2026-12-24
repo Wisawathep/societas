@@ -7,6 +7,7 @@ import { THM, cal, mLab, yr } from '../engine/calendar';
 import { personalIncomeTax, ssoCap } from '../engine/tax';
 import { baht } from './format';
 import { Html } from './Html';
+import { balanceSheet } from '../engine/balance';
 import { BalanceSheet } from './KnowledgePanels';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -55,7 +56,7 @@ export function Finance2() {
   const T = (k: 's' | 'se' | 'tx' | 'net' | 'er') => P.reduce((a, x) => a + (k === 's' ? x.p.s : x[k]), 0);
   const I = (s.inv as Inv[]) || [], open = I.filter((v) => v.st === 'open');
   const bk: [string, Inv[]][] = [['ยังไม่ครบกำหนด', open.filter((v) => v.due > s.month)], ['ครบกำหนดเดือนนี้', open.filter((v) => v.due === s.month)], ['เกินกำหนด 1 เดือน', open.filter((v) => s.month - v.due === 1)], ['เกินกำหนด 2 เดือนขึ้นไป', open.filter((v) => s.month - v.due >= 2)]];
-  const ar = open.reduce((a, v) => a + v.net, 0), r3 = (s.hist as Hist[]).slice(-3).reduce((a, h) => a + h.rev, 0), dso = r3 ? Math.round(ar / (r3 / 90)) : null;
+  const ar = open.reduce((a, v) => a + v.net, 0), dso = balanceSheet(s, H.client as never).ccc?.dso ?? null; // one DSO for both panels (audit 2026-12-24 FN-06)
   return (
     <>
       <section className="pan">
@@ -74,7 +75,7 @@ export function Finance2() {
         <button className="sm" data-act="card" data-id="payroll">หลักคิด</button>
       </section>
       <section className="pan">
-        <h2><span className="ptitle">Invoice</span> <span className="note">ใบแจ้งหนี้/ใบกำกับภาษีล่าสุด</span></h2>
+        <h2><span className="ptitle">Invoice</span> <span className="note">ใบแจ้งหนี้ล่าสุด ลูกค้าจ่ายแล้วจึงออกใบกำกับภาษี/ใบเสร็จรับเงิน</span></h2>
         {I.length ? (
           <div className="scroll"><table className="fin"><tbody>
             <tr><td>เลขที่</td><td>รายการ</td><td>ค่าบริการ</td><td>VAT 7%</td><td>ลูกค้าหัก ณ ที่จ่าย</td><td>รับจริง</td><td>สถานะ</td><td></td></tr>

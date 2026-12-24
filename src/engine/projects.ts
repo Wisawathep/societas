@@ -100,7 +100,8 @@ export const qaCapacity = (s: GameState, d: Deal) =>
  */
 export function projectV(s: GameState, d: Deal): number {
   const fx = orgEffects(s);
-  const a = activeDeals(s), first = a[0]?.id === d.id, mem = s.team.filter((p) => p.as === d.id);
+  // the founder codes on the first project that is not paused (audit 2026-12-24 PH-23)
+  const first = activeDeals(s).find((x) => !x.paused)?.id === d.id, mem = s.team.filter((p) => p.as === d.id);
   const sen = mem.some((p) => p.r === 'Senior Developer'), pm = mem.some((p) => p.r === 'Project Manager (PM)'), sa = mem.some((p) => p.r === 'System Analyst (SA)');
   let v = mem.reduce((x, p) => x + personV(s, p) * (sen && p.r === 'Junior Developer' && p.k <= 2 ? 1.25 : 1) * (newcomer(s, p, d) ? fx.newcomer : 1), 0)
     * (mem.some((p) => newcomer(s, p, d)) ? fx.teaching : 1) + (first ? ceoV(s) : 0);
@@ -206,6 +207,28 @@ function billTimeAndMaterial(s: GameState, d: Deal, cl: Client, lines: MonthClos
   addReceivable(s, d, cl, share, 'งานเพิ่มตามเวลาจริง (T&M)', s.month + (cl.pay || 1));
   d.crV = n(d.crV) + d.price * share;
   lines.push([`${cl.who}: สัญญาแบบ T&M วางบิลงานที่เพิ่มได้ ${Math.round(share * 100)}% ของราคา (เพดาน ${TM_CAP * 100}%)`, 0]);
+}
+
+/** Topics agreed at the kick-off: a risk review and a pre-mortem raise quality, the pre-mortem saves 3% of the work left. */
+export function kickOff(d: Deal, topics: readonly string[]) {
+  const p = d.proj!, ko: Record<string, true> = {};
+  for (const k of topics) ko[k] = true;
+  d.ko = ko;
+  if (ko.risk) p.q = clamp(p.q + 3, 20, 100);
+  if (ko.pre) { p.q = clamp(p.q + 2, 20, 100); p.effort = p.done + (p.effort - p.done) * 0.97; }
+}
+
+/** A government job is late once the month it is due has closed without it; private work, one month past the plan (audit 2026-12-24 EV-19). */
+export const deliveredLate = (d: Deal, m: number, gov: boolean): boolean =>
+  gov ? !!(d.due && m > d.due) : !!(d.proj?.planM && m > (n(d.proj.start) || n(d.wonM)) + d.proj.planM);
+
+/** Hire a freelancer for the month, on the project furthest behind. Kept on from last month they know the work: 6 points instead of 3 (audit 2026-12-24 PH-22). */
+export function hireFreelancer(s: GameState): boolean {
+  const f = s.freeRun as { m: number; id: string } | undefined, act = activeDeals(s).filter((d) => !d.paused);
+  const pool = act.length ? act : activeDeals(s), kept = f?.m === s.month - 1 ? pool.find((d) => d.id === f.id) : undefined;
+  const d = kept ?? pool.slice().sort((x, y) => x.proj!.done / x.proj!.effort - y.proj!.done / y.proj!.effort)[0]!;
+  s.freeUsed = true; s.freeTo = d.id; s.free = kept ? 6 : 3; s.freeRun = { m: s.month, id: d.id };
+  return !!kept;
 }
 
 /** Directive multipliers (legacy `dirVel`, `dirDebt`). */

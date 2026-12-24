@@ -106,6 +106,13 @@ function extraWork(s: GameState, d: Deal, v: string): number {
 function billExtra(s: GameState, d: Deal, a: number, e: EventEnv, after: number) {
   e.addRecv(d, a / d.price, EVENTS.xev.govcr!.w!.recv!, s.month + after); d.crV = num(d.crV) + a;
 }
+/** Months in the company; founders count from month 1. */
+const served = (s: GameState, p: Employee) => s.month - Math.max(1, num(p.h));
+/** A senior who has been here half a year asks to lead; the yearly leave starts after one year (audit 2026-12-24 EV-20). */
+const wantsLead = (s: GameState) => s.team.find((p) => p.r === 'Senior Developer' && p.k >= 4 && !p.lead && served(s, p) >= 6);
+const hasLeave = (s: GameState) => s.team.filter((p) => served(s, p) >= 12);
+/** What a client has paid so far, before VAT. */
+const paidBy = (s: GameState, id: string) => ((s.inv as { id: string; st: string; base: number }[] | undefined) ?? []).filter((v) => v.id === id && v.st === 'paid').reduce((a, v) => a + v.base, 0);
 const idle = (s: GameState) => s.team.filter((p) => !p.as);
 const pctDone = (d: Deal) => Math.round((d.proj!.done / d.proj!.effort) * 100);
 
@@ -118,7 +125,8 @@ const XDEF: Record<string, Def> = {
     fx: {
       war: (s, ev, e) => { activeProjects(s).forEach((d) => (d.proj!.done = Math.max(0, d.proj!.done - 1.5))); e.rp(3); return 'war'; },
       queue: (s, ev, e) => { e.rp(-6); return 'queue'; },
-      blame: (s, ev, e) => { e.rp(-10); s.ma = ((s.ma as Ma[]) || []).filter((m) => !(m.id === ev.t && e.rng() < 0.5)); return 'blame'; },
+      blame: (s, ev, e) => { e.rp(-10); s.ma = ((s.ma as Ma[]) || []).filter((m) => !(m.id === ev.t && m.fee > 0 && e.rng() < 0.5)); // the free warranty stays our duty (audit 2026-12-24 EV-22)
+        return 'blame'; },
     },
   },
   ipask: {
@@ -149,8 +157,8 @@ const XDEF: Record<string, Def> = {
     },
   },
   promote: {
-    c: (s) => s.team.length >= 4 && s.team.some((p) => p.r === 'Senior Developer' && p.k >= 4 && !p.lead),
-    t: (s) => s.team.find((p) => p.r === 'Senior Developer' && p.k >= 4 && !p.lead)!.id,
+    c: (s) => s.team.length >= 4 && !!wantsLead(s),
+    t: (s) => wantsLead(s)!.id,
     v: (s, ev) => ({ name: person(s, ev.t!).n }),
     fx: {
       trial: (s, ev) => { const p = person(s, ev.t!); p.lead = 1; titled(s, p, 'mgmt'); mor(p, 8); p.s = Math.round(p.s * 1.05); return ['trial', { name: p.n }]; },
@@ -160,10 +168,10 @@ const XDEF: Record<string, Def> = {
     },
   },
   leavereq: {
-    c: (s) => s.month > 12 && activeProjects(s).length > 0 && s.team.length >= 2, t: (s, e) => pick(e.rng, s.team).id,
+    c: (s) => activeProjects(s).length > 0 && s.team.length >= 2 && hasLeave(s).length > 0, t: (s, e) => pick(e.rng, hasLeave(s)).id,
     v: (s, ev) => ({ name: person(s, ev.t!).n }),
     fx: {
-      approve: (s, ev) => { const d = activeProjects(s)[0]; if (d) d.proj!.done = Math.max(0, d.proj!.done - 1); mor(person(s, ev.t!), 6); return 'approve'; },
+      approve: (s, ev) => { const p = person(s, ev.t!), d = activeProjects(s).find((x) => x.id === p.as); if (d) d.proj!.done = Math.max(0, d.proj!.done - 1); mor(p, 6); return d ? 'approve' : 'approve.idle'; },
       shift: (s, ev, e) => { e.xcost(EVENTS.xev.leavereq!.w!.ticket!, 3000); mor(person(s, ev.t!), -2); return 'shift'; },
       deny: (s, ev) => { mor(person(s, ev.t!), -14); s.team.forEach((x) => mor(x, -3)); return 'deny'; },
     },
@@ -227,11 +235,12 @@ const XDEF: Record<string, Def> = {
     fx: {
       kt: (s, ev) => { const p = person(s, ev.t!); p.leaving = s.month + 1; return ['kt', { name: p.n }]; },
       counter: (s, ev, e) => { const p = person(s, ev.t!); if (e.rng() < clamp(0.2 + p.m / 160, 0.25, 0.8)) { p.s = Math.round(p.s * 1.2); mor(p, 10); return ['counter', { name: p.n }]; } p.leaving = s.month + 1; return ['counter.no', { name: p.n }]; },
-      let: (s, ev) => {
+      let: (s, ev, e) => {
         const p = person(s, ev.t!), pd = deal(s, String(p.as));
         s.team = s.team.filter((x) => x.id !== p.id);
         if (pd && pd.proj) pd.proj.done = Math.max(0, pd.proj.done - 3);
-        return ['let', { name: p.n }];
+        e.xcost(EVENTS.xev.resign!.w!.pay!, p.s); // the notice was 30 days: pay runs to that day (audit 2026-12-24 PH-25)
+        return ['let', { name: p.n, a: e.money(p.s) }];
       },
     },
   },
@@ -268,10 +277,12 @@ const XDEF: Record<string, Def> = {
       finish: (s, ev, e) => { e.rp(2); return 'finish'; },
       stop: (s, ev, e) => {
         const d = deal(s, ev.t!)!, w = EVENTS.xev.sunk!.w!;
-        d.proj!.q = 30; e.rp(-15); e.xcost(w.refund!, d.price * 0.1);
+        // money the client never paid cannot be given back (audit 2026-12-24 EV-22)
+        const back = Math.round(Math.min(d.price * 0.1, paidBy(s, d.id)));
+        d.proj!.q = 30; e.rp(-15); if (back) e.xcost(w.refund!, back);
         // review logic.md M3: revenue already booked that will never be paid is written off
         closeOut(s, d, e.client(d.id)!, w.writeoff!); e.learn('baddebt');
-        return ['stop', { a: e.money(d.price * 0.1) }];
+        return back ? ['stop', { a: e.money(back) }] : 'stop.none';
       },
     },
   },
@@ -416,7 +427,7 @@ export function baseEvent(s: GameState, k: string, v: string, e: EventEnv): stri
         if (v === 'counter') { lead.s = Math.round(lead.s * 1.2); lead.m = Math.max(lead.m, 80); } else lead.m = Math.max(lead.m, 88);
         return R(v, { name: lead.n });
       }
-      s.team = s.team.filter((p) => p !== lead); all(-8); return R(v === 'let' ? 'let' : v + '.no', { name: lead.n });
+      s.team = s.team.filter((p) => p !== lead); all(-8); return R(v === 'let' ? 'let' : v === 'counter' && lead.m >= 60 ? 'counter.no.fine' : v + '.no', { name: lead.n });
     case 'investor':
       e.learn('dilution');
       if (v === 'honest') { e.repAdj(3, 'bank', w.honest!); if (!s.leads.length) return R('honest.no'); e.addLead(String(s.leads[0])); return R('honest'); }

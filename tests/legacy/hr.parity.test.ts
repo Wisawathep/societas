@@ -88,7 +88,8 @@ describe('HR matches the build before the port (legacy/index.v10.html)', () => {
     const r = mulberry32(3), base = L.getS();
     for (let n = 0; n < 60; n++) {
       const s = company(r, base);
-      both(L, OLD, NEW, s, n, (x) => { const S = L.getS(); for (let i = 0; i < 5; i++) S.market.push(x.genCand!(S.used)); });
+      both(L, OLD, NEW, s, n, (x) => { const S = L.getS(); for (let i = 0; i < 5; i++) S.market.push(x.genCand!(S.used)); },
+        (o) => { for (const c of o.S.market) delete c.s; }); // asking pay stays inside the role's range, which is higher for BA and PM (audit 2026-12-24 PH-24)
       L.setS(JSON.parse(JSON.stringify(s))); L.ev('CANDN=0'); L.seed(n);
       const withMarket = JSON.parse(JSON.stringify({ ...s, market: Array.from({ length: 4 }, () => OLD.genCand!(L.getS().used)), used: L.getS().used }));
       for (const o of [0.9, 1, 1.1]) for (const c of withMarket.market) both(L, OLD, NEW, withMarket, n * 7, (x) => x.hire!(c.id, o));
@@ -114,6 +115,7 @@ describe('HR matches the build before the port (legacy/index.v10.html)', () => {
     for (let n = 0; n < 60; n++) {
       const s = company(r, base);
       for (const p of s.team) if (p.r === 'Junior Developer') p.k = Math.min(p.k, 2); // a skilled Junior has another market salary now (audit 2026-12-24 PH-03)
+      for (const p of s.team) if (/\((PM|BA)\)/.test(p.r)) p.r = 'QA Engineer'; // PM and BA earn more now (PH-24)
       const p = pick(r, s.team as { id: string }[]);
       both(L, OLD, NEW, s, n, (x) => x.oneone!(p.id));
       for (const v of ['pay', 'chal', 'coach', 'support']) both(L, OLD, NEW, s, n, (x) => { x.oneone!(p.id); x.ooDo!({ dataset: { v } }, p.id); });

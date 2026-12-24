@@ -45,7 +45,7 @@ export function ProjectCard({ d }: { d: CardDeal }) {
   const H = legacyHelpers();
   const p = H.viewP(d) as Proj, c = H.client(d.id) as { name: string; type: string }, st = H.pstat(d) as { s: string; c: string; known?: boolean; spi?: number | null }, v = deliveryV(s, d as unknown as Deal, c as Client);
   const rem = p.effort - p.done, eta = v > 0 ? s.month + Math.ceil(rem / v) - 1 : null;
-  const st0 = p.start || d.wonM || s.month, pe = st0 + (p.planM || 3) - 1, due = c.type.startsWith('gov') && d.due ? d.due - 1 : pe;
+  const st0 = p.start || d.wonM || s.month, pe = st0 + (p.planM || 3) - 1, due = c.type.startsWith('gov') && d.due ? d.due : pe;
   const team = s.team as unknown as Person[];
   const mem = team.filter((x) => x.as === d.id), others = team.filter((x) => x.as !== d.id && !onSubcontract(s, x.id));
   const t = TERMS[String(d.term)] || { d: 0, m: 0.4, f: 0.3 };

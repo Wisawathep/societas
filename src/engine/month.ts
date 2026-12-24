@@ -8,13 +8,13 @@
 // events) come in through MonthEnv, so the legacy game passes its own functions and tests
 // can pass fakes.
 import { CFG } from './config';
-import { cal } from './calendar';
+import { cal, yr } from './calendar';
 import { clamp, type Rng } from './rng';
 import { whtRate } from './tax';
-import { outflow, type MonthClose, type Receivable } from './finance';
+import { outflow, type MonthClose, type Receivable, type YearRow } from './finance';
 import { burnoutDue, lateInvoice } from './events';
 import { investXp } from './org';
-import { avgMorale, closeOut, misfit, type Client, type Deal, type Ma } from './projects';
+import { activeDeals, avgMorale, closeOut, misfit, type Client, type Deal, type Ma } from './projects';
 import { growSkill, pickLeaver } from './people';
 import { repSegment } from './reputation';
 import type { Employee, GameState } from './state';
@@ -202,11 +202,14 @@ export function phase2Offers(s: GameState, e: Pick<MonthEnv, 'rng' | 'dirOn'>, p
 // ---------- outcome scores ----------
 
 /** Outcome scores (finance runway, utilization, morale) and the low-runway month count. */
+/** Everyone booked is no waste in a team of up to 4 that works no overtime (audit 2026-12-24 PH-20). */
+const fullButFine = (s: GameState, util: number) => util > 90 && s.team.length <= 4 && !activeDeals(s).some((d) => d.proj!.ot);
+
 export function scoreOutcomes(s: GameState, util: number, outc: (k: string, v: number) => void) {
   const o = outflow(s), rw = o ? s.cash / o : 9;
   if (rw < 2) s.lowRw = num(s.lowRw) + 1;
   outc('fin', rw >= 3 ? 80 : rw >= 1.5 ? 50 : 20);
-  outc('ops', util >= 60 && util <= 90 ? 80 : util >= 40 ? 55 : 30);
+  outc('ops', (util >= 60 && util <= 90) || fullButFine(s, util) ? 80 : util >= 40 ? 55 : 30);
   outc('people', avgMorale(s));
 }
 
@@ -214,6 +217,8 @@ export function scoreOutcomes(s: GameState, util: number, outc: (k: string, v: n
 
 /** Turn the page: next month, fresh action points (one less with the diversification growth). */
 export function nextMonth(s: GameState) {
+  // what was billed while closing the month carries that month, not the next one (audit 2026-12-24 FN-07)
+  for (const r of s.recv as Receivable[]) if (!r.no) r.im ??= s.month;
   s.month++;
   s.ap = CFG.AP - ((s.growth as { k?: string } | null)?.k === 'div' ? 1 : 0);
 }
@@ -233,6 +238,9 @@ export function resetMonth(s: GameState) {
   s.asSnap = Object.fromEntries(s.team.map((p) => [p.id, p.as || '']));
   bonusFade(s);
   // names of people who did not join are free again (audit 2026-12-24 PH-14)
+  // the year's record shows the company after its last month (audit 2026-12-24 BL-05)
+  const Y = cal(s.month) === 1 ? (s.years as YearRow[] | undefined)?.at(-1) : undefined;
+  if (Y && Y.y === yr(s.month - 1)) { Y.team = s.team.length; Y.rep = s.rep; }
   s.used = [...s.team, ...((s.market as { n: string }[] | undefined) ?? [])].map((p) => p.n);
 }
 

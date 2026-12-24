@@ -6,7 +6,8 @@ import { fresh } from '../../src/engine/state';
 import { mulberry32, pick } from '../../src/engine/rng';
 
 const L = legacy();
-const ROLES = ['Project Manager (PM)', 'Business Analyst (BA)', 'System Analyst (SA)', 'Junior Developer', 'Senior Developer', 'DevOps Engineer', 'QA Engineer', 'UX/UI Designer', 'Account Manager', 'Old Role'];
+// PM and BA earn more now (audit 2026-12-24 PH-24)
+const ROLES = ['System Analyst (SA)', 'Junior Developer', 'Senior Developer', 'DevOps Engineer', 'QA Engineer', 'UX/UI Designer', 'Account Manager', 'Old Role'];
 
 describe('people metrics match legacy', () => {
   it('on 2000 random employees', () => {

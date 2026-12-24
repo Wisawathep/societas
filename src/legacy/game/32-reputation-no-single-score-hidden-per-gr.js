@@ -17,7 +17,7 @@ const rp=(x,s)=>repAdj(x,s||REPCTX,REPWHY);
 function repCtxOf(k,e){return ENGINE.eventAudience(k,(EVX[k]||[])[1],e&&CLIENTS[e.t]?e.t:'')}
 const rLv=ENGINE.repLevel;
 // ----- portfolio and reference letters -----
-function portAdd(d,c,p){repInit();const sg=mseg(c),late=c.type.startsWith('gov')?!!(d.due&&S.month>d.due):!!(p.planM&&S.month-p.start+1>p.planM+1);
+function portAdd(d,c,p){repInit();const sg=mseg(c),late=ENGINE.deliveredLate(d,S.month,c.type.startsWith('gov'));
  const term=!!d.termd,ok=!term&&p.q>=55,sat=term||p.q<55||(late&&p.q<70)?'bad':p.q>=72&&!late?'fan':'ok';
  S.port.push({id:d.id,n:c.name,who:c.who,seg:sg,v:Math.round(d.price||0),m:S.month,q:Math.round(p.q),ok,late,sat,trust:ok&&(sg==='govs'||sg==='corp'),wom:0});
  if(ok){learn('reflet');mail(c.who,sg==='govs'?'gov':'client',`หนังสือรับรองผลงาน: ${c.name}`,`ขอรับรองว่าบริษัท ${S.profile.name} ได้ดำเนินงาน ${c.name} มูลค่าสัญญา ${B(d.price||0)} แล้วเสร็จ${late?' (ส่งมอบล่าช้ากว่ากำหนด)':' ตามสัญญา'}\nเอกสารนี้ใช้แนบเป็นผลงานในการเสนอราคาครั้งต่อไปได้`)}}
