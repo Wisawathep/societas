@@ -45,7 +45,7 @@ function negotiate(v){
  win(d);modal('',{k:'signed',msg,price:d.price,term:d.term,wht:c.type==='govs'?'gov':d.ewht&&ewhtOn()?'ewht':'priv'});
 }
 function win(d){
- const c=CLIENTS[d.id],lib=libF(c);
+ const c=CLIENTS[d.id],lib=ENGINE.libFactor(S,mseg(c));
  const bench=ENGINE.startContract(S,d,c,rnd,{repAdj:(x,s,w)=>repAdj(x,s,w),news:(k,x)=>newsAdd(k,x),learn,addRecv:(a,p,l,m)=>addRecv(a,p,l,m),money:B,lib,dcPt:dcPt(),strategy:plan().strat,ewhtOn:ewhtOn()});
  if(lib<1)log(`ใช้โค้ดจากคลังของบริษัท งาน ${projName(d.id)} ลดลง ${Math.round((1-lib)*100)}%`);
  log(`เซ็นสัญญากับ ${c.who} มูลค่า ${B(d.price)}`);learn('wht');mail(c.who,c.type.startsWith('gov')?'gov':'client',`ยืนยันการว่าจ้าง: ${c.name}`,`ยินดีเริ่มงานร่วมกันครับ มูลค่าสัญญา ${B(d.price)} (${ENGINE.vatIncluded(c)?'รวม VAT แล้ว':'ไม่รวม VAT'})\nรบกวนนัดประชุม Kick-off เพื่อยืนยันขอบเขตและเกณฑ์ตรวจรับ`,{need:true,chk:'ko:'+d.id,act:{l:'ประชุม Kick-off (1)',a:'kickoff',id:d.id}});

@@ -6,11 +6,13 @@
 import { legacyHelpers, useGame } from '../store/bridge';
 import { mLab } from '../engine/calendar';
 import { onSubcontract } from '../engine/finance';
-import { netPrice, vatIncluded } from '../engine/projects';
+import { netPrice, vatIncluded, type Client, type Deal } from '../engine/projects';
+import { deliveryV } from '../engine/work';
 import termsJson from '../content/legacy/TERMS.json';
 import { baht } from './format';
 import { Html } from './Html';
 import { Avatar } from './Portraits';
+import { WorkControl } from './WorkControl';
 
 const TERMS = termsJson as Record<string, { d: number; m: number; f: number }>;
 const CR_LABEL: Record<string, string> = { free: 'ทำให้ฟรี', crq: 'ทำเป็น CR คิดเงินเพิ่ม', later: 'เลื่อนไปเฟส 2' };
@@ -41,7 +43,7 @@ export function BurnChart({ p }: { p: Proj }) {
 export function ProjectCard({ d }: { d: CardDeal }) {
   const s = useGame()!;
   const H = legacyHelpers();
-  const p = H.viewP(d) as Proj, c = H.client(d.id) as { name: string; type: string }, st = H.pstat(d) as { s: string; c: string; known?: boolean; spi?: number | null }, v = H.projV(d);
+  const p = H.viewP(d) as Proj, c = H.client(d.id) as { name: string; type: string }, st = H.pstat(d) as { s: string; c: string; known?: boolean; spi?: number | null }, v = deliveryV(s, d as unknown as Deal, c as Client);
   const rem = p.effort - p.done, eta = v > 0 ? s.month + Math.ceil(rem / v) - 1 : null;
   const st0 = p.start || d.wonM || s.month, pe = st0 + (p.planM || 3) - 1, due = c.type === 'gov' && d.due ? d.due - 1 : pe;
   const team = s.team as unknown as Person[];
@@ -105,6 +107,7 @@ export function ProjectCard({ d }: { d: CardDeal }) {
           </select>
         </>
       ) : null}
+      <WorkControl d={d as unknown as Deal} />
       <h3 style={{ marginTop: 12 }}>Change Request</h3>
       {(d.crs || []).length ? (
         <table><tbody>{d.crs!.map((r, i) => <tr key={i}><td>เดือน {r.m}: {CR_LABEL[r.v] || r.v}</td><td>{r.v === 'later' ? '-' : '+' + r.e + ' แต้มงาน'}</td></tr>)}</tbody></table>

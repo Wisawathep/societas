@@ -128,3 +128,11 @@ button.mrow:hover:not(:disabled) .note{color:#333}
 /* customer understanding brief (src/ui/Brief.tsx) */
 .brrow{border-top:1px solid #3a3a3a;padding:10px 0}.brrow p{margin:0 0 6px}.brset{display:flex;flex-wrap:wrap;gap:6px}
 .brkey{list-style:none;padding:0;margin:8px 0 12px;font-size:14px}.brkey li{margin:3px 0}.brkey b{color:var(--yel)}
+
+/* AI use and checks on the project card, code library (src/ui/WorkControl.tsx, LibraryPanel.tsx) */
+.wctl{margin-top:12px}
+.wcrow{display:grid;grid-template-columns:minmax(150px,1fr) minmax(0,1.6fr) minmax(0,1.6fr);gap:6px 14px;align-items:center;margin:8px 0}
+.wcrow select{width:100%;min-width:0}
+.wcrow label{margin:0}.wcrow .note{margin:0}
+.wctl .kv{margin:8px 0}
+@media(max-width:760px){.wcrow{grid-template-columns:minmax(0,1fr);margin:12px 0}.wctl .kv{grid-template-columns:repeat(2,minmax(0,1fr))}}

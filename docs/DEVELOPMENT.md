@@ -123,6 +123,17 @@ bundle, so eval sees the engine version; `clashPrelude()` puts today's legacy de
     Screens: `src/ui/side/Sim.tsx` (`tests/legacy/sim-ui.parity.test.ts`: every tab after each random move,
     brief and debrief); legacy file 31 keeps only state, thin rule wrappers and the click handler.
 
+## AI-assisted work, checks by risk, code library (new feature, 2026-12-24)
+
+Per project (`src/engine/work.ts`, texts `src/content/work.json`, UI `src/ui/WorkControl.tsx`), kept on `deal.proj`:
+`ai` (0-2), `aiS` (month it started), `ship` (let unreviewed output through), `aiq` (points waiting for review), `raw`
+(points let through), `ctl` (check level for low/medium/high risk work; absent = standard) and `risk` (project risk when
+`ctl` was set). Without choices a project works exactly as before, and nothing here draws random numbers.
+`projectV` includes the speed of the checks; `deliveryV` adds AI output, limited by review capacity.
+Code library (`src/engine/library.ts`, `src/ui/LibraryPanel.tsx`): `S.lib` counts modules as before, `S.libQ` is the
+condition per segment (absent = 100) and `S.libOwn` the caretaker's employee id. Balance numbers are estimates, except the
+AI seat prices (list prices, November 2026).
+
 ## Side Story role stories (new feature, 2026-12-22)
 
 Each of the 8 roles has a story from the story doc (https://claude.ai/artifact/M1a1k3NS157yz4r5XbLrJq):
