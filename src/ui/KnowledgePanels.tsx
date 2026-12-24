@@ -25,14 +25,14 @@ export function Bottleneck() {
 const RR_LABEL: Record<string, string> = { reduce: 'ลดความเสี่ยง', transfer: 'โอนความเสี่ยง', accept: 'ยอมรับ' };
 
 /** Response buttons for one risk, or the response chosen in the last 2 months (legacy rrHTML). */
-export function RiskResponse({ c }: { c: string }) {
-  const H = legacyHelpers(), done = H.rrDone(c);
+export function RiskResponse({ c, p }: { c: string; p?: string }) {
+  const H = legacyHelpers(), done = H.rrDone(p ? `${c}:${p}` : c);
   if (done) return <><br /><span className="tag ok">รับมือแล้ว: {RR_LABEL[done.k]} ({done.m})</span></>;
   return (
     <><br /><span className="rract">
-      <button className="sm" data-act="rr" data-id={c} data-v="reduce" title="ใช้ 1 แต้มลงมือลดโอกาสหรือผลกระทบของความเสี่ยงนี้">ลดความเสี่ยง (1 แต้ม)</button>
-      {H.rrTransfer(c) ? <button className="sm" data-act="rr" data-id={c} data-v="transfer" title="ส่งความเสี่ยงให้คนอื่นรับแทน เช่น ขายลูกหนี้ จ้างพาร์ทเนอร์ มีค่าใช้จ่าย">โอนความเสี่ยง</button> : null}
-      <button className="sm" data-act="rr" data-id={c} data-v="accept" title="รับรู้และเฝ้าดู ไม่ทำอะไรเพิ่ม">ยอมรับไว้</button>
+      <button className="sm" data-act="rr" data-id={c} data-p={p} data-v="reduce" title="ใช้ 1 แต้มลงมือลดโอกาสหรือผลกระทบของความเสี่ยงนี้">ลดความเสี่ยง (1 แต้ม)</button>
+      {H.rrTransfer(c) ? <button className="sm" data-act="rr" data-id={c} data-p={p} data-v="transfer" title="ส่งความเสี่ยงให้คนอื่นรับแทน เช่น ขายลูกหนี้ จ้างพาร์ทเนอร์ มีค่าใช้จ่าย">โอนความเสี่ยง</button> : null}
+      <button className="sm" data-act="rr" data-id={c} data-p={p} data-v="accept" title="รับรู้และเฝ้าดู ไม่ทำอะไรเพิ่ม">ยอมรับไว้</button>
     </span></>
   );
 }

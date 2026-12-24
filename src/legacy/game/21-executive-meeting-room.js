@@ -37,7 +37,7 @@ function advise(){
  const act=actDeals(),bench=S.team.filter(p=>!p.as);
  if(bench.length&&S.team.length){const c=bench.reduce((a,p)=>a+p.s,0);T.push([act.length?2:1,`${bench.length} คนไม่มีงานที่เก็บเงินได้`,`เงินเดือนรวม ${B(c)}/เดือน จ่ายโดยไม่มีรายได้ ${act.length?'ย้ายไปช่วยโครงการ':'ใช้ช่วงนี้ฝึกทักษะหรือช่วยขาย'} ได้ที่หน้าทีม`,'util'])}
  act.forEach(d=>{const m=S.team.filter(p=>p.as===d.id);if(m.length>=3&&!m.some(p=>p.r==='Project Manager (PM)'))T.push([1,`โครงการ ${projName(d.id)} มี ${m.length} คนแต่ไม่มี PM`,'งานประสานงานจะกินเวลาคนเขียนโค้ด ทีม 3 คนขึ้นไปควรมีคนดูแลขอบเขตและเวลา','roles']);
-  if(CLIENTS[d.id].type==='gov'&&d.due&&d.proj&&d.due-S.month<=1&&d.proj.done<d.proj.effort)T.push([3,'งานรัฐ '+projName(d.id)+' ใกล้ครบกำหนด','ส่งช้าโดนปรับ 0.1% ของค่าจ้างต่อวัน พิจารณา OT ฟรีแลนซ์ หรือเจรจาขอขยายเวลาพร้อมเหตุผล','scope'])});
+  if(ENGINE.vatIncluded(CLIENTS[d.id])&&d.due&&d.proj&&d.due-S.month<=1&&d.proj.done<d.proj.effort)T.push([3,'งานรัฐ '+projName(d.id)+' ใกล้ครบกำหนด','ส่งช้าโดนปรับ 0.1% ของค่าจ้างต่อวัน พิจารณา OT ฟรีแลนซ์ หรือเจรจาขอขยายเวลาพร้อมเหตุผล','scope'])});
  {const neg=forecast().find(r=>r.end<0);if(neg)T.push([neg.m-S.month<=2?3:2,`Forecast: เงินสดจะติดลบเดือน ${neg.m}`,'ดูรายละเอียดที่ห้องประชุม แล้ววางแผนหาเงินเข้าหรือลดเงินออกตั้งแต่ตอนนี้','forecast'])}
  act.forEach(d=>{const st=pstat(d);if(st.known&&st.real===2)T.push([2,`${projName(d.id)} ช้ากว่าแผน (SPI ${st.spi.toFixed(2)})`,'พิจารณาลดขอบเขตกับลูกค้า เพิ่มคน หรือขอขยายเวลา ก่อนกระทบงวดเงิน','evm'])});
  if((S.vatDue||0)>0)T.push([1,`กันเงิน VAT ${B(S.vatDue)} ไว้นำส่งเดือนหน้า`,'VAT ที่รับมาเป็นเงินของรัฐ ไม่ใช่รายได้','vat']);

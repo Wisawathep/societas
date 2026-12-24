@@ -12,6 +12,7 @@ import { cal } from './calendar';
 import { clamp, type Rng } from './rng';
 import { whtRate } from './tax';
 import { outflow, type MonthClose, type Receivable } from './finance';
+import { burnoutDue, lateInvoice } from './events';
 import { investXp } from './org';
 import { avgMorale, closeOut, type Client, type Deal, type Ma } from './projects';
 import { repSegment } from './reputation';
@@ -86,6 +87,7 @@ export function teamMonth(s: GameState, act: readonly Deal[]): { busy: number; u
 /** OT is per month; people on a finished project go back to the bench. */
 export function releaseFinished(s: GameState, act: readonly Deal[]) {
   for (const d of act) {
+    if (d.proj!.ot) d.otM = s.month; // the weekend event asks about it next month (audit 2026-12-24 EV-03)
     d.proj!.ot = false;
     if (d.proj!.done >= d.proj!.effort) for (const p of s.team) if (p.as === d.id) p.as = '';
   }
@@ -227,7 +229,8 @@ export interface EventPick { k: string; t?: unknown }
 
 /**
  * The month's event (legacy end of endMonth): a forced government-term event, the investor
- * meeting (months 7 and 12 with equity), or a 75% draw from every event whose condition holds.
+ * meeting (months 7 and 12 with equity), a worn-out team (at most every 3 months; it used to hide
+ * everything else, audit 2026-12-24 PH-01), or a 75% draw from every event whose condition holds.
  * Events seen in the last 10 months are skipped. Sets s.event and the flags the event needs.
  */
 export function drawEvent(s: GameState, e: Pick<MonthEnv, 'rng' | 'client'>, xev: Readonly<Record<string, ExtraEvent>>) {
@@ -238,7 +241,7 @@ export function drawEvent(s: GameState, e: Pick<MonthEnv, 'rng' | 'client'>, xev
   if (star && s.month >= 3 && !(s.poached && s.month - num(s.poachM) < 12)) pool.push('poach');
   // change requests on government contracts are a different event (govcr; review 2026-12-22 LG-16)
   if (deals(s).some((d) => d.stage === 'won' && !e.client(d.id)?.type.startsWith('gov') && d.proj && d.proj.done < d.proj.effort)) pool.push('cr');
-  if ((s.recv as Receivable[]).some((r) => r.m <= s.month + 1 && r.id !== 'startup') && !(has(s, 'Account Manager') && e.rng() < 0.5)) pool.push('late');
+  if (lateInvoice(s) && !(has(s, 'Account Manager') && e.rng() < 0.5)) pool.push('late');
   if (st && st.stage === 'won' && !st.evented && !st.bust && !st.termd && s.month >= num(st.wonM) + 2) { pool.push('startupcash'); pool.push('startupcash'); }
   const ds = deal(s, 'district');
   if (ds && ds.stage === 'won' && !ds.evented && s.month >= num(ds.wonM) + 2) pool.push('pdpa');
@@ -249,6 +252,7 @@ export function drawEvent(s: GameState, e: Pick<MonthEnv, 'rng' | 'client'>, xev
   }
   if (xev.govterm?.c()) { const ev: EventPick = { k: 'govterm' }; s.event = ev; ev.t = xev.govterm.t?.(); }
   else if (s.equity && (s.month === 7 || s.month === 12)) s.event = { k: 'investor' };
+  else if (burnoutDue(s)) { s.event = { k: 'burnout' }; s.evSeen = { ...seen, burnout: s.month }; }
   else if (pool.length && e.rng() < 0.75) {
     const k = pool[Math.floor(e.rng() * pool.length)]!;
     const ev: EventPick | null = { k };

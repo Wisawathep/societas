@@ -1,6 +1,6 @@
 // Monthly quiz: which question comes next, the numbers in it and the order of its answers.
 // Texts live in src/content/quiz.json; `live` questions use the company's own figures.
-import { baht, burn, outflow } from './finance';
+import { baht, burn, employerSso, outflow } from './finance';
 import { topSegment } from './growth';
 import { clamp, pick, type Rng } from './rng';
 import type { GameState } from './state';
@@ -38,7 +38,9 @@ function liveAnswer(s: GameState, k: string, co: QuizCompany): { a: string; w: s
     return { a: money(cost / (1 - gm)), w: [1 + gm, 1, 1 + gm / 2].map((x) => money(cost * x)), v: { ...v, cost: baht(cost) } };
   }
   if (k === 'f5') {
-    const f = burn(s);
+    // gross margin already pays the people on projects, so only the rest is fixed cost (audit 2026-12-24 EV-06)
+    const on = new Set(((s.deals ?? []) as { id: string; stage: string }[]).filter((d) => d.stage === 'won').map((d) => d.id));
+    const f = burn(s) - s.team.filter((p) => on.has(p.as ?? '')).reduce((a, p) => a + p.s + employerSso(p, s.month), 0);
     return { a: money(f / gm), w: [1, 1 + gm, gm, 2 + gm].map((x) => money(f * x)), v: { ...v, fixed: baht(f) } };
   }
   const keys = Object.keys(co.seg), top = topSegment(s.mkt as Record<string, unknown> | undefined, keys);

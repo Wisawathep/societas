@@ -14,7 +14,7 @@ function repSync(){S.rep=repAll()}
 function repAdj(x,s,why,sev){if(!x)return;repInit();s=segOf(s);const r=ENGINE.remember(S,x,s,String(why||REPWHY||'เหตุการณ์ที่ผ่านมา'),sev);
  if(r.negbias)learn('negbias');if(r.news)newsAdd('news','ข่าวในวงการ: '+String(why||REPWHY||'บริษัทถูกพูดถึงในทางลบ'))}
 const rp=(x,s)=>repAdj(x,s||REPCTX,REPWHY);
-function repCtxOf(k,e){const f=(EVX[k]||[])[1];if(f==='team')return 'talent';if(f==='inv')return 'bank';if(f==='gov')return 'govs';return e&&e.t&&CLIENTS[e.t]?e.t:'all'}
+function repCtxOf(k,e){return ENGINE.eventAudience(k,(EVX[k]||[])[1],e&&CLIENTS[e.t]?e.t:'')}
 const rLv=ENGINE.repLevel;
 // ----- portfolio and reference letters -----
 function portAdd(d,c,p){repInit();const sg=mseg(c),late=c.type.startsWith('gov')?!!(d.due&&S.month>d.due):!!(p.planM&&S.month-p.start+1>p.planM+1);

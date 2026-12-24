@@ -45,7 +45,7 @@ export function ProjectCard({ d }: { d: CardDeal }) {
   const H = legacyHelpers();
   const p = H.viewP(d) as Proj, c = H.client(d.id) as { name: string; type: string }, st = H.pstat(d) as { s: string; c: string; known?: boolean; spi?: number | null }, v = deliveryV(s, d as unknown as Deal, c as Client);
   const rem = p.effort - p.done, eta = v > 0 ? s.month + Math.ceil(rem / v) - 1 : null;
-  const st0 = p.start || d.wonM || s.month, pe = st0 + (p.planM || 3) - 1, due = c.type === 'gov' && d.due ? d.due - 1 : pe;
+  const st0 = p.start || d.wonM || s.month, pe = st0 + (p.planM || 3) - 1, due = c.type.startsWith('gov') && d.due ? d.due - 1 : pe;
   const team = s.team as unknown as Person[];
   const mem = team.filter((x) => x.as === d.id), others = team.filter((x) => x.as !== d.id && !onSubcontract(s, x.id));
   const t = TERMS[String(d.term)] || { d: 0, m: 0.4, f: 0.3 };
@@ -57,7 +57,7 @@ export function ProjectCard({ d }: { d: CardDeal }) {
     <section className="pan">
       <h2><span className="ptitle">{H.projName(d.id)}</span> <span className={`tag ${st.c}`}>{st.s}{st.known ? '' : ' · ทีมรายงาน'}</span></h2>
       <p className="note">
-        {c.name} · มูลค่า {baht(d.price)} · เริ่ม {mLab(st0)} · แผน {p.planM || '-'} เดือน (ถึง {mLab(pe)}){c.type === 'gov' && d.due ? ' · ครบสัญญา ' + mLab(d.due - 1) : ''}
+        {c.name} · มูลค่า {baht(d.price)} · เริ่ม {mLab(st0)} · แผน {p.planM || '-'} เดือน (ถึง {mLab(pe)}){c.type.startsWith('gov') && d.due ? ' · ครบสัญญา ' + mLab(d.due - 1) : ''}
         {d.ko ? ' · Kick-off แล้ว' : <> · <b className="warn">ยังไม่ Kick-off</b></>}
       </p>
       {known ? null : <p className="note warn">ตัวเลขในส่วนนี้มาจากที่ทีมรายงาน ยังไม่มี PM หรือการตรวจเชิงลึกเดือนนี้ ความจริงอาจช้ากว่านี้</p>}

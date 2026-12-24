@@ -6,6 +6,7 @@ export const CHANGED_CARDS: Readonly<Record<string, string>> = {
   devops: 'L5: the fifth DORA metric', pvd: 'M10: contribution rates', pnd50: 'LG-29: surcharge on a low half-year estimate',
   pdpa: 'L10: source', pdpa72: 'L10: source', dpa: 'L10: source', vat: 'L10: source', vatin: 'L10: source', wht: 'L10: source',
   extension: 'L10: source', blacklist: 'L10: source', severance: 'L10: source and the top rate',
+  breakeven: 'EV-06: salaries counted once (audit 2026-12-24)',
   factoring: 'L11: one spelling',
   // L10 (2026-12-23): every card links to a page that opens and covers what the card teaches
   ...Object.fromEntries([
