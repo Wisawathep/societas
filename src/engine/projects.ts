@@ -41,7 +41,7 @@ export interface Deal {
   fit?: number;
   [k: string]: unknown;
 }
-export interface Ma { id: string; fee: number; pts: number; until: number; w?: boolean; rn?: number; bug?: boolean; sla?: boolean }
+export interface Ma { id: string; fee: number; pts: number; until: number; w?: boolean; rn?: number; bug?: boolean; sla?: boolean; /** Share of this month's care nobody did, and the sum of it. */ miss?: number; bad?: number }
 
 export interface ProjectEnv {
   rng: Rng;
@@ -102,7 +102,7 @@ export function projectV(s: GameState, d: Deal): number {
   const fx = orgEffects(s);
   const a = activeDeals(s), first = a[0]?.id === d.id, mem = s.team.filter((p) => p.as === d.id);
   const sen = mem.some((p) => p.r === 'Senior Developer'), pm = mem.some((p) => p.r === 'Project Manager (PM)'), sa = mem.some((p) => p.r === 'System Analyst (SA)');
-  let v = mem.reduce((x, p) => x + personV(s, p) * (sen && p.r === 'Junior Developer' ? 1.25 : 1) * (newcomer(s, p, d) ? fx.newcomer : 1), 0)
+  let v = mem.reduce((x, p) => x + personV(s, p) * (sen && p.r === 'Junior Developer' && p.k <= 2 ? 1.25 : 1) * (newcomer(s, p, d) ? fx.newcomer : 1), 0)
     * (mem.some((p) => newcomer(s, p, d)) ? fx.teaching : 1) + (first ? ceoV(s) : 0);
   if (mem.length >= 3 && !pm) v *= 0.85;
   if (sa) v *= 1.1;
@@ -220,8 +220,8 @@ export function runProjects(s: GameState, c: MonthClose, e: ProjectEnv): { act: 
     if (m.until === s.month - 1 && !m.w && !m.rn && cl) {
       m.rn = 1;
       const d = deals(s).find((x) => x.id === m.id), q = d?.proj ? d.proj.q : 70;
-      if (e.rng() < clamp((q - 30) / 60 + (e.dirOn('farm') ? 0.15 : 0), 0.3, 0.95)) {
-        m.until += 12; m.rn = 0;
+      if (e.rng() < clamp((q - 30) / 60 + (e.dirOn('farm') ? 0.15 : 0) - 0.15 * n(m.bad), 0.05, 0.95)) {
+        m.until += 12; m.rn = 0; m.bad = 0;
         lines.push([`${cl.who} ต่อสัญญา MA อีก 12 เดือน`, 0]);
         learn('mrr');
       } else lines.push([`${cl.who} ไม่ต่อสัญญา MA`, 0]);
@@ -230,13 +230,19 @@ export function runProjects(s: GameState, c: MonthClose, e: ProjectEnv): { act: 
   s.ma = ma.filter((m) => m.until >= s.month);
   let load = (s.ma as Ma[]).reduce((a, m) => a + m.pts, 0) * (has(s, 'DevOps Engineer') ? 0.6 : 1);
   const load0 = load, fx = orgEffects(s);
+  // people without a project look after delivered systems first (audit 2026-12-24 PH-07)
+  load = Math.max(0, load - s.team.filter((p) => !p.as).reduce((a, p) => a + personV(s, p), 0));
+  // then every project gives the same share of its time; the first one used to carry it all and could stop for good
+  const pace = (d: Deal) => projectV(s, d) * (cal(s.month) === 4 ? 0.85 : 1) * dirVel(e), full = act.reduce((a, d) => a + pace(d), 0);
+  const care = full > 0 ? Math.min(1, load / full) : 0;
+  load = Math.max(0, load - full);
 
   for (const d of act) {
     const p = d.proj!, cl = e.client(d.id)!, isMgd = managed(s)(d.id);
     const mem = s.team.filter((x) => x.as === d.id), add0 = projectV(s, d);
     const qa = (mem.some((x) => x.r === 'QA Engineer') ? 15 : 0) + (mem.some((x) => x.r === 'DevOps Engineer') ? 10 : 0);
     let add = add0 * (cal(s.month) === 4 ? 0.85 : 1) * dirVel(e);
-    if (load > 0 && add > 0) { const x = Math.min(load, add); add -= x; load -= x; }
+    add *= 1 - care;
     if (!add0) lines.push([`ไม่มีใครทำงาน ${cl.name} เดือนนี้`, 0]);
     if (mem.some((x) => newcomer(s, x, d))) {
       learn('brooks');
@@ -327,7 +333,8 @@ export function runProjects(s: GameState, c: MonthClose, e: ProjectEnv): { act: 
       learn('extension');
     }
   }
-  if (load0 > 0) lines.push([`ดูแลระบบหลังส่งมอบ (MA/รับประกัน) ใช้แรงทีม ${load0.toFixed(1)} แต้มงาน`, 0]);
+  if (load0 > 0) lines.push([`ดูแลระบบหลังส่งมอบ (MA/รับประกัน) ใช้แรงทีม ${(load0 - load).toFixed(1)} แต้มงาน${load > 0.05 ? ` ขาดอีก ${load.toFixed(1)} แต้มที่ไม่มีคนทำ` : ''}`, 0]);
+  for (const m of s.ma as Ma[]) { m.miss = load0 > 0 && load > 0.05 ? load / load0 : 0; if (m.miss) m.bad = n(m.bad) + m.miss; else delete m.miss; }
   return { act, activeProjects: act.length, otCost };
 }
 
@@ -339,7 +346,14 @@ export function runProjects(s: GameState, c: MonthClose, e: ProjectEnv): { act: 
  */
 export const PRIVATE = { accept: -15, rework: 0.2, late: 0.4 };
 
-const misfit = (d: Deal) => d.fit !== undefined && d.fit < FIT_OK;
+/**
+ * Work points a month to look after a delivered system: 1.5% of the work it took, 0.2 to 1 (it was 1
+ * for any size, so the warranty of a small job cost more than the job; audit 2026-12-24 PH-07, BL-03).
+ */
+export const carePoints = (effort: number): number => Math.round(clamp(effort * 0.015, 0.2, 1) * 10) / 10;
+
+/** The scope sold did not solve the client's real problem. */
+export const misfit = (d: Deal) => d.fit !== undefined && d.fit < FIT_OK;
 
 /** Project finished: bond back, code library, actual GM, post-delivery bugs, warranty or MA offer, reputation, portfolio. */
 function deliver(s: GameState, c: MonthClose, e: ProjectEnv, d: Deal, cl: Client, p: Project) {
@@ -366,8 +380,8 @@ function deliver(s: GameState, c: MonthClose, e: ProjectEnv, d: Deal, cl: Client
   }
   const ma = s.ma as Ma[];
   if (d.freeMa) { // promised in the price war (audit 2026-12-24 EV-13)
-    ma.push({ id: d.id, fee: 0, pts: 1, until: s.month + n(d.freeMa), w: true });
-    lines.push([`${e.projName(d.id)}: เริ่มดูแลระบบฟรี ${d.freeMa} เดือนตามที่แถมไว้ (กันคน 1 แต้มงาน/เดือน)`, 0]);
+    ma.push({ id: d.id, fee: 0, pts: carePoints(p.effort), until: s.month + n(d.freeMa), w: true });
+    lines.push([`${e.projName(d.id)}: เริ่มดูแลระบบฟรี ${d.freeMa} เดือนตามที่แถมไว้ (กันคน ${carePoints(p.effort)} แต้มงาน/เดือน)`, 0]);
   }
   const bug = Math.round(p.debt || 0);
   if (bug > 0) {
@@ -376,8 +390,8 @@ function deliver(s: GameState, c: MonthClose, e: ProjectEnv, d: Deal, cl: Client
     lines.push([`พบบั๊กหลังส่งมอบ ${bug} จุด (${p.raw ? 'มีงาน AI ที่ปล่อยโดยไม่ตรวจ' : p.ctl || p.ai ? 'การตรวจงานยังไม่พอ' : 'ทีมไม่มี QA ทดสอบ'}) ต้องแก้ฟรี 2 เดือน`, 0]);
   }
   if (cl.type.startsWith('gov')) {
-    ma.push({ id: d.id, fee: 0, pts: 1, until: s.month + 12, w: true });
-    lines.push(['เริ่มระยะรับประกันความชำรุดบกพร่อง 12 เดือน (แก้ฟรี กันคน 1 แต้มงาน/เดือน)', 0]);
+    ma.push({ id: d.id, fee: 0, pts: carePoints(p.effort), until: s.month + 12, w: true });
+    lines.push([`เริ่มระยะรับประกันความชำรุดบกพร่อง 12 เดือน (แก้ฟรี กันคน ${carePoints(p.effort)} แต้มงาน/เดือน)`, 0]);
     learn('ma');
   } else d.maOffer = true;
   e.repAdj(p.q > 70 ? 6 : -4, d.id, (p.q > 70 ? 'ส่งมอบงานคุณภาพดี: ' : 'ส่งมอบงานที่ลูกค้าไม่ค่อยพอใจ: ') + cl.name);

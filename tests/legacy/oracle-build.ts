@@ -134,3 +134,6 @@ export async function reactInRealm(L: BuildOracle) {
     },
   };
 }
+
+/** Leaves out the two negotiation options whose terms changed on purpose (audit 2026-12-24 SG-01). */
+export const noTrade = (h: string) => h.replace(/<button(?=[^>]*data-act="neg")(?=[^>]*data-v="(?:trade|scope)")[^>]*>.*?<\/button>/gs, '');

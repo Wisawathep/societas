@@ -46,25 +46,32 @@ export interface WinInput extends ProposalInput {
   inFocus: boolean;
   /** Reputation in the client's segment (legacy repWinAdj). */
   rep: number;
+  /** What the client's segment thinks of us, 0..100: caps the chance when it is bad. */
+  trust?: number;
   /** Entered this market less than 6 months ago. */
   newMarket: boolean;
   /** Sum of the small bonuses and penalties: CEO background, UX, office, sales people, MEDDPICC, IP terms... */
   bonus: number;
 }
 
+/** Below 25 points of reputation a segment hardly hires us, whatever the offer (audit 2026-12-24 BL-02). */
+export const trustCap = (trust: number): number => (trust >= 25 ? 0.95 : 0.25 + (0.45 * Math.max(0, trust)) / 25);
+/** Cheaper than the budget helps up to 20% below it; under 60% the client doubts we can deliver (SG-02). */
+export const priceAppeal = (p: number): number => (p >= 1 ? 0 : 0.1 * Math.min(1, (1 - p) / 0.2)) - Math.max(0, 0.6 - p);
+
 /** Chance the client accepts a proposal, worked out once when it is sent (legacy sendProp). */
 export function winChance(x: WinInput): number {
   const p = x.price / x.budget, tol = priceTolerance(x.fit, x.knowsValue, x.strat), over = Math.max(0, p - tol);
-  let ch = clamp(0.12 + 0.45 * x.fit + 0.3 * Math.max(0, 1 - over * 3) + (0.2 * x.facts) / x.factsTotal - x.termPen, 0.05, 0.95);
-  ch = clamp(ch + x.bonus, 0.05, 0.95);
+  // a perfect offer at the budget is about 70-75% before bonuses, so reputation, people and price still count (SG-02)
+  let ch = -0.12 + 0.45 * x.fit + 0.3 * Math.max(0, 1 - over * 3) + (0.2 * x.facts) / x.factsTotal - x.termPen + x.bonus + priceAppeal(p) + x.rep;
   if (x.strat === 'cost' && p <= 0.9) ch += 0.08;
   if (x.strat === 'focus') ch += x.inFocus ? 0.08 : -0.05;
-  ch = clamp(ch + x.rep, 0.05, 0.95);
+  ch = clamp(ch, 0.05, 0.95);
   if (x.newMarket) ch -= 0.05;
   if (p > 1) ch *= 1 - 0.5 * Math.max(0, Math.min(p, tol) - 1); // asking above the budget always costs a little
   if (over > 0) ch *= Math.max(0.06, 1 - over * 3);
   if (x.type === 'govs' && p > 1) ch = 0.02;
-  return clamp(ch, 0.02, 0.95);
+  return clamp(ch, 0.02, trustCap(x.trust ?? 50));
 }
 
 /**

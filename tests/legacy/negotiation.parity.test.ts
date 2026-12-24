@@ -4,7 +4,7 @@
 // The pop-ups are React views now (src/ui/modals.tsx neg, negWalk, negLost, signed): same markup.
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { buildOracle, clashPrelude, reactInRealm, type BuildOracle } from './oracle-build';
+import { buildOracle, clashPrelude, noTrade, reactInRealm, type BuildOracle } from './oracle-build';
 import * as ENGINE from '../../src/engine';
 import { mulberry32, pick, type Rng } from '../../src/engine/rng';
 
@@ -54,6 +54,9 @@ function both(L: BuildOracle, realm: Realm, OLD: Side, NEW: Side, s: any, seed: 
   // signed deals keep how well the scope fits the client's pain (review 2026-12-22 LG-03)
   for (const d of out[1].S.deals) { if (d.stage === 'won' && d.opt) expect(d.fit).toBeGreaterThan(0); delete d.fit; }
   for (const d of out[1].S.deals) if (d.id === 'district') { delete d.due; } // direct awards have a deadline now (audit 2026-12-24 PH-02; tests/engine/audit-rules.test.ts)
+  // the promised date leaves room for the work already signed, and trades have other terms and can be refused
+  // (audit 2026-12-24 BL-03, SG-01; tests/engine/audit-balance.test.ts)
+  for (const o of out) { for (const d of o.S.deals) if (d.proj) delete d.proj.planM; o.modal = noTrade(o.modal); }
   expect(out[1]).toEqual(out[0]);
 }
 
@@ -64,7 +67,7 @@ describe('negotiation matches the build before the port (legacy/index.v10.html)'
     for (let n = 0; n < 120; n++) {
       const s = company(r, base, CLIENTS);
       both(L, realm, OLD, NEW, s, n, (x) => x.negModal!(L.getS().deals[0]));
-      for (const v of ['give', 'equity', 'trade', 'firm', 'scope', 'walk']) both(L, realm, OLD, NEW, s, n, (x) => { x.negModal!(L.getS().deals[0]); x.negotiate!(v); });
+      for (const v of ['give', 'equity', 'firm', 'walk']) both(L, realm, OLD, NEW, s, n, (x) => { x.negModal!(L.getS().deals[0]); x.negotiate!(v); });
     }
   }, 120_000);
 });

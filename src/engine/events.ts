@@ -225,7 +225,7 @@ const XDEF: Record<string, Def> = {
     v: (s, ev) => ({ name: person(s, ev.t!).n }),
     fx: {
       kt: (s, ev) => { const p = person(s, ev.t!); p.leaving = s.month + 1; return ['kt', { name: p.n }]; },
-      counter: (s, ev, e) => { const p = person(s, ev.t!); if (e.rng() < 0.55) { p.s = Math.round(p.s * 1.2); mor(p, 10); return ['counter', { name: p.n }]; } p.leaving = s.month + 1; return ['counter.no', { name: p.n }]; },
+      counter: (s, ev, e) => { const p = person(s, ev.t!); if (e.rng() < clamp(0.2 + p.m / 160, 0.25, 0.8)) { p.s = Math.round(p.s * 1.2); mor(p, 10); return ['counter', { name: p.n }]; } p.leaving = s.month + 1; return ['counter.no', { name: p.n }]; },
       let: (s, ev) => {
         const p = person(s, ev.t!), pd = deal(s, String(p.as));
         s.team = s.team.filter((x) => x.id !== p.id);

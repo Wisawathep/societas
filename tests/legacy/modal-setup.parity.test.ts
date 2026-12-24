@@ -51,6 +51,7 @@ describe('company setup pop-ups match the v10 build', async () => {
         return { shown, S: JSON.parse(JSON.stringify(L.getS())), setupp: L.ev('JSON.stringify(SETUPP)') };
       };
       const a = run(OLD), b = run(NEW);
+      b.shown = b.shown.map((h) => h.replace(/<p class="note" id="sGovNote">[^<]*<\/p>/, '')); // new: government work alone does not carry the payroll (audit 2026-12-24 BL-03)
       expect(b.shown, `steps ${i}`).toEqual(a.shown);
       expect(b, `state ${i}`).toEqual(a);
       if (a.S.profile) opened++;
