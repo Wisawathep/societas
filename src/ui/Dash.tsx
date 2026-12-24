@@ -7,6 +7,7 @@ import { Bottleneck, RiskResponse } from './KnowledgePanels';
 import { MTAG } from './Docs';
 import { ORG_TEXT, ownerless, quarterId, type Prio } from '../engine/org';
 import { cal } from '../engine/calendar';
+import { careerTodo } from '../engine/careers';
 import { activeDeals } from '../engine/projects';
 import { LIB, libOwner, libStale } from '../engine/library';
 import { WORK } from '../engine/work';
@@ -55,7 +56,7 @@ export function DashDecisions() {
   const s = useGame();
   const H = legacyHelpers();
   if (!s?.profile || !shown()) return null;
-  const D = [...taxTodo(s), ...workTodo(s), ...H.decisions(), ...orgTodo(s)].sort((a, b) => b[0] - a[0]), row = ([u, t, d, a, id, l]: (typeof D)[number], i: number) => (
+  const D = [...taxTodo(s), ...workTodo(s), ...careerTodo(s).map(([u, t, d]): ReturnType<typeof taxTodo>[number] => [u, t, d, 'go', 'team', 'ไปหน้าทีม']), ...H.decisions(), ...orgTodo(s)].sort((a, b) => b[0] - a[0]), row = ([u, t, d, a, id, l]: (typeof D)[number], i: number) => (
     <div className={`tip l${u >= 3 ? 3 : u === 2 ? 2 : 1}`} key={i}>
       <b>{t}</b><span>{d}</span>
       {a === 'go' ? <button className="sm" data-go={id}>{l}</button> : <button className="sm" data-act={a} data-id={id}>{l}</button>}

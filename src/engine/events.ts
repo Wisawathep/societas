@@ -9,6 +9,7 @@ import { CFG } from './config';
 import { clamp, pick, placeOf, type Rng } from './rng';
 import { closeOut, costPerPoint, isTerminated, type Client, type Deal, type Ma } from './projects';
 import { addIncome, type Receivable } from './finance';
+import { noPath, titled } from './careers';
 import type { Employee, GameState } from './state';
 import eventsJson from '../content/events.json';
 import { whtRate } from './tax';
@@ -128,9 +129,9 @@ const XDEF: Record<string, Def> = {
     t: (s) => s.team.find((p) => p.r === 'Senior Developer' && p.k >= 4 && !p.lead)!.id,
     v: (s, ev) => ({ name: person(s, ev.t!).n }),
     fx: {
-      trial: (s, ev) => { const p = person(s, ev.t!); p.lead = 1; mor(p, 8); p.s = Math.round(p.s * 1.05); return ['trial', { name: p.n }]; },
-      promote: (s, ev, e) => { const p = person(s, ev.t!); p.lead = 1; p.s = Math.round(p.s * 1.15); if (e.rng() < 0.4) { mor(p, -15); return ['promote.peter', { name: p.n }]; } mor(p, 10); return ['promote', { name: p.n }]; },
-      ladder: (s, ev) => { const p = person(s, ev.t!); p.lead = 1; p.s = Math.round(p.s * 1.1); mor(p, 6); return ['ladder', { name: p.n }]; },
+      trial: (s, ev) => { const p = person(s, ev.t!); p.lead = 1; titled(s, p, 'mgmt'); mor(p, 8); p.s = Math.round(p.s * 1.05); return ['trial', { name: p.n }]; },
+      promote: (s, ev, e) => { const p = person(s, ev.t!); p.lead = 1; titled(s, p, 'mgmt'); p.s = Math.round(p.s * 1.15); if (e.rng() < 0.4) { mor(p, -15); return ['promote.peter', { name: p.n }]; } mor(p, 10); return ['promote', { name: p.n }]; },
+      ladder: (s, ev) => { const p = person(s, ev.t!); p.lead = 1; titled(s, p, 'spec'); p.s = Math.round(p.s * 1.1); mor(p, 6); return ['ladder', { name: p.n }]; },
       no: (s, ev) => { const p = person(s, ev.t!); mor(p, -15); s.poachM = -99; return ['no', { name: p.n }]; },
     },
   },
@@ -197,7 +198,7 @@ const XDEF: Record<string, Def> = {
   },
   resign: {
     c: (s) => s.month >= 6 && s.team.length >= 3,
-    t: (s, e) => { const lo = s.team.filter((p) => p.m < 65); return pick(e.rng, lo.length ? lo : s.team).id; },
+    t: (s, e) => { const lo = s.team.filter((p) => p.m < 65 || noPath(s, p)); return pick(e.rng, lo.length ? lo : s.team).id; },
     v: (s, ev) => ({ name: person(s, ev.t!).n }),
     fx: {
       kt: (s, ev) => { const p = person(s, ev.t!); p.leaving = s.month + 1; return ['kt', { name: p.n }]; },

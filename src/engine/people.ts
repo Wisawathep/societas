@@ -1,6 +1,7 @@
 // People metrics on the HR screen and in 1:1s: market salary, flight risk, performance.
 import { clamp } from './rng';
 import type { Employee, GameState } from './state';
+import { noPath } from './careers';
 import rolesJson from '../content/legacy/ROLES.json';
 
 interface Role { r: string; s: [number, number]; k: [number, number] }
@@ -13,9 +14,9 @@ export function marketSalary(p: Employee): number {
   return Math.round((ro.s[0] + (ro.s[1] - ro.s[0]) * (clamp(p.k, ro.k[0], ro.k[1]) - ro.k[0] + 0.5) / (ro.k[1] - ro.k[0] + 1)) / 1000) * 1000;
 }
 
-/** Flight-risk points: low morale, underpaid, job-hopper trait, high skill, idle (legacy `flight`). */
+/** Flight-risk points: low morale, underpaid, job-hopper trait, high skill, idle (legacy `flight`), no career path. */
 export const flightRisk = (s: GameState, p: Employee): number =>
-  (p.m < 45 ? 2 : p.m < 60 ? 1 : 0) + (p.s < marketSalary(p) * 0.9 ? 1 : 0) + (p.tr === 'ย้ายงานบ่อย' ? 1 : 0) + (p.k >= 4 ? 1 : 0) + (!p.as && s.month - ((p.h as number) || 0) > 2 ? 1 : 0);
+  (p.m < 45 ? 2 : p.m < 60 ? 1 : 0) + (p.s < marketSalary(p) * 0.9 ? 1 : 0) + (p.tr === 'ย้ายงานบ่อย' ? 1 : 0) + (p.k >= 4 ? 1 : 0) + (!p.as && s.month - ((p.h as number) || 0) > 2 ? 1 : 0) + (noPath(s, p) ? 1 : 0);
 
 /** Performance 0-100: skill 60%, billable share 25%, effort 15% (legacy `perf`). */
 export const performance = (p: Employee): number => {

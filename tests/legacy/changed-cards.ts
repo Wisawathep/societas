@@ -29,4 +29,5 @@ export const NEW_CARDS: Readonly<Record<string, string>> = {
   cmmi: 'org level',
   iso29110: 'org level',
   split702010: 'quarterly split',
+  dualladder: 'careers', idp: 'careers', fairreview: 'performance reviews', teamreward: 'performance reviews',
 };

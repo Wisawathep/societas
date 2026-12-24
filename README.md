@@ -51,6 +51,9 @@ to speeds up later jobs, as long as somebody on the team looks after it.
 On the finance side you pay salaries, social security, VAT, withholding tax and corporate income tax.
 You file the tax and social security returns yourself each month: pick the papers, fill the form, submit it and
 pay at the bank. Miss the deadline and the surcharges start.
+
+Your people want to know where they are going. Agree a development plan with each of them, on a specialist or a
+management track, and tell the team fairly how they did every six months.
 When cash runs short you choose between an overdraft and selling your receivables, and both cost money.
 
 **Build a reputation**

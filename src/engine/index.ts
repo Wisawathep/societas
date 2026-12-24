@@ -12,6 +12,7 @@ export * from './library';
 export * from './sales';
 export * from './reputation';
 export * from './people';
+export * from './careers';
 export * as side from './side';
 export * as sim from './sim';
 export * as story from './story';

@@ -12,6 +12,7 @@ import { clamp, type Rng } from './rng';
 import { whtRate } from './tax';
 import { addCost, addIncome, burn, employerSso, expense, type MonthClose, type Receivable } from './finance';
 import { FIT_OK } from './sales';
+import { ownFactor, togetherFactor } from './careers';
 import { orgEffects, orgPace, splitPace } from './org';
 import { LIB, libAdd, libraryMonth } from './library';
 import { WORK, acceptanceShift, aiFee, aiMonth, aiOf, effectivePlan, newDefects, planLeak, planSpeed, projectRisk } from './work';
@@ -65,7 +66,7 @@ const managed = (s: GameState) => (s.managed as string[]).includes.bind(s.manage
 /** Role weight: how much of a developer's output the role adds to delivery. */
 export const roleWeight = (r: string) => (ROLES.find((x) => x.r === r) ?? { w: 0.5 }).w;
 /** Effective skill (legacy `ke`): new hires work at half speed in their first month. */
-export const effSkill = (s: GameState, p: Employee) => (p.k + (p.tr === 'สายเร็ว' ? 0.5 : 0)) * (p.h === s.month ? 0.5 : 1) * (s.libOwn === p.id ? 1 - LIB.time : 1) * roleWeight(p.r);
+export const effSkill = (s: GameState, p: Employee) => (p.k + (p.tr === 'สายเร็ว' ? 0.5 : 0)) * (p.h === s.month ? 0.5 : 1) * (s.libOwn === p.id ? 1 - LIB.time : 1) * roleWeight(p.r) * ownFactor(s, p);
 /** Work points per month for one person (legacy `pv`). */
 export const personV = (s: GameState, p: Employee) => effSkill(s, p) * (0.6 + p.m / 250) * 1.6;
 /** Whole team's work points incl. the CEO's own (legacy `teamV`). */
@@ -103,7 +104,7 @@ export function projectV(s: GameState, d: Deal): number {
     * (mem.some((p) => newcomer(s, p, d)) ? fx.teaching : 1) + (first ? ceoV(s) : 0);
   if (mem.length >= 3 && !pm) v *= 0.85;
   if (sa) v *= 1.1;
-  return v * wipFactor(s) * orgPace(s) * (d.proj?.ot ? 1.25 : 1) * (managed(s)(d.id) ? 1.15 : 1) * (s.rest ? 0.85 : 1)
+  return v * togetherFactor(s, mem) * wipFactor(s) * orgPace(s) * (d.proj?.ot ? 1.25 : 1) * (managed(s)(d.id) ? 1.15 : 1) * (s.rest ? 0.85 : 1)
     * (d.proj?.ctl ? planSpeed(effectivePlan(s, d), n(d.proj.risk)) : 1) + (s.freeTo === d.id ? s.free : 0);
 }
 
