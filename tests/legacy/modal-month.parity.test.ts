@@ -77,7 +77,7 @@ describe('month-end summary matches the v10 build', async () => {
       const noBond = (h: string) => h.replace(/<tr><td>(ได้หลักประกันซองคืน|วางหลักประกันสัญญา 5%)[^]*?<\/tr>/g, () => { bonds++; return ''; });
       for (const h of b.shown.filter((x) => x.includes('เกมจบ'))) { over++; expect(h.indexOf('เกมจบ')).toBeLessThan(h.indexOf('<table')); }
       expect(b.shown.map(noBond).map(noOver), `summary ${i}`).toEqual(a.shown.map(noOver));
-      delete b.S.dom; for (const d of b.S.deals) { delete d.dk; delete d.dx; } // business domain files are new (tests/engine/domain.test.ts)
+      delete b.S.dom; for (const d of b.S.deals) { delete d.dk; delete d.dx; delete d.da; } // business domain files are new (tests/engine/domain.test.ts)
       expect(b.S, `state ${i}`).toEqual(a.S);
       if (a.shown.some((h: string) => h.includes('e-Bidding') || h.includes('คะแนนคุณ') || h.includes('ไม่ผ่าน'))) gov++;
     }
