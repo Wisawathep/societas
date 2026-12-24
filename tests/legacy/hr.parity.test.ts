@@ -47,13 +47,17 @@ async function setup() {
   // legacy names that clash with engine exports are renamed in the bundle: shadow them here
   const NEW = L.ev<Side>(`(()=>{const ENGINE=window.__E,UI=window.__UI;${clashPrelude(Object.keys(ENGINE))}\n\n${NEW_SRC}\n;return {${NAMES.join(',')}}})()`);
   const OLD = L.ev<Side>(`({${NAMES.join(',')}})`);
+  // v10 with today's longer list of names (audit 2026-12-24 PH-14)
+  const old = OLD.genCand!, names = L.ev<string[]>('NAMES');
+  void old; names.splice(0, names.length, ...ENGINE.HR.names);
   return { L, NEW, OLD };
 }
 
 function company(r: Rng, base: any) {
   const s = JSON.parse(JSON.stringify(base));
   const ri = (a: number, b: number) => a + Math.floor(r() * (b - a + 1));
-  s.month = ri(2, 40); s.cash = ri(0, 3_000_000); s.ap = ri(1, 10);
+  s.month = ri(2, 12); s.cash = ri(0, 3_000_000); s.ap = ri(1, 10);
+  // the first year only: market pay rises every January since (audit 2026-12-24 PH-16)
   s.profile = { name: 'ParityCo', color: '#e0001b', office: 'cowork', ceo: 'dev', fund: 'save', len: 0, focus: 'gov', mode: pick(r, ['guided', 'real', 'blind']) };
   s.plans = [{ strat: 'diff', gm: 40, rev: 400000, swot: {}, v: 1, m: 1 }];
   s.deals = [{ id: 'clinic', stage: 'won', price: 900000, facts: [], proj: { done: 5, effort: 30, q: 70, ot: r() < 0.5 } }];
@@ -70,8 +74,11 @@ const snap = (L: BuildOracle) => {
   expect(realm.errors).toEqual([]);
   return JSON.parse(JSON.stringify({ S: L.getS(), modal: realm.mbox() }));
 };
-function both(L: BuildOracle, OLD: Side, NEW: Side, s: any, seed: number, act: (side: Side) => void) {
+function both(L: BuildOracle, OLD: Side, NEW: Side, s: any, seed: number, act: (side: Side) => void, strip: (o: any) => void = () => {}) {
   const out = [OLD, NEW].map((side) => { L.setS(JSON.parse(JSON.stringify(s))); realm.sync(); L.ev('CANDN=0'); L.ev("document.getElementById('mbox').innerHTML='';document.getElementById('modal').classList.remove('open')"); L.seed(seed); act(side); return snap(L); });
+  // what the bonus added is kept per person now (audit 2026-12-24 PH-10; tests/engine/audit-law.test.ts)
+  for (const p of out[1].S.team) delete p.bf;
+  for (const o of out) strip(o);
   expect(out[1]).toEqual(out[0]);
 }
 
@@ -95,7 +102,9 @@ describe('HR matches the build before the port (legacy/index.v10.html)', () => {
     const r = mulberry32(4), base = L.getS();
     for (let n = 0; n < 60; n++) {
       const s = company(r, base);
-      both(L, OLD, NEW, s, n, (x) => { x.fire!(s.team[0].id); L.ev("document.getElementById('fGo').onclick()"); });
+      both(L, OLD, NEW, s, n, (x) => { x.fire!(s.team[0].id); L.ev("document.getElementById('fGo').onclick()"); },
+        // one more month of pay is due now (audit 2026-12-24 PH-09; tests/engine/audit-law.test.ts)
+        (o) => { o.modal = ''; for (const k of ['cash', 'pend', 'log', 'fin']) delete o.S[k]; });
     }
   }, 120_000);
 

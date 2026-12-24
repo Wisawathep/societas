@@ -188,7 +188,25 @@ function clientEnds(s: GameState, c: MonthClose, e: ProjectEnv, d: Deal, cl: Cli
 }
 
 /** Market segment of a client (legacy `mseg`). */
-export const segment = (c: Client) => (c.type.startsWith('gov') ? 'govs' : c.budget >= 900000 ? 'corp' : 'sme');
+export const segment = (c: Client): string => (c.type.startsWith('gov') ? 'govs' : typeof c.seg === 'string' ? c.seg : c.budget >= 900000 ? 'corp' : 'sme');
+
+/** Is this client in the group the company chose? Small businesses count for a startup-focused company (audit 2026-12-24 SG-13). */
+export const inFocus = (focus: string | undefined, c: Client): boolean => (focus === 'st' ? c.type === 'st' || c.type === 'priv' && segment(c) === 'sme' : focus === (c.type.startsWith('gov') ? 'gov' : c.type));
+
+/** A quarter more hours at 1.5 times the hourly wage (LPA s.61; it was paid at the normal rate, audit 2026-12-24 FN-14). */
+export const OT_COST = 0.25 * 1.5;
+/** Time & Material: work added after signing is billed at the contract's rate, up to this share of the price (audit 2026-12-24 SG-11, PH-17). */
+export const TM_CAP = 0.15;
+function billTimeAndMaterial(s: GameState, d: Deal, cl: Client, lines: MonthClose['lines']) {
+  const p = d.proj!, e0 = n(p.e0);
+  if (d.type !== 'tm' || !e0 || p.tm || vatIncluded(cl)) return;
+  p.tm = 1;
+  const crs = ((d.crs as { e?: number }[] | undefined) ?? []).reduce((a, x) => a + n(x.e), 0), share = Math.min(TM_CAP, (p.effort - e0 - crs) / e0);
+  if (share <= 0.005) return;
+  addReceivable(s, d, cl, share, 'งานเพิ่มตามเวลาจริง (T&M)', s.month + (cl.pay || 1));
+  d.crV = n(d.crV) + d.price * share;
+  lines.push([`${cl.who}: สัญญาแบบ T&M วางบิลงานที่เพิ่มได้ ${Math.round(share * 100)}% ของราคา (เพดาน ${TM_CAP * 100}%)`, 0]);
+}
 
 /** Directive multipliers (legacy `dirVel`, `dirDebt`). */
 const dirVel = (e: ProjectEnv) => (e.dirOn('crunch') ? 1.1 : 1) * (e.dirOn('debt') ? 0.85 : 1) * (e.dirOn('review') ? 0.95 : 1);
@@ -267,7 +285,7 @@ export function runProjects(s: GameState, c: MonthClose, e: ProjectEnv): { act: 
       if (p.wait > 0.5) { learn('toc'); lines.push([`${e.projName(d.id)}: งานรอทดสอบ ${Math.round(p.wait)} แต้ม QA ตรวจไม่ทัน (คอขวด)`, 0]); }
     } else if (p.wait) { add += p.wait; p.wait = 0; }
     {
-      const dc = mem.reduce((a, m) => a + m.s + employerSso(m, s.month) + (p.ot ? m.s * 0.25 : 0), 0);
+      const dc = mem.reduce((a, m) => a + m.s + employerSso(m, s.month) + (p.ot ? m.s * OT_COST : 0), 0);
       p.cost = (p.cost || 0) + dc; c.dc += dc;
     }
     if (!mem.some((x) => x.r === 'QA Engineer')) p.debt = (p.debt || 0) + add * 0.08 * (p.ot ? 1.5 : 1) * dirDebt(e) * (p.ctl ? planLeak(effectivePlan(s, d), level) : 1);
@@ -286,7 +304,7 @@ export function runProjects(s: GameState, c: MonthClose, e: ProjectEnv): { act: 
         learn('jtbd');
       }
     }
-    if (p.ot) { otCost += mem.reduce((x, m) => x + m.s * 0.25, 0); learn('ot'); }
+    if (p.ot) { otCost += mem.reduce((x, m) => x + m.s * OT_COST, 0); learn('ot'); }
     p.q = clamp(p.q + fx.q + (isMgd ? 4 : 0) + (mem.some((x) => x.r === 'Project Manager (PM)') ? 3 : 0) + (mem.some((x) => x.r === 'Business Analyst (BA)') ? 2 : 0)
       + (mem.some((x) => x.r === 'System Analyst (SA)') ? 2 : 0) + mem.filter((x) => x.tr === 'ละเอียด').length * 2 - (p.ot ? 5 : 0)
       - (d.id === 'startup' && d.type !== 'tm' && !(d.facts ?? []).includes('change') ? 3 : 0), 20, 100);
@@ -313,6 +331,7 @@ export function runProjects(s: GameState, c: MonthClose, e: ProjectEnv): { act: 
     });
     // Change Requests add contract value (d.crV) that is earned with progress (review logic.md M2);
     // after the acceptance test, which can add work
+    if (p.done >= p.effort) billTimeAndMaterial(s, d, cl, lines);
     const r = Math.max(0, (netPrice(d.price + n(d.crV), cl) * p.done) / p.effort - (p.rec || 0));
     p.rec = (p.rec || 0) + r; c.rev += r;
     p.hd = (p.hd || []).concat(Math.round(p.done));

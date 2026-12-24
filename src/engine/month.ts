@@ -94,14 +94,14 @@ export function releaseFinished(s: GameState, act: readonly Deal[]) {
   for (const d of act) {
     if (d.proj!.ot) d.otM = s.month; // the weekend event asks about it next month (audit 2026-12-24 EV-03)
     d.proj!.ot = false;
-    if (d.proj!.done >= d.proj!.effort) for (const p of s.team) if (p.as === d.id) p.as = '';
+    if (d.proj!.done >= d.proj!.effort) for (const p of s.team) if (p.as === d.id) { p.as = ''; p.wk = s.month; }
   }
 }
 
-/** Work experience: each month on a won deal is 1 XP, plus the quarter's investment in the team; 10 XP = +1 skill (max 5). */
+/** Work experience: each month on a won deal, the month of delivery too (audit 2026-12-24 PH-13), is 1 XP, plus the quarter's investment in the team; 10 XP = +1 skill (max 5). */
 export function gainExperience(s: GameState, e: Pick<MonthEnv, 'log'>) {
   for (const p of s.team) {
-    const got = (deals(s).some((d) => d.id === p.as && d.stage === 'won') ? 1 : 0) + investXp(s);
+    const got = (p.wk === s.month || deals(s).some((d) => d.id === p.as && d.stage === 'won') ? 1 : 0) + investXp(s);
     if (!got) continue;
     p.xp = num(p.xp) + got;
     if (num(p.xp) >= 10 && p.k < 5) {
@@ -124,8 +124,9 @@ export function dropLeavers(s: GameState, e: Pick<MonthEnv, 'log'>) {
 export function bonusFade(s: GameState) {
   const b = s.bonusFade as { m: number; a: number } | null | undefined;
   if (!b) return;
-  if (s.month - b.m > 3) { s.bonusFade = null; return; }
-  for (const p of s.team) p.m = clamp(p.m - b.a / 3, 0, 100);
+  const own = s.team.some((p) => p.bf !== undefined); // older saves have one amount for everyone
+  if (s.month - b.m > 3) { s.bonusFade = null; for (const p of s.team) delete p.bf; return; }
+  for (const p of s.team) p.m = clamp(p.m - (own ? num(p.bf) : b.a) / 3, 0, 100);
 }
 
 // ---------- sales ----------
@@ -181,8 +182,11 @@ export const GOV_START: readonly number[] = [2, 4, 6, 8, 11];
 /** From month 3, with fewer than 4 open deals, a lead may come in by itself. */
 export function rollInbound(s: GameState, e: Pick<MonthEnv, 'rng' | 'dirOn'>) {
   const open = deals(s).filter((d) => OPEN.includes(d.stage)).length;
-  const pr = inboundChance(s, e.dirOn);
-  if (s.month > 2 && open < 4 && e.rng() < pr) s.inbound = s.inbound || true; // a lead from a market experiment keeps its segment
+  // marketing paid for in a month with no room for a lead works in the next one (audit 2026-12-24 EV-14)
+  const room = s.month > 2 && open < 4, mkt = e.dirOn('mkt');
+  const pr = inboundChance(s, (k) => (k === 'mkt' ? mkt || !!s.mktDue : e.dirOn(k)));
+  if (room) delete s.mktDue; else if (mkt) s.mktDue = 1;
+  if (room && e.rng() < pr) s.inbound = s.inbound || true; // a lead from a market experiment keeps its segment
   // A company set up for government work gets small direct-award jobs early on: e-Bidding pays late
   // and locks the bond, so it cannot live on tenders alone (review 2026-12-22 LG-09)
   if (typeof s.inbound !== 'string' && s.profile?.focus === 'gov' && GOV_START.includes(s.month)) s.inbound = 'govs';
@@ -228,6 +232,8 @@ export function resetMonth(s: GameState) {
   s.managed = []; s.free = 0; s.freeUsed = false; s.freeTo = null; s.rest = false;
   s.asSnap = Object.fromEntries(s.team.map((p) => [p.id, p.as || '']));
   bonusFade(s);
+  // names of people who did not join are free again (audit 2026-12-24 PH-14)
+  s.used = [...s.team, ...((s.market as { n: string }[] | undefined) ?? [])].map((p) => p.n);
 }
 
 // ---------- events ----------
@@ -248,7 +254,7 @@ export function drawEvent(s: GameState, e: Pick<MonthEnv, 'rng' | 'client'>, xev
   const st = deal(s, 'startup');
   if (star && s.month >= 3 && !(s.poached && s.month - num(s.poachM) < 12)) pool.push('poach');
   // change requests on government contracts are a different event (govcr; review 2026-12-22 LG-16)
-  if (deals(s).some((d) => d.stage === 'won' && !e.client(d.id)?.type.startsWith('gov') && d.proj && d.proj.done < d.proj.effort)) pool.push('cr');
+  if (s.month - ((s.evSeen as Record<string, number> | undefined)?.cr ?? -9) >= 3 && deals(s).some((d) => d.stage === 'won' && !e.client(d.id)?.type.startsWith('gov') && d.proj && d.proj.done < d.proj.effort)) pool.push('cr');
   if (lateInvoice(s) && !(has(s, 'Account Manager') && e.rng() < 0.5)) pool.push('late');
   if (st && st.stage === 'won' && !st.evented && !st.bust && !st.termd && s.month >= num(st.wonM) + 2) { pool.push('startupcash'); pool.push('startupcash'); }
   const ds = deal(s, 'district');
@@ -260,7 +266,7 @@ export function drawEvent(s: GameState, e: Pick<MonthEnv, 'rng' | 'client'>, xev
   }
   let leaver: Employee | null = null;
   if (xev.govterm?.c()) { const ev: EventPick = { k: 'govterm' }; s.event = ev; ev.t = xev.govterm.t?.(); }
-  else if (s.equity && (s.month === 7 || s.month === 12)) s.event = { k: 'investor' };
+  else if (s.equity && s.month >= 6 && (s.month === 7 || s.month % 6 === 0)) s.event = { k: 'investor' };
   else if (xev.resign?.c() && (seen.resign ?? -9) < s.month - 1 && (leaver = pickLeaver(s, e.rng))) { s.event = { k: 'resign', t: leaver.id }; s.evSeen = { ...seen, resign: s.month }; }
   else if (burnoutDue(s)) { s.event = { k: 'burnout' }; s.evSeen = { ...seen, burnout: s.month }; }
   else if (pool.length && e.rng() < 0.75) {

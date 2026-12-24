@@ -8,7 +8,8 @@
 import { CFG } from './config';
 import { clamp, pick, placeOf, type Rng } from './rng';
 import { closeOut, costPerPoint, isMilestone, isTerminated, type Client, type Deal, type Ma } from './projects';
-import { addIncome, type Receivable } from './finance';
+import { addIncome, canFactor, factorInvoice, type Receivable } from './finance';
+import { balanceSheet } from './balance';
 import { noPath, titled } from './careers';
 import type { Employee, GameState } from './state';
 import eventsJson from '../content/events.json';
@@ -76,7 +77,7 @@ export function eventAudience(k: string, from: string | undefined, client: strin
 }
 
 /** The invoice the "client pays late" event is about; a startup's may not be sold (audit R10). */
-export const lateInvoice = (s: GameState) => recv(s).find((r) => r.m <= s.month + 1 && r.id !== 'startup');
+export const lateInvoice = (s: GameState) => recv(s).find((r) => r.m <= s.month + 1 && canFactor(r));
 const isPriv = (e: EventEnv, id: string) => !!e.client(id) && !isGov(e.client(id));
 const sunkOf = (s: GameState, e: EventEnv) => activeProjects(s).find((d) => num(d.proj!.cost) > d.price * 0.8 && !d.sunkEv && isPriv(e, d.id));
 /** Private work only: a government deadline moves by a contract amendment, not by telling the client (EV-08). */
@@ -91,8 +92,8 @@ const who = (e: EventEnv, id?: string) => e.client(String(id))?.who || 'ลู�
 const gtDue = (s: GameState, e: EventEnv) => activeProjects(s).find((d) => isGov(e.client(d.id)) && num(d.fineT) >= d.price * 0.1 && !d.gtEv);
 const govCrOf = (s: GameState, e: EventEnv) => activeProjects(s).find((d) => isGov(e.client(d.id)) && !d.gcrEv && s.month > num(d.wonM));
 const hasBa = (s: GameState, d: Deal) => s.team.some((x) => x.as === d.id && x.r === 'Business Analyst (BA)');
-/** Work points a change request adds: half with an analyst on the team, half again with the scope agreed at kick-off. */
-const crEffort = (s: GameState, d: Deal) => Math.round((hasBa(s, d) ? 4 : 8) * (d.ko && d.ko.scope ? 0.5 : 1));
+/** Work points a change request adds: 15% of the project (3-12 points), half with an analyst on the team, half again with the scope agreed at kick-off. */
+const crEffort = (s: GameState, d: Deal) => Math.max(1, Math.round(clamp(d.proj!.effort * 0.15, 3, 12) * (hasBa(s, d) ? 0.5 : 1) * (d.ko && d.ko.scope ? 0.5 : 1)));
 /** Why the extra work is smaller than usual, for the result text (M4). */
 const crWhy = (s: GameState, d: Deal, w: Record<string, string>) => { const ba = hasBa(s, d), sc = !!(d.ko && d.ko.scope); return ba && sc ? w.whyBoth! : ba ? w.whyBa! : sc ? w.whyScope! : ''; };
 /** Add the work to a government project and return its price, VAT included as in every government price. */
@@ -125,7 +126,7 @@ const XDEF: Record<string, Def> = {
     t: (s, e) => pick(e.rng, activeProjects(s).filter((d) => e.client(d.id) && !isGov(e.client(d.id)))).id,
     v: (s, ev, e) => ({ who: who(e, ev.t) }),
     fx: {
-      sell: (s, ev, e) => { const d = deal(s, ev.t!); if (d && e.rng() < 0.65) { e.addRecv(d, 0.1, EVENTS.xev.ipask!.w!.recv!, s.month + 1); d.crV = num(d.crV) + d.price * 0.1; return 'sell'; } return 'sell.no'; },
+      sell: (s, ev, e) => { const d = deal(s, ev.t!); if (d && e.rng() < 0.65) { e.addRecv(d, 0.1, EVENTS.xev.ipask!.w!.recv!, s.month + 1); d.crV = num(d.crV) + d.price * 0.1; return 'sell'; } e.rp(-2); return 'sell.no'; },
       give: (s, ev, e) => { const d = deal(s, ev.t!); if (d) d.ip = 'client'; e.rp(2); return 'give'; },
       refuse: (s, ev, e) => { e.rp(-3); return 'refuse'; },
     },
@@ -183,7 +184,7 @@ const XDEF: Record<string, Def> = {
     c: (s) => s.month >= 6,
     fx: {
       paid: (s, ev, e) => {
-        if (e.rng() < 0.5) { recv(s).push({ id: 'pilot', l: EVENTS.xev.pocask!.w!.recv!, a: 150000 * 0.97, v: 150000 * CFG.VAT, wht: 4500, m: s.month + 2 }); addIncome(s, EVENTS.xev.pocask!.w!.recv!, 150000); promise(s, 'pilot'); e.genClient(true, 'corp'); return 'paid'; }
+        if (e.rng() < 0.5) { recv(s).push({ id: 'pilot', l: EVENTS.xev.pocask!.w!.recv!, a: 150000 * 0.97, v: 150000 * CFG.VAT, wht: 4500, m: s.month + 2 }); addIncome(s, EVENTS.xev.pocask!.w!.recv!, 150000); activeProjects(s).forEach((d) => (d.proj!.done = Math.max(0, d.proj!.done - 2))); promise(s, 'pilot'); e.genClient(true, 'corp'); return 'paid'; }
         return 'paid.no';
       },
       free: (s, ev, e) => { activeProjects(s).forEach((d) => (d.proj!.done = Math.max(0, d.proj!.done - 2))); if (e.rng() < 0.35) { e.genClient(true, 'corp'); return 'free'; } return 'free.no'; },
@@ -261,7 +262,7 @@ const XDEF: Record<string, Def> = {
     fx: {
       nego: (s, ev, e) => {
         const d = deal(s, ev.t!)!;
-        if ((d.ko && d.ko.scope) || e.rng() < 0.4) { e.addRecv(d, 0.15, EVENTS.xev.sunk!.w!.recv!, s.month + 1); d.crV = num(d.crV) + d.price * 0.15; return 'nego'; }
+        if (e.rng() < (d.ko && d.ko.scope ? 0.75 : 0.4)) { e.addRecv(d, 0.15, EVENTS.xev.sunk!.w!.recv!, s.month + 1); d.crV = num(d.crV) + d.price * 0.15; return 'nego'; }
         e.rp(-1); return 'nego.no';
       },
       finish: (s, ev, e) => { e.rp(2); return 'finish'; },
@@ -288,12 +289,12 @@ const XDEF: Record<string, Def> = {
     c: (s, e) => s.month >= 24 && e.repAll() >= 55 && !s.acqEv, t: (s) => { s.acqEv = 1; return 'x'; },
     bv: (s, ev, e) => {
       const Y = ((s.years as { pf: number }[]) || []).slice(-1)[0], pf = Y ? Math.max(0, Y.pf) : 0;
-      const mrr = ((s.ma as Ma[]) || []).reduce((a, m) => a + m.fee, 0), pre = Math.max(3000000, pf * 6 + mrr * 24);
+      const mrr = ((s.ma as Ma[]) || []).reduce((a, m) => a + m.fee, 0), pre = Math.max(3000000, pf * 6 + mrr * 24, balanceSheet(s, e.client).eq);
       s.acqPre = pre;
       return { inv: e.money(pre * 0.43), pf: e.money(pf), mrr: e.money(mrr) };
     },
     fx: {
-      calc: (s, ev, e) => { const pre = num(s.acqPre) || 3000000, inv = Math.round(pre * 0.5); invest(s, inv); return ['calc', { pre: e.money(pre * 1.17), a: e.money(inv) }]; },
+      calc: (s, ev, e) => { s.ap = Math.max(0, s.ap - 1); const pre = num(s.acqPre) || 3000000, inv = Math.round(pre * 0.5); invest(s, inv); return ['calc', { pre: e.money(pre * 1.17), a: e.money(inv) }]; },
       quick: (s, ev, e) => { const inv = Math.round((num(s.acqPre) || 3000000) * 0.43); invest(s, inv); return ['quick', { a: e.money(inv) }]; },
       decline: () => 'decline',
     },
@@ -419,7 +420,7 @@ export function baseEvent(s: GameState, k: string, v: string, e: EventEnv): stri
     case 'investor':
       e.learn('dilution');
       if (v === 'honest') { e.repAdj(3, 'bank', w.honest!); if (!s.leads.length) return R('honest.no'); e.addLead(String(s.leads[0])); return R('honest'); }
-      if (v === 'raise') { s.cash += 1000000; s.capIn = num(s.capIn) + 1000000; s.equity = Math.min(0.9, s.equity + 0.1); return R('raise'); }
+      if (v === 'raise') { s.cash += 1000000; s.capIn = num(s.capIn) + 1000000; s.equity = Math.min(0.9, s.equity + (1 - s.equity) * 0.1); return R('raise'); }
       e.repAdj(-8, 'bank', w.spin!); return R('spin');
     case 'pdpa':
       e.learn('pdpa');
@@ -429,10 +430,12 @@ export function baseEvent(s: GameState, k: string, v: string, e: EventEnv): stri
       if (!pd) return '';
       e.learn('scope');
       const crE = crEffort(s, pd);
+      // the client can say no, and does once changes reach 30% of the contract (audit 2026-12-24 EV-07)
+      if (v === 'crq' && (num(pd.crV) >= pd.price * 0.3 || e.rng() < (pd.ko?.scope ? 0.15 : 0.3))) return R('crq.no');
       ((pd.crs as unknown[]) ??= []).push({ m: s.month, v, e: crE });
       if (v === 'free') { pd.proj!.effort += crE; e.repAdj(2, pd.id, w.free!); return R('free', { n: crE, why: crWhy(s, pd, w) }); }
       if (v === 'crq') {
-        const cl = e.client(pd.id)!, a = crE * costPerPoint(s) * 1.4, wht = a * whtRate(cl.type, !!pd.ewht, s.month);
+        const cl = e.client(pd.id)!, a = (crE * (pd.price + num(pd.crV)) * 1.1) / Math.max(1, pd.proj!.effort), wht = a * whtRate(cl.type, !!pd.ewht, s.month);
         pd.proj!.effort += crE; pd.crV = num(pd.crV) + a;
         recv(s).push({ id: pd.id, l: fill(w.recv!, { who: cl.who }), a: a - wht, v: a * CFG.VAT, wht, m: s.month + 2 });
         return R('crq');
@@ -448,10 +451,8 @@ export function baseEvent(s: GameState, k: string, v: string, e: EventEnv): stri
         r.m += 1;
         return R(v === 'wait' ? 'wait' : 'call.no', { a: e.money(r.a + (r.v || 0)), m: r.m });
       }
-      const fee = r.a * CFG.FACTOR;
-      s.cash += r.a - fee + (r.v || 0); s.vatDue = num(s.vatDue) + (r.v || 0); s.whtCredit = num(s.whtCredit) + (r.wht || 0);
-      e.xcost(w.fee!, fee, 1); e.invPaid(r); s.recv = recv(s).filter((x) => x !== r);
-      return R('fact', { a: e.money(r.a - fee), pct: Math.round(CFG.FACTOR * 100) });
+      const x = factorInvoice(s, r);
+      return R('fact', { a: e.money(x.now), fee: e.money(x.fee), rest: e.money(x.rest) });
     }
     case 'burnout':
       if (v === 'rest') { all(12); s.rest = true; return R('rest'); }

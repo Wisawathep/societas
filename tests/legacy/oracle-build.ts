@@ -135,5 +135,5 @@ export async function reactInRealm(L: BuildOracle) {
   };
 }
 
-/** Leaves out the two negotiation options whose terms changed on purpose (audit 2026-12-24 SG-01). */
-export const noTrade = (h: string) => h.replace(/<button(?=[^>]*data-act="neg")(?=[^>]*data-v="(?:trade|scope)")[^>]*>.*?<\/button>/gs, '');
+/** Leaves out the two negotiation options whose terms changed on purpose (audit 2026-12-24 SG-01), and the price after the discount, which is the one asked for now (SG-07). */
+export const noTrade = (h: string) => h.replace(/ · ถ้าลด .*?(?=<\/div>)/gs, '').replace(/<button(?=[^>]*data-act="neg")(?=[^>]*data-v="(?:trade|scope)")[^>]*>.*?<\/button>/gs, '');

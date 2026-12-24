@@ -136,6 +136,7 @@ export function startContract(s: GameState, d: Deal, c: Client & { options?: { i
   const cut = Number(d.scopeCut) || 0;
   d.proj = { effort: (o ? o.effort : Number(d.effort)) * (1 - cut) * e.lib, done: 0, q: e.strategy === 'diff' ? 85 : 80, paidMid: false, due: d.due, start: s.month };
   if (s.dom) domainStart(s, c, d.proj);
+  if (d.type === 'tm') d.proj.e0 = d.proj.effort;
   d.proj.bc = d.estCost ? Number(d.estCost) * (1 - cut) : d.proj.effort * e.dcPt;
   d.proj.ds = 1;
   if (libStale(s, segment(c))) { d.proj.debt = LIB.bugs; e.learn('reuse'); }

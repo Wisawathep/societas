@@ -49,6 +49,8 @@ describe('month-end summary matches the v10 build', async () => {
   Object.assign(L.ev('window'), { __E: { ...ENGINE, startTaxDesk: () => null, startCareers: () => null } });
   const NEW = L.ev<Side>(`(()=>{const ENGINE=window.__E,UI=window.__UI;${clashPrelude(Object.keys(ENGINE))}\n\n${NEW_SRC}\n;return {endMonth,govResult}})()`);
   const OLD = L.ev<Side>('({endMonth,govResult})');
+  // v10 with today's longer list of names; names of people who did not join are free again (audit 2026-12-24 PH-14)
+  { const names = L.ev<string[]>('NAMES'); names.splice(0, names.length, ...ENGINE.HR.names); }
   const base = L.getS();
   const r = mulberry32(55);
   const states = Array.from({ length: 30 }, () => company(r, base));
@@ -91,7 +93,7 @@ describe('month-end summary matches the v10 build', async () => {
         S.mail = (S.mail ?? []).filter((x: { from: string }) => x.from !== 'CFO').map((x: object) => ({ ...x, id: '' }));
         for (const k of ['cards', 'unread', 'queue', 'chist']) if (S[k]) S[k] = S[k].filter((x: string) => x !== 'scenario');
         delete S.fneg; delete S.mailN;
-        delete S.evSeen; // a worn-out team is remembered for 3 months now (audit 2026-12-24 PH-01)
+        delete S.used; for (const c of S.market) c.n = ''; delete S.evSeen; // a worn-out team is remembered for 3 months now (audit 2026-12-24 PH-01)
       }
       expect(b.S, `state ${i}`).toEqual(a.S);
       if (a.shown.some((h: string) => h.includes('e-Bidding') || h.includes('คะแนนคุณ') || h.includes('ไม่ผ่าน'))) gov++;

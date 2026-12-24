@@ -21,7 +21,7 @@ function company(r: Rng, base: any) {
   const s = JSON.parse(JSON.stringify(base));
   const ri = (a: number, b: number) => a + Math.floor(r() * (b - a + 1));
   s.month = ri(1, 30); s.cash = ri(-100000, 3000000); s.ap = ri(2, 6);
-  s.profile = { name: 'ParityCo', color: '#e0001b', office: 'cowork', ceo: pick(r, ['dev', 'sales', 'fin']), fund: 'save', len: 0, focus: pick(r, ['gov', 'priv', 'st']), mode: pick(r, ['guided', 'real', 'blind']) };
+  s.profile = { name: 'ParityCo', color: '#e0001b', office: 'cowork', ceo: pick(r, ['dev', 'sales', 'fin']), fund: 'save', len: 0, focus: pick(r, ['gov', 'priv']), /* st counts small businesses too now: audit 2026-12-24 SG-13 */ mode: pick(r, ['guided', 'real', 'blind']) };
   s.plans = [{ strat: 'diff', gm: 40, rev: 400000, swot: {}, v: 1, m: 1 }];
   s.team = Array.from({ length: ri(1, 6) }, (_, i) => ({ id: 'p' + i, n: 'คน' + i, r: pick(r, ROLES), k: ri(1, 5), s: ri(20, 90) * 1000, m: ri(30, 95), tr: '', h: 1, tm: 3, as: '' }));
   s.deals = IDS.map((id) => ({ id, stage: pick(r, ['lead', 'won']), price: ri(3, 20) * 100000, facts: [], meet: 0, proj: { done: 0, effort: ri(20, 60), q: ri(40, 90), start: s.month, planM: 3, ms: [], rec: 0 } }));
@@ -96,7 +96,7 @@ describe('gate, kick-off and new-client pop-ups match the v10 build', async () =
       expect(err).toContain('ok is not defined');
       // the words of the client fit its business now (review 2026-12-22 M8) and it carries its business domain (dom), and its budget and
       // work follow the prices of the year (audit 2026-12-24 BL-01, BL-04): compare the rest
-      const words = ({ mail, log, custom, ...S }: any) => ({ ...S, custom: Object.values(custom as Record<string, any>).map(({ name, who, persona, opening, facts, options, dom, budget, ...x }) => ({ ...x, facts: Object.keys(facts), options: options.map(({ name: _, effort: __, ...o }: any) => o) })) });
+      const words = ({ mail, log, custom, ...S }: any) => ({ ...S, custom: Object.values(custom as Record<string, any>).map(({ name, who, persona, opening, facts, options, dom, budget, seg, ...x }) => ({ ...x, facts: Object.keys(facts), options: options.map(({ name: _, effort: __, ...o }: any) => o) })) });
       expect(words(b.S)).toEqual(words(a.S));
       const c = Object.values(b.S.custom as Record<string, any>)[0];
       expect(b.html).toContain('ลูกค้าใหม่</p>');

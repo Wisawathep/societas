@@ -13,7 +13,7 @@ describe('people metrics match legacy', () => {
     const r = mulberry32(7);
     for (let k = 0; k < 2000; k++) {
       const s: any = fresh();
-      s.month = 1 + Math.floor(r() * 40);
+      s.month = 1 + Math.floor(r() * 12); // market pay rises every January since (audit 2026-12-24 PH-16)
       const p: any = { id: 'p', n: 'p', r: pick(r, ROLES), k: 1 + Math.floor(r() * 5), s: 15000 + Math.floor(r() * 120) * 1000, m: Math.floor(r() * 101), tr: pick(r, ['', 'ย้ายงานบ่อย', 'สายเร็ว']), h: Math.floor(r() * s.month), as: pick(r, ['', 'clinic', 'train']) };
       if (r() < 0.7) { p.tm = 1 + Math.floor(r() * 20); p.bm = Math.floor(r() * p.tm); }
       s.team = [p];

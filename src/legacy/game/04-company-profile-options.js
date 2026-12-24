@@ -23,7 +23,7 @@ const RW=r=>(ROLES.find(x=>x.r===r)||{w:.5}).w;
 const isDev=r=>/Developer/.test(r);
 const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 // candidate rules + names/traits: ENGINE.candidate (src/engine/hr.ts, src/content/hr.json)
-function genCand(used){return ENGINE.candidate(rnd,used,n=>'c'+Date.now().toString(36)+n+'_'+(++CANDN))}
+function genCand(used){return ENGINE.candidate(rnd,used,n=>'c'+Date.now().toString(36)+n+'_'+(++CANDN),S&&S.month||1)}
 
 const TERMS={'30/40/30':{d:.3,m:.4,f:.3,pen:.05},'50/50':{d:.5,m:0,f:.5,pen:.12},'0/50/50':{d:0,m:.5,f:.5,pen:0}};
 

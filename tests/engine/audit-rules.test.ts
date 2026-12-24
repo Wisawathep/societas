@@ -54,7 +54,7 @@ describe('events', () => {
     expect((s.recv as { m: number }[]).map((r) => r.m)).toEqual([8, 10, 8]);
     const t = co({ recv: [{ id: 'startup', l: 'x', a: 100000, v: 7000, m: 6 }, { id: 'clinic', l: 'y', a: 50000, v: 3500, m: 6 }] });
     baseEvent(t, 'late', 'fact', env());
-    expect((t.recv as { id: string }[]).map((r) => r.id)).toEqual(['startup']);
+    expect((t.recv as { id: string; fac?: number }[]).map((r) => [r.id, !!r.fac])).toEqual([['startup', false], ['clinic', true]]); // 20% waits for the client (EV-21)
   });
 
   it('what a choice says is what it does (EV-13)', () => {

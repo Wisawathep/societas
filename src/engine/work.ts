@@ -3,7 +3,7 @@
 // A project where the player never chose anything works exactly as before: no AI, and a colleague
 // checks everything ("standard"), which is the 1.0 all numbers here are relative to.
 import { clamp } from './rng';
-import { projectV, type Client, type Deal, type Project } from './projects';
+import { projectV, qaCapacity, type Client, type Deal, type Project } from './projects';
 import type { Employee, GameState } from './state';
 import workJson from '../content/work.json';
 
@@ -101,7 +101,11 @@ export function aiMonth(s: GameState, d: Deal, level: number, v: number): AiMont
 }
 
 /** Work points the project is expected to finish this month, with AI and its reviews. */
-export const deliveryV = (s: GameState, d: Deal, c: Client) => aiMonth(s, d, projectRisk(d, c).level, projectV(s, d)).out;
+export const deliveryV = (s: GameState, d: Deal, c: Client) => {
+  const v = aiMonth(s, d, projectRisk(d, c).level, projectV(s, d)).out;
+  // with a QA on the team, work is only done once it is tested (audit 2026-12-24 PH-08)
+  return s.team.some((x) => x.as === d.id && x.r === 'QA Engineer') ? Math.min(v, qaCapacity(s, d)) : v;
+};
 
 /** The project's speed with AI and its reviews in an ordinary month, however little work is left. */
 export const fullV = (s: GameState, d: Deal, c: Client) => aiMonth(s, { ...d, proj: { ...d.proj!, effort: 1e9 } }, projectRisk(d, c).level, projectV(s, d)).out;

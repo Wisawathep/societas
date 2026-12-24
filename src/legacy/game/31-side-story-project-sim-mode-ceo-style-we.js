@@ -30,7 +30,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-ss]');if(!
 // ----- achievements -----
 const ACG={sales:'การขายและลูกค้า',gov:'งานภาครัฐ',del:'ส่งมอบโครงการ',fin:'การเงิน',ppl:'คนและทีม',str:'กลยุทธ์และการอยู่รอด',lrn:'การเรียนรู้'};
 const ATIER={b:['ทองแดง',10],s:['เงิน',25],g:['ทอง',50]};
-const aWon=()=>S.deals.filter(d=>d.stage==='won'),aGov=d=>{const c=CLIENTS[d.id];return !!(c&&String(c.type||'').startsWith('gov'))},aDone=d=>d.stage==='won'&&!d.termd&&d.proj&&d.proj.done>=d.proj.effort;
+const aWon=()=>S.deals.filter(d=>d.stage==='won'),aBid=()=>aWon().filter(d=>(CLIENTS[d.id]||{}).type==='gov').length,aGov=d=>{const c=CLIENTS[d.id];return !!(c&&String(c.type||'').startsWith('gov'))},aDone=d=>d.stage==='won'&&!d.termd&&d.proj&&d.proj.done>=d.proj.effort;
 const aN=(x,g)=>[Math.min(+x||0,g),g],aB=x=>[x?1:0,1];
 const ACH=[
  {id:'deal1',g:'sales',t:'ดีลแรก',d:'เซ็นสัญญากับลูกค้ารายแรก',tr:'b',c:'spin',f:()=>aN(aWon().length,1)},
@@ -39,15 +39,15 @@ const ACH=[
  {id:'listen',g:'sales',t:'นักฟังตัวจริง',d:'รู้ข้อมูลที่ลูกค้าซ่อนไว้ครบทุกข้อในดีลเดียว',tr:'s',c:'listen',f:()=>aB(S.deals.some(d=>{const c=CLIENTS[d.id];return c&&c.facts&&Object.keys(c.facts).length&&(d.facts||[]).length>=Object.keys(c.facts).length}))},
  {id:'nogo',g:'sales',t:'กล้าปฏิเสธ',d:'ตัดสินใจ No-Go กับลีดที่ไม่คุ้ม',tr:'b',c:'qualify',f:()=>aB(S.deals.some(d=>d.nogo))},
  {id:'big',g:'sales',t:'ดีลใหญ่',d:'ได้งานมูลค่า 3,000,000 บาทขึ้นไปในดีลเดียว',tr:'g',c:'zopa',f:()=>aN(Math.max(0,...aWon().map(d=>d.price||0)),3e6)},
- {id:'ma3',g:'sales',t:'ลูกค้าประจำ',d:'มีสัญญา MA พร้อมกัน 3 ราย',tr:'s',c:'ma',f:()=>aN((S.ma||[]).length,3)},
- {id:'bid1',g:'gov',t:'ยื่นซองครั้งแรก',d:'ยื่นซอง e-Bidding อย่างน้อย 1 งาน',tr:'b',c:'egp',f:()=>aB(S.deals.some(d=>aGov(d)&&['bid','won','lost'].includes(d.stage)))},
- {id:'gov1',g:'gov',t:'ชนะประมูลรัฐ',d:'ชนะงานภาครัฐ 1 งาน',tr:'s',c:'ebid',f:()=>aN(aWon().filter(aGov).length,1)},
- {id:'gov3',g:'gov',t:'คู่ค้าภาครัฐ',d:'ชนะงานภาครัฐรวม 3 งาน',tr:'g',c:'refprice',f:()=>aN(aWon().filter(aGov).length,3)},
- {id:'govref',g:'gov',t:'ผลงานรัฐของตัวเอง',d:'ส่งมอบงานรัฐจนมีผลงานอ้างอิง 1,000,000 บาท ยื่นประมูลเองได้',tr:'g',c:'ebid',f:()=>aN(refMax(),1e6)},
+ {id:'ma3',g:'sales',t:'ลูกค้าประจำ',d:'มีสัญญา MA พร้อมกัน 3 ราย',tr:'s',c:'ma',f:()=>aN(new Set((S.ma||[]).filter(m=>m.fee>0).map(m=>m.id)).size,3)},
+ {id:'bid1',g:'gov',t:'ยื่นซองครั้งแรก',d:'ยื่นซอง e-Bidding อย่างน้อย 1 งาน',tr:'b',c:'egp',f:()=>aB(S.deals.some(d=>d.bidEval))},
+ {id:'gov1',g:'gov',t:'ชนะประมูลรัฐ',d:'ชนะ e-Bidding 1 งาน',tr:'s',c:'ebid',f:()=>aN(aBid(),1)},
+ {id:'gov3',g:'gov',t:'คู่ค้าภาครัฐ',d:'ชนะ e-Bidding รวม 3 งาน',tr:'g',c:'refprice',f:()=>aN(aBid(),3)},
+ {id:'govref',g:'gov',t:'ผลงานรัฐของตัวเอง',d:'ส่งมอบงานรัฐจนมีผลงานอ้างอิง 1,000,000 บาท ยื่นประมูลเองได้',tr:'g',c:'ebid',f:()=>aN(Math.max(0,...(S.port||[]).filter(p=>p.ok&&p.seg==='govs').map(p=>p.v)),1e6)},
  {id:'clean',g:'gov',t:'มือสะอาด',d:'ปฏิเสธข้อเสนอฮั้วประมูล',tr:'s',c:'collusion',sec:'เหตุการณ์ลับเกี่ยวกับนายหน้าประมูล',f:()=>aB(!!S.clean)},
  {id:'ko',g:'del',t:'เริ่มต้นดี',d:'Kick-off ครบทุกหัวข้อ (ขอบเขต เกณฑ์ตรวจรับ การสื่อสาร ความเสี่ยง)',tr:'b',c:'kickoff',f:()=>aB(S.deals.some(d=>d.ko&&Object.keys(d.ko).length>=4))},
  {id:'uat',g:'del',t:'ทดสอบก่อนส่ง',d:'เตรียม UAT กับลูกค้าก่อนส่งมอบ',tr:'b',c:'uat',f:()=>aB(S.deals.some(d=>d.uat))},
- {id:'cr',g:'del',t:'คุมขอบเขตได้',d:'บันทึก Change Request อย่างเป็นทางการ',tr:'b',c:'scope',f:()=>aB(S.deals.some(d=>(d.crs||[]).length))},
+ {id:'cr',g:'del',t:'คุมขอบเขตได้',d:'บันทึก Change Request อย่างเป็นทางการ',tr:'b',c:'scope',f:()=>aB(S.deals.some(d=>(d.crs||[]).some(x=>x.v==='crq')))},
  {id:'ship1',g:'del',t:'ส่งงานครบ',d:'ส่งมอบโครงการครบทุกงวด 1 งาน',tr:'b',c:'evm',f:()=>aN(S.deals.filter(aDone).length,1)},
  {id:'ship5',g:'del',t:'ส่งมอบสม่ำเสมอ',d:'ส่งมอบโครงการครบ 5 งาน',tr:'s',c:'evm',f:()=>aN(S.deals.filter(aDone).length,5)},
  {id:'ship12',g:'del',t:'โรงงานซอฟต์แวร์',d:'ส่งมอบโครงการครบ 12 งาน',tr:'g',c:'systems',f:()=>aN(S.deals.filter(aDone).length,12)},
@@ -60,7 +60,7 @@ const ACH=[
  {id:'runway',g:'fin',t:'นอนหลับสบาย',d:'Runway 12 เดือนขึ้นไป',tr:'s',c:'runway',f:()=>{const h=lst(S.hist),c=h?h.cost:0;return aN(c>0?Math.floor(Math.max(0,S.cash)/c):0,12)}},
  {id:'collect',g:'fin',t:'เก็บเงินเก่ง',d:'ลูกค้าจ่ายตามใบแจ้งหนี้ 10 ใบ โดยไม่มีหนี้สูญ',tr:'s',c:'aging',f:()=>{const I=S.inv||[];return I.some(x=>x.st==='bad')?[0,10]:aN(I.filter(x=>x.st==='paid').length,10)}},
  {id:'mrr',g:'fin',t:'รายได้ประจำ',d:'รายได้ MA รวม 100,000 บาทต่อเดือน',tr:'g',c:'mrr',f:()=>aN((S.ma||[]).reduce((a,m)=>a+(m.fee||0),0),1e5)},
- {id:'nodebt',g:'fin',t:'ปลอดหนี้',d:'ผ่าน 12 เดือนโดยไม่มีหนี้ครอบครัวและไม่ใช้ OD',tr:'s',c:'debtequity',f:()=>aB(S.month>12&&!(S.loan>0)&&!(S.odUsed>0))},
+ {id:'nodebt',g:'fin',t:'ปลอดหนี้',d:'ผ่าน 12 เดือนโดยไม่มีหนี้ครอบครัวและไม่ใช้ OD',tr:'s',c:'debtequity',f:()=>aB(S.month>12&&!(S.loan>0)&&!(S.odUsed>0)&&!S.odEver)},
  {id:'team10',g:'ppl',t:'ทีมสิบคน',d:'มีพนักงาน 10 คน',tr:'b',c:'hiring',f:()=>aN(S.team.length,10)},
  {id:'team20',g:'ppl',t:'บริษัทขนาดกลาง',d:'มีพนักงาน 20 คน',tr:'s',c:'roles',f:()=>aN(S.team.length,20)},
  {id:'happy',g:'ppl',t:'ทีมมีความสุข',d:'หลังเดือนที่ 6 ทุกคนขวัญกำลังใจ 80 ขึ้นไป (ทีม 5 คนขึ้นไป)',tr:'s',c:'herzberg',f:()=>aB(S.month>6&&S.team.length>=5&&S.team.every(p=>p.m>=80))},

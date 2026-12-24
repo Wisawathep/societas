@@ -78,9 +78,9 @@ describe('events (LG-26, M2-M4, M6, M14, M16, L7)', () => {
   it('free extra work shows its real size and why it is smaller (M4)', () => {
     const d = (ko?: object) => ({ id: 'clinic', stage: 'won', price: 5e5, wonM: 1, ko, proj: { done: 1, effort: 30, q: 70 } });
     const free = (x: object) => baseEvent(co(x), 'cr', 'free', env(0));
-    expect(free({ deals: [d()] })).toContain('8 แต้มงานโดย');
-    expect(free({ deals: [d({ scope: 1 })] })).toMatch(/4 แต้มงาน \(น้อยลงเพราะตกลงขอบเขต/);
-    expect(free({ deals: [d({ scope: 1 })], team: [p('บี', 70, 40000, { r: 'Business Analyst (BA)', as: 'clinic' })] })).toMatch(/2 แต้มงาน \(.*BA และ/);
+    expect(free({ deals: [d()] })).toContain('5 แต้มงานโดย');
+    expect(free({ deals: [d({ scope: 1 })] })).toMatch(/2 แต้มงาน \(น้อยลงเพราะตกลงขอบเขต/);
+    expect(free({ deals: [d({ scope: 1 })], team: [p('บี', 70, 40000, { r: 'Business Analyst (BA)', as: 'clinic' })] })).toMatch(/1 แต้มงาน \(.*BA และ/);
   });
   it('money that moves to next month is always announced (M6)', () => {
     for (const v of ['wait', 'call']) {

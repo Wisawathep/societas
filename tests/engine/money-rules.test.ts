@@ -142,9 +142,9 @@ describe('change requests on government work (LG-16)', () => {
       xev(s, e).fx[v]!(ev as never);
       return { effort: d.proj!.effort, bills: e.bills.length, due: d.due, crV: Number(d.crV) || 0, ap: s.ap };
     };
-    expect(run('amend', 0.1)).toMatchObject({ effort: 48, bills: 1, due: 9, ap: 4 });
+    expect(run('amend', 0.1)).toMatchObject({ effort: 46, bills: 1, due: 9, ap: 4 });
     expect(run('amend', 0.99)).toMatchObject({ effort: 40, bills: 0, due: 8, crV: 0 });
-    expect(run('verbal', 0.99)).toMatchObject({ effort: 48, bills: 0, crV: 0 });
+    expect(run('verbal', 0.99)).toMatchObject({ effort: 46, bills: 0, crV: 0 });
     expect(run('verbal', 0.1).bills).toBe(1);
     expect(run('keep', 0.5)).toMatchObject({ effort: 40, bills: 0 });
   });

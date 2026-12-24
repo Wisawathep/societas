@@ -213,7 +213,7 @@ export type ModalView =
   | { k: 'evResult'; out: string; sc: number | null };
 
 /** Bargaining power on a deal (legacy batnaData): level, fallback work, runway and the ZOPA floor. */
-export interface Batna { lv: string; others: number; rw: number; cost: number; res: number; g15: number; gm: string; gm15: string }
+export interface Batna { lv: string; others: number; rw: number; cost: number; res: number; g15: number; askPct: number; gm: string; gm15: string }
 
 const WBS: [string, number][] = [['วิเคราะห์ Requirement (BA/SA)', .15], ['ออกแบบ UX/UI', .1], ['พัฒนาระบบ (Developer)', .5], ['ทดสอบและ UAT (QA)', .15], ['บริหารโครงการ (PM)', .1]];
 
@@ -271,7 +271,7 @@ function Proposal({ v }: { v: Extract<ModalView, { k: 'proposal' }> }) {
           : <><option value="30/40/30">มัดจำ 30 / ครึ่งทาง 40 / ส่งมอบ 30</option><option value="50/50">มัดจำ 50 / ส่งมอบ 50</option><option value="0/50/50">ไม่มีมัดจำ / ครึ่งทาง 50 / ส่งมอบ 50</option></>}</select></div>
       </div>
       {margin}
-      <div style={{ marginTop: 10 }}><label htmlFor="pType">รูปแบบสัญญา</label><select id="pType"><option value="fixed">Fixed Price</option><option value="tm">Time &amp; Material (มีเพดานงบ)</option></select></div>
+      <div style={{ marginTop: 10 }}><label htmlFor="pType">รูปแบบสัญญา</label><select id="pType"><option value="fixed">Fixed Price</option>{gov ? null : <option value="tm">Time &amp; Material (งานที่เพิ่มเก็บเงินได้ไม่เกิน 15% ของราคา แต่ลูกค้าตอบรับยากขึ้น)</option>}</select></div>
       <div style={{ marginTop: 10 }}><label htmlFor="pIP">ลิขสิทธิ์ซอร์สโค้ด</label><select id="pIP"><option value="client">ยกลิขสิทธิ์ให้ลูกค้า (ปกติในงานจ้างทำ)</option>{gov ? null : <option value="keep">บริษัทเก็บลิขสิทธิ์ ลูกค้าได้สิทธิใช้งาน (นำโค้ดไปใช้ซ้ำได้ แต่ลูกค้าบางรายไม่ชอบ)</option>}</select></div>
       <p className="note" id="pHint">{hint}</p>{warn.length ? <p className="warn" id="pRisk">{warn.join(' · ')}</p> : null}<div id="pWbs">{wbs}</div>
       <label htmlFor="pWhy">เหตุผลในการเลือกขอบเขตและราคานี้ (จะถูกใช้ประเมินการตัดสินใจ)</label><textarea id="pWhy" rows={2} placeholder="เช่น ลูกค้า no-show 25% แก้ได้เพิ่มรายได้เดือนละ 150,000 ราคานี้คืนทุนใน 5 เดือน และได้ GM ตามเป้า" />
@@ -296,7 +296,7 @@ function BidPrep({ v }: { v: Extract<ModalView, { k: 'bidPrep' }> }) {
       <h2><span className="ptitle">เตรียมยื่นซอง e-Bidding</span></h2>
       <p className="note">
         {v.name} · วงเงินงบประมาณ {baht(v.budget)} · {v.bond ? 'หลักประกันซอง ' + baht(v.bond) + ' (ถูกล็อกจนรู้ผล)' : 'วงเงินไม่เกิน 5 ล้านบาท ไม่ต้องวางหลักประกันซอง'} · ถ้าชนะต้องวางหลักประกันสัญญา 5% และได้คืนหลังส่งมอบ 12 เดือน<br />
-        สถานะ SME: {v.sme ? 'ใช้แต้มต่อ SME-GP 10% ได้ในงานที่ตัดสินด้วยราคา (สัญญารัฐสะสมไม่เกิน 500 ล้านบาท)' : <b className="warn">ใช้สิทธิ SME ไม่ได้: งานรัฐปีนี้ {baht(v.govYear)} รวมงานนี้จะเกิน 500 ล้านบาท</b>} · ข้อเสนอเทคนิคต้องได้ 70 คะแนนขึ้นไป
+        สถานะ SME: {v.sme ? 'ใช้แต้มต่อ SME-GP 10% ได้ในงานที่ตัดสินด้วยราคา (สัญญารัฐสะสมไม่เกิน 500 ล้านบาท) เมื่อยื่นเอง กิจการร่วมค้าใช้ได้เฉพาะเมื่อผู้ร่วมค้าทุกรายเป็น SME พาร์ทเนอร์ในเกมเป็นรายใหญ่จึงไม่ได้สิทธิ' : <b className="warn">ใช้สิทธิ SME ไม่ได้: งานรัฐปีนี้ {baht(v.govYear)} รวมงานนี้จะเกิน 500 ล้านบาท</b>} · ข้อเสนอเทคนิคต้องได้ 70 คะแนนขึ้นไป
       </p>
       <label htmlFor="gWay">วิธียื่น</label>
       <select id="gWay" defaultValue={v.okRef ? 'self' : undefined} onChange={(e) => setWay(e.target.value)}>
@@ -408,7 +408,7 @@ export function View({ v }: { v: ModalView }) {
           <p className="note">ธนาคารไทยมักไม่ให้ OD กับบริษัทเปิดใหม่ที่ยังไม่มีงบการเงิน ถ้าไม่มีหลักทรัพย์ค้ำ</p>
           {cash < OD_DEPOSIT ? <p className="bad">ตอนนี้เงินสดมี {baht(cash)} ยังไม่พอฝากค้ำ {baht(OD_DEPOSIT)}</p> : null}
           <Options k="od" opts={[
-            ['fd', 'ใช้เงินฝากประจำค้ำ (ล็อกเงินสด 250,000 บาท)', 'ต่ำ', 'ได้วงเงิน 500,000 บาท ดอกเบี้ยต่ำ แต่เงินสดหายไปทันที 250,000 บาท'],
+            ['fd', 'ใช้เงินฝากประจำค้ำ (ล็อกเงินสด 250,000 บาท)', 'ต่ำ', 'ได้วงเงินเท่าเงินฝาก 250,000 บาท อนุมัติแน่นอน แต่เงินสดหายไปทันทีเท่ากัน'],
             ['tcg', 'ให้ บสย. ค้ำประกัน (ค่าธรรมเนียม 1.75% ต่อปี)', v.early ? 'สูง' : 'กลาง', v.early ? 'ธนาคารอยากเห็นผลงาน 3 เดือนขึ้นไป มีโอกาสถูกปฏิเสธสูง' : 'จ่ายค่าธรรมเนียม ' + baht(CFG.OD_LIMIT * .0175) + ' โอกาสอนุมัติขึ้นกับชื่อเสียงบริษัท'],
           ]} />
           <Advisor card="cashcycle" />
@@ -495,7 +495,7 @@ export function View({ v }: { v: ModalView }) {
       return (
         <>
           <h2><span className="ptitle">เลิกจ้าง {v.name}?</span></h2>
-          <p>อายุงาน {v.ten} เดือน · ค่าชดเชยตามกฎหมาย {v.sev ? Math.round(v.sev * 30) + ' วัน' : 'ยังอยู่ในช่วงทดลองงาน ไม่ครบ 120 วัน ไม่ต้องจ่าย'} · ค่าจ้างแทนการบอกกล่าวล่วงหน้า 1 งวด</p>
+          <p>อายุงาน {v.ten} เดือน · ค่าชดเชยตามกฎหมาย {v.sev ? Math.round(v.sev * 30) + ' วัน' : 'ยังอยู่ในช่วงทดลองงาน ไม่ครบ 120 วัน ไม่ต้องจ่าย'} · ค่าจ้างเดือนนี้ 1 เดือน · ค่าจ้างแทนการบอกกล่าวล่วงหน้าอีก 1 งวด (ม.17: แจ้งเดือนนี้มีผลสิ้นเดือนหน้า)</p>
           <p className="big">{baht(v.tot)}</p>
           <p className="note">ทีมที่เหลือจะเสียขวัญกำลังใจ</p>
           <div className="acts"><button className="pri" id="fGo">ยืนยันเลิกจ้าง</button><button data-act="close">ยกเลิก</button></div>
@@ -774,7 +774,7 @@ export function View({ v }: { v: ModalView }) {
             <div className="advice">
               <b>อำนาจต่อรองของคุณ (BATNA): <span className={b.lv === 'แข็ง' ? 'ok' : b.lv === 'อ่อน' ? 'bad' : 'warn'}>{b.lv}</span></b><br />
               ทางเลือกสำรองถ้าดีลนี้ไม่เกิด: งานอื่นในมือ (ถ่วงน้ำหนัก) {baht(b.others)} · Runway {b.rw.toFixed(1)} เดือน
-              {b.cost ? <><br />ZOPA: ราคาต่ำสุดที่ไม่ขาดทุน (ต้นทุนตรง + ค่าใช้จ่ายส่วนกลาง) ≈ <b>{baht(b.res)}</b> · ราคาเสนอ {baht(v.price)} (GM {b.gm}) · ถ้าลด 15% เหลือ {baht(b.g15)} (GM {b.gm15}){b.g15 < b.res ? <> <b className="bad">ต่ำกว่าราคาต่ำสุด</b></> : null}</> : null}
+              {b.cost ? <><br />ZOPA: ราคาต่ำสุดที่ไม่ขาดทุน (ต้นทุนตรง + ค่าใช้จ่ายส่วนกลาง) ≈ <b>{baht(b.res)}</b> · ราคาเสนอ {baht(v.price)} (GM {b.gm}) · ถ้าลด {b.askPct}% ตามที่ขอ เหลือ {baht(b.g15)} (GM {b.gm15}){b.g15 < b.res ? <> <b className="bad">ต่ำกว่าราคาต่ำสุด</b></> : null}</> : null}
             </div>
           ) : null}
           {v.opts.map(([o, l, r, h]) => (

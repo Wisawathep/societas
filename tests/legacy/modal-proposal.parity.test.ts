@@ -54,7 +54,8 @@ describe('proposal pop-ups match the v10 build', async () => {
   const r = mulberry32(53);
   const states = Array.from({ length: 40 }, () => company(r, base, CLIENTS));
 
-  const noRisk = (h: unknown) => typeof h === 'string' ? h.replace(/<p class="warn" id="pRisk">[^<]*<\/p>/, '') : h;
+  // T&M bills added work now, and agencies do not offer it (audit 2026-12-24 SG-11)
+  const noRisk = (h: unknown) => typeof h === 'string' ? h.replace(/<option value="tm">[^<]*<\/option>/, '').replace(/<p class="warn" id="pRisk">[^<]*<\/p>/, '') : h;
 
   it('the form, its live hint and WBS, then sending it', async () => {
     let sent = 0, risks = 0;
@@ -63,7 +64,7 @@ describe('proposal pop-ups match the v10 build', async () => {
       const opts = (c.options as any[]).filter((o) => !o.need || d.facts.includes(o.need));
       const o = pick(r, opts), price = String(Math.round(c.budget * (0.6 + r() * 0.9) / 10000) * 10000);
       const useRec = r() < 0.4, why = pick(r, ['', 'สั้น', 'ลูกค้าเสียรายได้เดือนละ 150,000 ราคานี้คืนทุนใน 5 เดือน']);
-      const term = pick(r, c.type === 'govs' ? ['0/50/50'] : ['30/40/30', '50/50', '0/50/50']), type = pick(r, ['fixed', 'tm']);
+      const term = pick(r, c.type === 'govs' ? ['0/50/50'] : ['30/40/30', '50/50', '0/50/50']), type = c.type === 'govs' ? 'fixed' : pick(r, ['fixed', 'tm']);
       const ip = c.type === 'govs' ? 'client' : pick(r, ['client', 'keep']);
       const f = async (x: Side) => {
         x.propose(id);
@@ -82,9 +83,11 @@ describe('proposal pop-ups match the v10 build', async () => {
       const risk = b.out.some((h: unknown) => String(h).includes('id="pRisk"'));
       if (s.profile.mode === 'blind') expect(risk).toBe(false);
       if (risk) risks++;
-      b.out = b.out.map(noRisk);
+      for (const o of [a, b]) { o.out = o.out.map(noRisk); o.html = noRisk(o.html) as string; }
       if (price0) { expect(sentDeal.ch).toBeGreaterThanOrEqual(0.02); expect(sentDeal.ch).toBeLessThanOrEqual(0.95); delete sentDeal.ch; }
       expect(b.out, `form ${id}`).toEqual(a.out);
+      // the review of an agency's price leaves VAT out, like the form (audit 2026-12-24 SG-10)
+      if (c.type === 'govs') for (const o of [a, b]) { if (o.html.includes('สะท้อนการตัดสินใจ')) o.html = ''; delete o.S.comp; delete o.S.dlog; }
       expect(b, `sent ${id}`).toEqual(a);
       if (a.out.length > 1) sent++;
     }

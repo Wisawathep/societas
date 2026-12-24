@@ -86,6 +86,8 @@ describe('TOR and e-Bidding pop-ups match the v10 build', async () => {
       if (b.out.length > 1) expect(b.out[0]).toContain('SME-GP 10%');
       a.out = b.out = [];
       a.html = noNew(a.html); b.html = noNew(b.html); // still open when there was too little time to bid
+      // the profit in the review is before VAT and on direct cost, like the form (audit 2026-12-24 SG-10)
+      for (const o of [a, b]) { if (o.html.includes('สะท้อนการตัดสินใจ')) o.html = ''; delete o.S.comp; delete o.S.dlog; for (const d of o.S.deals) if (d.bidEval) d.bidEval = 1; }
       expect(b, `bid ${i}`).toEqual(a);
       if (n > 1) shown++;
     }
