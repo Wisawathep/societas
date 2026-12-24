@@ -168,6 +168,10 @@ seeded game; first recorded from legacy v9.1).
   +2 starting quality per section. Skipping it: at most 4.5% extra work once per project (James: a big advantage, a small cost).
 - Expertise (1, 2-3, 4+ projects) adds win chance and saves work. 60% of a year's contracts from one business gives a warning,
   then a chance of a 3-month slow market. Nothing here draws from the game's Rng.
+- Customer understanding brief (`src/engine/brief.ts`, `src/content/brief.json`, `src/ui/Brief.tsx`): after the first meeting
+  the player labels statements as fact, inference, assumption or open question, once per deal (`deal.br`). +1% win chance per
+  right label; one point has the client confirm up to 2 open ones. At signing `deal.da` counts the wrong hidden guesses
+  (each 2% extra work once, at most 3). A deal without a brief hides everything the client has not told.
 - Side Story: `src/content/side/BA-FIELD.json` adds raw material (documents, field notes) and an AS-IS work flow map to the
   four BA chapters (`drawMap` in `src/engine/side.ts`, `src/ui/side/FlowMapDesk.tsx`). The map is optional.
 

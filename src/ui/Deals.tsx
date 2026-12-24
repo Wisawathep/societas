@@ -5,6 +5,7 @@ import type { ReactElement } from 'react';
 import { activeDeals, projectV } from '../engine/projects';
 import type { Deal } from '../engine/projects';
 import { baht } from './format';
+import { BriefDesk } from './Brief';
 import { DomainDesk } from './Domain';
 import { ClientAvatar } from './Portraits';
 
@@ -63,6 +64,7 @@ function DealCard({ d }: { d: any }) {
       <div className="note">{String(status)}</div>
       {facts.length ? <div className="facts">{facts.map((f: any, i: number) => <div key={i}>• <b>{f.k}:</b> {f.v}</div>)}</div> : null}
       <DomainDesk d={d} c={c} />
+      <BriefDesk d={d} c={c} />
       <div className="acts">{acts}</div>
     </div>
   );

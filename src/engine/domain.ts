@@ -4,6 +4,7 @@
 // them costs a little extra work (James, 2026-12-24). Content: src/content/domains.json.
 import json from '../content/domains.json';
 import { clamp, placeOf } from './rng';
+import { BRIEF, wrongGuesses, type BriefDeal } from './brief';
 import { isTerminated, type Client, type Deal } from './projects';
 import type { Employee, GameState } from './state';
 
@@ -42,7 +43,7 @@ type DomainClient = Partial<Client> & { dom?: unknown; persona?: unknown; openin
 
 const state = (s: GameState) => s.dom as DomainState | undefined;
 const open = (s: GameState): DomainState => (s.dom ??= { f: {}, ba: {} }) as DomainState;
-const deals = (s: GameState) => s.deals as unknown as (Deal & { dk?: number; dx?: number })[];
+const deals = (s: GameState) => s.deals as unknown as (Deal & { dk?: number; dx?: number; da?: number })[];
 
 const byWords = (t: string): string | undefined => {
   const x = t.toLowerCase();
@@ -162,6 +163,16 @@ export const oneMarket = (mix: ReturnType<typeof domainMix>) => {
 };
 
 export interface DomainEnv { client(id: string): DomainClient | undefined; projName(id: string): string; learn(k: string): void }
+/** Guesses about the client that were taken for facts (brief.ts) and turn out wrong halfway: a little extra work, once. */
+function guessMonth(s: GameState, d: Deal & { da?: number }, c: DomainClient, p: { done: number; effort: number }, say: (t: string) => void, e: DomainEnv) {
+  if (d.wonM === s.month && d.da === undefined) d.da = wrongGuesses(s, d as unknown as BriefDeal, c as Parameters<typeof wrongGuesses>[2]);
+  if (!d.da || p.done >= p.effort || p.done < p.effort * BRIEF.at) return;
+  const x = Math.max(0.5, Math.round(p.effort * BRIEF.extra * d.da * 2) / 2);
+  p.effort += x;
+  say(`${e.projName(d.id)}: เรื่องที่ทีมเดาไว้โดยไม่ได้ถามลูกค้าไม่ตรงกับของจริง ${d.da} เรื่อง งานเพิ่ม ${x} แต้ม`);
+  d.da = 0;
+  e.learn('factguess');
+}
 /**
  * Month end: delivered projects become experience, work nobody expected turns up in projects sold
  * without research (small, once), and a company living on one business can meet a slow market.
@@ -171,6 +182,7 @@ export function domainMonth(s: GameState, lines: [string, number][], e: DomainEn
   const st = open(s), say = (t: string) => { lines.push([t, 0]); };
   for (const d of deals(s)) {
     const c = e.client(d.id), k = domainOf(c), p = d.proj;
+    if (c && p && d.stage === 'won') guessMonth(s, d, c, p, say, e);
     if (!k || !p || d.stage !== 'won') continue;
     if (d.wonM === s.month && d.dk === undefined) d.dk = SECTIONS.length - fileOf(s, k).s.length;
     if (p.done < p.effort) {

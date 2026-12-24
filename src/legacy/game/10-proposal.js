@@ -11,7 +11,7 @@ function sendProp(id){
  const r=d.facts.length/Object.keys(c.facts).length,P=S.profile;
  // win chance: src/engine/sales.ts; kept on the deal so a deferred answer uses the same number (review 2026-12-22 LG-07)
  const ch=ENGINE.winChance({fit:o.fit,price,budget:c.budget,type:c.type,facts:d.facts.length,factsTotal:Object.keys(c.facts).length,knowsValue:d.facts.includes('value'),termPen:TERMS[term].pen,strat:plan().strat,inFocus:seg(c)===P.focus,rep:repWinAdj(c),newMarket:!!(S.growth&&S.growth.k==='mdev'&&S.growth.seg===mseg(c)&&S.month-S.growth.m<6),
-  bonus:(id==='startup'&&type==='tm'?-.05:0)+CEO_BG[P.ceo].ch+(P.focus==='priv'&&c.type!=='govs'?.05:0)+(has('UX/UI Designer')&&c.type!=='govs'?.05:0)+OFFICE[P.office].rep/100+ENGINE.domainWin(S,c)+.03*nSales()+(meddN(d)-4)*.015-(($('pIP')||{}).value==='keep'?(c.type==='priv'&&c.budget>=900000?.08:.04):0)-(id==='factory'&&!d.facts.includes('quote')?.1:0)-(id==='factory'&&term==='50/50'?.2:0)});
+  bonus:(id==='startup'&&type==='tm'?-.05:0)+CEO_BG[P.ceo].ch+(P.focus==='priv'&&c.type!=='govs'?.05:0)+(has('UX/UI Designer')&&c.type!=='govs'?.05:0)+OFFICE[P.office].rep/100+ENGINE.domainWin(S,c)+ENGINE.briefWin(d)+.03*nSales()+(meddN(d)-4)*.015-(($('pIP')||{}).value==='keep'?(c.type==='priv'&&c.budget>=900000?.08:.04):0)-(id==='factory'&&!d.facts.includes('quote')?.1:0)-(id==='factory'&&term==='50/50'?.2:0)});
  const why=($('pWhy')?.value||'').trim(),cst=o.effort*dcPt(),gmA=price?(price-cst)/price:0,o2=outflow(),rwA=o2?S.cash/o2:9,nf=Object.keys(c.facts).length;
  const ev=evalDec('proposal',`ส่งข้อเสนอ: ${c.name}`,[
   d.facts.includes('pain')?[2,'รู้ Pain จริงก่อนเสนอ']:d.facts.length>=2?[1,'รู้สถานการณ์บางส่วน แต่ยังไม่รู้ Pain จริง']:[0,'เสนอโดยแทบไม่รู้ปัญหาของลูกค้า'],
