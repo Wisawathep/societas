@@ -80,10 +80,12 @@ export const discountAsk = (segmentRep: number): number => (segmentRep >= 75 ? 0
 
 export interface GovQualityInput {
   qual: number; facts: number; govFocus: boolean; sa: boolean; pm: boolean; ux: boolean; hasReference: boolean;
+  /** Points for company-wide standards (org level 3 and up). */
+  org?: number;
 }
 /** Our technical score before the cap (legacy q0 in govResult). */
 export const govQuality = (x: GovQualityInput): number =>
-  52 + x.qual * 12 + Math.min(6, x.facts) * 2.5 + (x.govFocus ? 8 : 0) + (x.sa ? 6 : 0) + (x.pm ? 4 : 0) + (x.ux ? 3 : 0) + (x.hasReference ? 4 : 0);
+  52 + x.qual * 12 + Math.min(6, x.facts) * 2.5 + (x.govFocus ? 8 : 0) + (x.sa ? 6 : 0) + (x.pm ? 4 : 0) + (x.ux ? 3 : 0) + (x.hasReference ? 4 : 0) + (x.org ?? 0);
 
 export interface BidInput {
   price: number; budget: number; nComp: number;

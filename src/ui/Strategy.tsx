@@ -2,6 +2,7 @@
 // management cycle, plan-vs-actual variance and versioned strategic plans.
 import { legacyHelpers, useGame } from '../store/bridge';
 import { baht } from './format';
+import { OrgLevel, QuarterSplit } from './Org';
 import ceoJson from '../content/legacy/CEO_BG.json';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -31,6 +32,9 @@ export function Strategy() {
   );
   const pct = (x: number) => Math.round(x) + '%';
   return (
+    <>
+    <QuarterSplit />
+    <OrgLevel />
     <div className="cmain" style={{ display: 'grid' }}>
       <div>
         <section className="pan">
@@ -88,5 +92,6 @@ export function Strategy() {
         </section>
       </div>
     </div>
+    </>
   );
 }

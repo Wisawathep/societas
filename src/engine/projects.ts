@@ -12,6 +12,7 @@ import { clamp, type Rng } from './rng';
 import { whtRate } from './tax';
 import { addCost, addIncome, burn, employerSso, expense, type MonthClose, type Receivable } from './finance';
 import { FIT_OK } from './sales';
+import { orgEffects, orgPace, splitPace } from './org';
 import { LIB, libAdd, libraryMonth } from './library';
 import { WORK, acceptanceShift, aiFee, aiMonth, aiOf, effectivePlan, newDefects, planLeak, planSpeed, projectRisk } from './work';
 import type { Employee, GameState } from './state';
@@ -76,7 +77,9 @@ export const costPerPoint = (s: GameState) => burn(s) / Math.max(1, teamV(s) * C
 /** Won projects still in progress (legacy `actDeals`). */
 export const activeDeals = (s: GameState) => deals(s).filter((d) => d.stage === 'won' && d.proj && d.proj.done < d.proj.effort);
 /** Projects a team can run at once: 2 + one per PM (legacy `wipLim`). */
-export const wipLimit = (s: GameState) => 2 + s.team.filter((p) => p.r === 'Project Manager (PM)').length;
+export const wipLimit = (s: GameState) => 2 + s.team.filter((p) => p.r === 'Project Manager (PM)').length + orgEffects(s).wip;
+/** The CEO sees this project's true numbers: a PM on it, an audit this month, or a company run by numbers (legacy `knownP`). */
+export const projectKnown = (s: GameState, d: Deal) => d.audit === s.month || s.team.some((x) => x.as === d.id && x.r === 'Project Manager (PM)') || orgEffects(s).known;
 /** Little's Law slowdown when running more projects than the limit (legacy `wipF`). */
 export const wipFactor = (s: GameState) => { const k = activeDeals(s).length, l = wipLimit(s); return k > l ? Math.max(0.75, 1 - 0.07 * (k - l)) : 1; };
 /** Moved into a running project this month (Brooks's law, legacy `nc`). */
@@ -93,13 +96,27 @@ export const qaCapacity = (s: GameState, d: Deal) =>
  * player chose them. AI output comes on top: `deliveryV` in work.ts.
  */
 export function projectV(s: GameState, d: Deal): number {
+  const fx = orgEffects(s);
   const a = activeDeals(s), first = a[0]?.id === d.id, mem = s.team.filter((p) => p.as === d.id);
   const sen = mem.some((p) => p.r === 'Senior Developer'), pm = mem.some((p) => p.r === 'Project Manager (PM)'), sa = mem.some((p) => p.r === 'System Analyst (SA)');
-  let v = mem.reduce((x, p) => x + personV(s, p) * (sen && p.r === 'Junior Developer' ? 1.25 : 1) * (newcomer(s, p, d) ? 0.5 : 1), 0)
-    * (mem.some((p) => newcomer(s, p, d)) ? 0.9 : 1) + (first ? ceoV(s) : 0);
+  let v = mem.reduce((x, p) => x + personV(s, p) * (sen && p.r === 'Junior Developer' ? 1.25 : 1) * (newcomer(s, p, d) ? fx.newcomer : 1), 0)
+    * (mem.some((p) => newcomer(s, p, d)) ? fx.teaching : 1) + (first ? ceoV(s) : 0);
   if (mem.length >= 3 && !pm) v *= 0.85;
   if (sa) v *= 1.1;
-  return v * wipFactor(s) * (d.proj?.ot ? 1.25 : 1) * (managed(s)(d.id) ? 1.15 : 1) * (s.rest ? 0.85 : 1) * (d.proj?.ctl ? planSpeed(effectivePlan(s, d), n(d.proj.risk)) : 1) + (s.freeTo === d.id ? s.free : 0);
+  return v * wipFactor(s) * orgPace(s) * (d.proj?.ot ? 1.25 : 1) * (managed(s)(d.id) ? 1.15 : 1) * (s.rest ? 0.85 : 1)
+    * (d.proj?.ctl ? planSpeed(effectivePlan(s, d), n(d.proj.risk)) : 1) + (s.freeTo === d.id ? s.free : 0);
+}
+
+/**
+ * Share of the project teams' full speed that signed work needs to finish on time (1 = all of it),
+ * before the quarter's split slows anything down; null without running projects.
+ */
+export function contractNeed(s: GameState, speed: (d: Deal) => number = (d) => projectV(s, d)): number | null {
+  const act = activeDeals(s).filter((d) => !d.paused);
+  if (!act.length) return null;
+  const left = (d: Deal) => Math.max(1, d.due ? d.due - s.month : (d.proj!.planM ?? 3) - (s.month - (d.proj!.start ?? s.month)));
+  const need = act.reduce((a, d) => a + (d.proj!.effort - d.proj!.done) / left(d), 0), full = act.reduce((a, d) => a + speed(d), 0) / splitPace(s);
+  return full > 0 ? need / full : Infinity;
 }
 
 /** Invoice a milestone: amount net of WHT, VAT on top (legacy `addRecv`). */
@@ -187,7 +204,7 @@ export function runProjects(s: GameState, c: MonthClose, e: ProjectEnv): { act: 
   }
   s.ma = ma.filter((m) => m.until >= s.month);
   let load = (s.ma as Ma[]).reduce((a, m) => a + m.pts, 0) * (has(s, 'DevOps Engineer') ? 0.6 : 1);
-  const load0 = load;
+  const load0 = load, fx = orgEffects(s);
 
   for (const d of act) {
     const p = d.proj!, cl = e.client(d.id)!, isMgd = managed(s)(d.id);
@@ -242,7 +259,7 @@ export function runProjects(s: GameState, c: MonthClose, e: ProjectEnv): { act: 
     // Change Requests add contract value (d.crV) that is earned with progress (review logic.md M2)
     const r = Math.max(0, (netPrice(d.price + n(d.crV), cl) * p.done) / p.effort - (p.rec || 0));
     p.rec = (p.rec || 0) + r; c.rev += r;
-    p.q = clamp(p.q + (isMgd ? 4 : 0) + (mem.some((x) => x.r === 'Project Manager (PM)') ? 3 : 0) + (mem.some((x) => x.r === 'Business Analyst (BA)') ? 2 : 0)
+    p.q = clamp(p.q + fx.q + (isMgd ? 4 : 0) + (mem.some((x) => x.r === 'Project Manager (PM)') ? 3 : 0) + (mem.some((x) => x.r === 'Business Analyst (BA)') ? 2 : 0)
       + (mem.some((x) => x.r === 'System Analyst (SA)') ? 2 : 0) + mem.filter((x) => x.tr === 'ละเอียด').length * 2 - (p.ot ? 5 : 0)
       - (d.id === 'startup' && d.type !== 'tm' && !(d.facts ?? []).includes('change') ? 3 : 0), 20, 100);
     const mile = milestones(d, cl);
@@ -250,7 +267,7 @@ export function runProjects(s: GameState, c: MonthClose, e: ProjectEnv): { act: 
     mile.forEach(([th, pct], i) => {
       if (pct && !p.ms!.includes(i) && p.done >= th * p.effort) {
         p.ms!.push(i); (p.msM = p.msM || {})[i] = s.month;
-        const gov = vatIncluded(cl), fail = e.rng() * 100 > p.q + (gov ? 10 : PRIVATE.accept) + qa + (d.ko && d.ko.acc ? 15 : 0) + (d.uat && s.month - d.uat <= 2 ? 15 : 0) + acceptanceShift(s, d, level);
+        const gov = vatIncluded(cl), fail = e.rng() * 100 > p.q + (gov ? 10 : PRIVATE.accept) + fx.accept + qa + (d.ko && d.ko.acc ? 15 : 0) + (d.uat && s.month - d.uat <= 2 ? 15 : 0) + acceptanceShift(s, d, level);
         const late = !gov && e.rng() < PRIVATE.late * (d.ko && d.ko.acc ? 0.5 : 1) * (has(s, 'Account Manager') ? 0.5 : 1) ? 1 + Math.floor(e.rng() * 2) : 0;
         const m = s.month + (cl.pay || 1) + (fail ? 1 : 0) + late;
         addReceivable(s, d, cl, pct, `งวดที่ ${i + 1}`, m);

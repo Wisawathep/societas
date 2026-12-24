@@ -78,7 +78,7 @@ test('React codex lists every card and opens an unlocked one', async ({ page }) 
   await page.locator('#sName').fill('CodexCo');
   for (let i = 0; i < 3; i++) await page.locator('#mbox button.pri').last().click();
   await page.locator('#nav [data-go="codex"]').evaluate((b: HTMLElement) => b.click());
-  await expect(page.locator('#codex .tile')).toHaveCount(177);
+  await expect(page.locator('#codex .tile')).toHaveCount(180);
   const open = page.locator('#codex .tile[data-act="card"]').first();
   if (await open.count()) {
     await open.evaluate((b: HTMLElement) => b.click());
