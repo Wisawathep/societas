@@ -42,7 +42,8 @@ function company(r: Rng, base: any) {
 describe('month-end summary matches the v10 build', async () => {
   const L = await buildOracle('v10');
   const realm = await reactInRealm(L);
-  Object.assign(L.ev('window'), { __E: ENGINE });
+  // the tax desk (taxfile.ts) is new: without it the close still files and pays by itself, as v10 did
+  Object.assign(L.ev('window'), { __E: { ...ENGINE, startTaxDesk: () => null } });
   const NEW = L.ev<Side>(`(()=>{const ENGINE=window.__E,UI=window.__UI;${clashPrelude(Object.keys(ENGINE))}\n\n${NEW_SRC}\n;return {endMonth,govResult}})()`);
   const OLD = L.ev<Side>('({endMonth,govResult})');
   const base = L.getS();

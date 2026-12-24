@@ -209,8 +209,8 @@ function docView(k,id){const P=S.profile,d=deal(id),c=d?CLIENTS[d.id]:null,B0=(S
  if(!t)return;
  modal('',{k:'doc',co:P.name,sub,t,b})}
 // mail hooks for month end
-function mailMonth(h,lines){const pay=S.team.reduce((a,p)=>a+p.s,0),nx=mLab(S.month+1);
- mail('สำนักงานบัญชีของบริษัท','acc',`ปิดบัญชี ${mLab(h.m)} และกำหนดยื่นภาษี`,`สรุปเดือน ${mLab(h.m)}\nรายได้ ${B(h.rev)} · ค่าใช้จ่าย ${B(h.cost)} · กำไร ${B(h.rev-h.cost)}\nเงินสดรับจากลูกค้า ${B(h.cin)} · เงินสดปลายเดือน ${B(h.cash)}\n\nสิ่งที่ต้องยื่นใน ${nx}:\n• ภ.ง.ด.1 ภาษีหัก ณ ที่จ่ายเงินเดือนพนักงาน ภายในวันที่ 7 (ออนไลน์ได้ขยาย)\n• เงินสมทบประกันสังคม ภายในวันที่ 15 (เงินเดือนรวม ${B(pay)})\n• ภ.พ.30 ภาษีมูลค่าเพิ่ม ภายในวันที่ 15 (ออนไลน์ได้ขยาย)${S.vatPrev?' ยอดที่ต้องนำส่ง '+B(S.vatPrev):''}\n\nรายละเอียดงบอยู่ในหน้าการเงินและแฟ้มเอกสาร`,{act:{l:'ดูงบการเงิน',go:'finance'}});
+function mailMonth(h,lines){const nx=mLab(S.month+1);
+ mail('สำนักงานบัญชีของบริษัท','acc',`ปิดบัญชี ${mLab(h.m)} และกำหนดยื่นภาษี`,`สรุปเดือน ${mLab(h.m)}\nรายได้ ${B(h.rev)} · ค่าใช้จ่าย ${B(h.cost)} · กำไร ${B(h.rev-h.cost)}\nเงินสดรับจากลูกค้า ${B(h.cin)} · เงินสดปลายเดือน ${B(h.cash)}\n\nสิ่งที่ต้องยื่นใน ${nx}:\n${ENGINE.filingText(S,B)}\n\nรายละเอียดงบอยู่ในหน้าการเงินและแฟ้มเอกสาร`,{act:{l:'ไปยื่นแบบ',go:'finance'}});
  if(S.odUsed>0)mail('ธนาคาร','bank','แจ้งยอดใช้วงเงินเบิกเกินบัญชี',`ยอดใช้ OD ปัจจุบัน ${B(S.odUsed)} ดอกเบี้ยคิดรายวันและเรียกเก็บทุกสิ้นเดือน กรุณาวางแผนชำระคืน`);
  S.team.filter(p=>p.m<45&&!(S.mail||[]).some(x=>x.chk==='p:'+p.id&&!x.done)).slice(0,1).forEach(p=>mail(p.n,'team','ขอเวลาคุยสักครู่ได้ไหมครับ','ช่วงนี้มีเรื่องอยากปรึกษาเรื่องงานครับ ถ้าพี่ว่างขอคุยสัก 30 นาที',{need:true,chk:'p:'+p.id,act:{l:`คุย 1:1 กับ ${p.n} (1)`,a:'oneone',id:p.id}}))}
 

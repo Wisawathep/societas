@@ -9,6 +9,7 @@
 import { CFG } from './config';
 import { cal, yr } from './calendar';
 import { cit, ewhtOn, smeEligible, ssoCap } from './tax';
+import { closeFilings, filingCash, heldTotal, taxCosts, taxDesk, withheld } from './taxfile';
 import type { Employee, GameState } from './state';
 import officeJson from '../content/legacy/OFFICE.json';
 import fundJson from '../content/legacy/FUND.json';
@@ -58,6 +59,7 @@ const profileStr = (s: GameState, k: string): string | undefined => {
 export const officeOf = (s: GameState): Office | undefined => OFFICE[profileStr(s, 'office') ?? ''];
 export const officeCost = (s: GameState): number => (s.profile ? officeOf(s)?.c ?? CFG.OFFICE : CFG.OFFICE);
 export const toolsCost = (s: GameState): number => CFG.TOOLS - (has(s, 'DevOps Engineer') ? 5000 : 0);
+taxCosts(officeCost, toolsCost);
 export const employerSso = (p: Pick<Employee, 's'>, month: number): number => Math.min(p.s * CFG.SSO_RATE, ssoCap(month));
 /**
  * Input VAT paid each month (review logic.md M6): tools and a co-working service carry VAT;
@@ -108,7 +110,7 @@ export function taxToDate(s: GameState): { closed: number; open: number; credit:
   const H = hist.filter((h) => yr(h.m) === y);
   const sme = smeFor(s, H.reduce((a, h) => a + h.rev, 0));
   const loss = lossCarried(years, done ? y + 1 : y);
-  const open = done ? 0 : Math.round(cit(H.reduce((a, h) => a + h.rev - h.cost, 0) - loss, sme));
+  const open = done ? 0 : Math.round(cit(H.reduce((a, h) => a + h.rev - h.cost + num(h.nd), 0) - loss, sme));
   return { closed, open, credit: Math.max(0, num(s.whtCredit) - num(s.whtUsed)), sme, loss };
 }
 
@@ -159,8 +161,9 @@ export function collectReceivables(s: GameState, c: MonthClose) {
   s.recv = recv.filter((r) => r.m > s.month);
 }
 
-/** Pay last month's net output VAT (PP.30). Not an expense. */
+/** Pay last month's net output VAT (PP.30). Not an expense. With a tax desk, close its returns instead. */
 export function remitVat(s: GameState, c: MonthClose) {
+  if (taxDesk(s)) return closeFilings(s, c); // filed and paid by hand (taxfile.ts)
   const v = num(s.vatPrev);
   if (!v) return;
   s.cash -= v;
@@ -201,6 +204,7 @@ export function calendarItems(s: GameState, c: MonthClose, activeProjects: numbe
     c.learn.push('audit');
   }
   for (const [k, label] of [['citDue', 'ภ.ง.ด.50 ภาษีเงินได้นิติบุคคลของปีก่อน'], ['pnd51', 'ภ.ง.ด.51 ประมาณการภาษีครึ่งปี']] as const) {
+    if (taxDesk(s)) break; // paid from the tax desk
     const x = s[k] as Due | null | undefined;
     if (x && x.m === s.month) {
       if (x.a > 0) {
@@ -228,7 +232,9 @@ export function calendarItems(s: GameState, c: MonthClose, activeProjects: numbe
     }
   }
   const ref = s.citRef as Due | null | undefined;
-  if (ref && ref.m === s.month) {
+  // no refund before the return that claims it is filed
+  if (ref && ref.m <= s.month && taxDesk(s)?.list.some((f) => f.k === 'pnd50' && f.st !== 'paid')) ref.m = s.month + 1;
+  else if (ref && ref.m === s.month) {
     s.cash += ref.a;
     c.lines.push(['ได้รับคืนภาษีที่ถูกหักไว้เกิน (หลังสรรพากรตรวจ)', ref.a]);
     s.citRef = null;
@@ -256,6 +262,13 @@ export function payOperating(s: GameState, c: MonthClose) {
   c.lines.push([office === 'cowork' ? 'VAT ซื้อ 7% ของค่าบริการ Co-working และเครื่องมือ (ใบกำกับภาษีเต็มรูป นำไปหัก VAT ขายได้)' : 'VAT ซื้อ 7% ของค่าเครื่องมือ (ใบกำกับภาษีเต็มรูป นำไปหัก VAT ขายได้)', -vin]);
   if (office === 'office') c.lines.push([`  ค่าเช่าอาคารได้รับยกเว้น VAT แต่ต้องหักภาษี ณ ที่จ่าย 5% (${baht(officeCost(s) * 0.05)}) ส่งสรรพากรแทนผู้ให้เช่าด้วย ภ.ง.ด.53`, 0]);
   c.learn.push('vatin');
+  const desk = taxDesk(s);
+  if (desk) {
+    // net pay leaves now; tax and social security kept back are paid with next month's returns
+    const h = desk.held = withheld(s), t = heldTotal(h);
+    s.cash += t;
+    if (t) c.lines.push(['  หักภาษี ณ ที่จ่ายและประกันสังคมไว้ รอยื่นแบบและนำส่งเดือนหน้า', t]);
+  }
   if (s.freeUsed) {
     expense(s, c, 'ค่าฟรีแลนซ์', CFG.FREELANCE);
     c.dc += CFG.FREELANCE;
@@ -328,13 +341,15 @@ export function closePending(s: GameState, c: MonthClose) {
   s.pendRev = [];
 }
 
-export interface HistRow { m: number; cash: number; rev: number; cost: number; cin: number; dc: number; lg?: unknown }
+export interface HistRow { m: number; cash: number; rev: number; cost: number; cin: number; dc: number; lg?: unknown; /** Late tax charges in `cost`, not deductible for income tax. */ nd?: number }
 export interface YearRow { y: number; rev: number; cost: number; pf: number; tax: number; cash: number; cards: number; team: number; rep: number; /** Loss brought forward and used this year. */ loss?: number }
 
 /** Add the month to running totals and history. */
 export function recordMonth(s: GameState, c: MonthClose) {
+  const desk = taxDesk(s);
   s.fin.rev += c.rev; s.fin.cost += c.cost; s.fin.cin += c.cin;
-  (s.hist as HistRow[]).push({ m: s.month, cash: Math.round(s.cash), rev: Math.round(c.rev), cost: Math.round(c.cost), cin: Math.round(c.cin), dc: Math.round(c.dc) });
+  (s.hist as HistRow[]).push({ m: s.month, cash: Math.round(s.cash), rev: Math.round(c.rev), cost: Math.round(c.cost), cin: Math.round(c.cin), dc: Math.round(c.dc), ...(desk?.nd ? { nd: desk.nd } : {}) });
+  if (desk) desk.nd = 0;
 }
 
 /** The month's bills could not be met: the company stops, once every credit line is used up. */
@@ -372,11 +387,14 @@ export function taxYear(s: GameState, c: MonthClose, gameDone: boolean) {
   const cm = cal(s.month), y = yr(s.month);
   const H = (s.hist as HistRow[]).filter((h) => yr(h.m) === y);
   const pf = H.reduce((a, h) => a + h.rev - h.cost, 0);
+  const taxable = pf + H.reduce((a, h) => a + num(h.nd), 0); // late tax charges are added back
   const credit = num(s.whtCredit) - num(s.whtUsed);
   const loss = lossCarried((s.years as YearRow[] | undefined) ?? [], y);
   if (cm === 6) {
     const rev = H.reduce((a, h) => a + h.rev, 0);
-    const a = Math.max(0, Math.round(cit(pf * 2 - loss, smeFor(s, rev * 2)) / 2 - credit));
+    const sme = smeFor(s, rev * 2), half = cit(taxable * 2 - loss, sme) / 2;
+    const a = Math.max(0, Math.round(half - credit));
+    if (taxDesk(s)) s.cit51 = { pf: Math.max(0, Math.round(taxable * 2)), loss: Math.round(loss), tax: Math.round(half), wht: Math.round(credit), sme: +sme };
     s.pnd51 = { a, m: s.month + 2 };
     c.lines.push([`ครึ่งปีแรกกำไร ${baht(pf)} ยื่น ภ.ง.ด.51 ประมาณการภาษี ${baht(a)} ในเดือนสิงหาคม`, 0]);
     c.learn.push('pnd50');
@@ -384,7 +402,8 @@ export function taxYear(s: GameState, c: MonthClose, gameDone: boolean) {
   if (cm === 12) {
     s.whtUsed = num(s.whtCredit);
     const rev = H.reduce((a, h) => a + h.rev, 0);
-    const tax = Math.round(cit(pf - loss, smeFor(s, rev))), due = tax - credit - num(s.p51Paid);
+    const tax = Math.round(cit(taxable - loss, smeFor(s, rev))), due = tax - credit - num(s.p51Paid);
+    if (taxDesk(s)) s.cit50 = { pf: Math.max(0, Math.round(taxable)), loss: Math.round(loss), tax, wht: Math.round(credit), p51: Math.round(num(s.p51Paid)), sme: +smeFor(s, rev) };
     s.p51Paid = 0;
     if (due > 0) s.citDue = { a: due, m: s.month + 5 };
     else if (due < 0) s.citRef = { a: -due, m: s.month + 8 };
@@ -402,6 +421,17 @@ export function taxYear(s: GameState, c: MonthClose, gameDone: boolean) {
 
 /** PP.30: output VAT minus input VAT is paid next month, or input VAT carries forward. */
 export function closeVat(s: GameState, c: MonthClose) {
+  const desk = taxDesk(s);
+  if (desk) {
+    // whole baht, as on the form; an unpaid return of an earlier month stays owed
+    const out = Math.round(num(s.vatDue)), carry = Math.min(Math.round(desk.carry), Math.round(num(s.vatIn))), vin = Math.round(num(s.vatIn)) - carry, n = out - vin - carry;
+    s.vatM = { out, in: vin, carry, net: n };
+    s.vatPrev = num(s.vatPrev) + Math.max(0, n);
+    s.vatIn = desk.carry = Math.max(0, -n);
+    s.vatDue = 0;
+    c.lines.push([n > 0 ? `VAT ขาย − VAT ซื้อ = ต้องยื่น ภ.พ.30 และจ่าย ${baht(n)} เดือนหน้า` : `VAT ซื้อไม่น้อยกว่า VAT ขาย ยังต้องยื่น ภ.พ.30 เดือนหน้า${n ? ` และยกเครดิตไป ${baht(-n)}` : ''}`, 0]);
+    return;
+  }
   const net = num(s.vatDue) - num(s.vatIn);
   s.vatPrev = Math.max(0, net);
   s.vatIn = Math.max(0, -net);
@@ -463,7 +493,7 @@ interface MaContract { fee: number; until: number }
 export function forecast(s: GameState, n = 6, est: Inflow[] = []): ForecastRow[] {
   const rows: ForecastRow[] = [];
   const recv = s.recv as Receivable[];
-  const due = (k: string, m: number) => { const x = s[k] as Due | null | undefined; return x && x.m === m && x.a > 0 ? x.a : 0; };
+  const due = (k: string, m: number) => { const x = s[k] as Due | null | undefined; return x && (x.m === m || (m === s.month && x.m < m)) && x.a > 0 ? x.a : 0; };
   let cash = s.cash, vatNext = num(s.vatPrev);
   for (let i = 0; i < n; i++) {
     const m = s.month + i;
@@ -478,7 +508,7 @@ export function forecast(s: GameState, n = 6, est: Inflow[] = []): ForecastRow[]
     const vatOut = inMonth.reduce((a, r) => a + (r.v || 0), 0) + (ein * CFG.VAT) / (1 + CFG.VAT) + ma.reduce((a, x) => a + x.fee * CFG.VAT, 0);
     const vin = inputVat(s);
     const known = due('pnd51', m) + due('citDue', m) + (cal(m) === 4 && m > 12 ? auditFee(s) : 0) + (s.odUsed ? s.odUsed * odRate(s) : 0);
-    const out = outflow(s) + vatNext + vin + known;
+    const out = outflow(s) + vatNext + vin + known + (i === 0 ? filingCash(s) : 0);
     vatNext = Math.max(0, vatOut - vin);
     const back = due('citRef', m) + bondsDue(s, m).reduce((a, d) => a + d.pbond!, 0);
     cash += rin + ein + mai + back - out;

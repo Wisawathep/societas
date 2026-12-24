@@ -2,6 +2,7 @@
 // liabilities follow the same rules as the P&L, so equity changes only by profit and new capital.
 import { burn, paidUpCapital, type HistRow, type Receivable } from './finance';
 import { billedSoFar, isTerminated, type Client, type Deal } from './projects';
+import { heldOwed, taxDesk } from './taxfile';
 import type { GameState } from './state';
 
 const num = (x: unknown) => (typeof x === 'number' ? x : 0);
@@ -33,6 +34,7 @@ export function balanceSheet(s: GameState, client: (id: string) => Client | unde
   const L: Row[] = [
     ['VAT รอนำส่ง', num(s.vatPrev) + num(s.vatDue)], ['VAT ขายที่ยังไม่ถึงกำหนด (ในลูกหนี้)', vat], ['เงินรับล่วงหน้าจากลูกค้า', advance],
     ['เงินเบิกเกินบัญชี (OD)', num(s.odUsed)], ['เงินยืมครอบครัว', s.loan || 0], ['ภาษีเงินได้ค้างจ่าย', due(s.citDue) + due(s.pnd51)],
+    ...(taxDesk(s) ? [['ภาษีหัก ณ ที่จ่ายและประกันสังคมรอนำส่ง', heldOwed(s)] as Row] : []),
   ];
   const sum = (r: Row[]) => r.reduce((a, x) => a + x[1], 0), tA = sum(A), tL = sum(L), cap = paidUpCapital(s);
   const h = (s.hist as HistRow[]).slice(-3), perDay = h.reduce((a, x) => a + x.rev, 0) / Math.max(1, h.length * 30);

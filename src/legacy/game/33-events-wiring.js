@@ -78,7 +78,7 @@ function mailPop(on){const p=$('mailPop');if(!p)return;if(on){syncV6();BRIDGE.pu
 $('bMail').onclick=()=>{const on=$('mailPop').hidden;mailPop(on);if(on)$('mailPop').querySelector('button')?.focus()};
 $('bMenu').onclick=()=>menuOpen(!$('game').classList.contains('menuopen'));$('scrim').onclick=()=>menuOpen(false);
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('mailPop').hidden){mailPop(false);$('bMail').focus()}else if($('game').classList.contains('menuopen'))menuOpen(false)});
-$('bEnd').onclick=()=>{if(pendGuard())return;S.ap>0?askEnd():endMonth()};
+$('bEnd').onclick=()=>{if(pendGuard())return;S.ap>0||ENGINE.returnsDue(S).length?askEnd():endMonth()};
 function askEnd(){modal('',{k:'askEnd',ap:S.ap});$('yEnd').onclick=()=>{$('modal').classList.remove('open');endMonth()}}
 document.addEventListener('change',e=>{const id=e.target.dataset&&e.target.dataset.as;if(!id)return;if(S.over){toast('เกมจบแล้ว');render();return}const p=S.team.find(x=>x.id===id);if(!p)return;p.as=e.target.value;if(p.as!=='train')p.tp=0;if(p.r==='Business Analyst (BA)'&&p.as&&p.as!=='train')learn('ba');if(p.r==='DevOps Engineer'&&p.as&&p.as!=='train')learn('devops');log(`${p.n}: ${e.target.selectedOptions[0].textContent}`);render();save();$('as-'+id)?.focus();showQueue()});
 document.addEventListener('change',e=>{const pid=e.target.dataset&&e.target.dataset.addp;if(!pid||!e.target.value)return;if(S.over){toast('เกมจบแล้ว');render();return}const p=S.team.find(x=>x.id===e.target.value);if(!p)return;p.as=pid;p.tp=0;if(p.r==='Business Analyst (BA)')learn('ba');const d=deal(pid);if(d&&d.proj&&pstat(d,true).real>=1)learn('brooks');log(`${p.n}: ย้ายเข้าโครงการ ${projName(pid)}`);render();save();showQueue()});
