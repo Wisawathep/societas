@@ -103,6 +103,9 @@ export function aiMonth(s: GameState, d: Deal, level: number, v: number): AiMont
 /** Work points the project is expected to finish this month, with AI and its reviews. */
 export const deliveryV = (s: GameState, d: Deal, c: Client) => aiMonth(s, d, projectRisk(d, c).level, projectV(s, d)).out;
 
+/** The project's speed with AI and its reviews in an ordinary month, however little work is left. */
+export const fullV = (s: GameState, d: Deal, c: Client) => aiMonth(s, { ...d, proj: { ...d.proj!, effort: 1e9 } }, projectRisk(d, c).level, projectV(s, d)).out;
+
 /** Points taken off (or added to) the quality an acceptance test looks at: weak or strong checks, and unreviewed AI output. */
 export function acceptanceShift(s: GameState, d: Deal, level: number): number {
   const p = d.proj!;

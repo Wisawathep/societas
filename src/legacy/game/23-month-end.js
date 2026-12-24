@@ -18,6 +18,7 @@ function endMonth(){
  dirMonth(cost,lines,act);repTick(lines,act);EF(ENGINE.growthMonth,rnd);
  EF(ENGINE.payOtAndTraining,otCost);
  EF(ENGINE.debtService);
+ EF(ENGINE.orgMonth,act,ME);
  // morale
  const {busy,util}=ENGINE.teamMonth(S,act);if(util<50||util===100)learn('util');
  EF(ENGINE.careerMonth,act);ENGINE.releaseFinished(S,act);

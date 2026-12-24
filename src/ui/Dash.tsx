@@ -5,6 +5,8 @@ import { baht } from './format';
 import { Html } from './Html';
 import { Bottleneck, RiskResponse } from './KnowledgePanels';
 import { MTAG } from './Docs';
+import { ORG_TEXT, ownerless, quarterId, type Prio } from '../engine/org';
+import { cal } from '../engine/calendar';
 import { careerTodo } from '../engine/careers';
 import { activeDeals } from '../engine/projects';
 import { LIB, libOwner, libStale } from '../engine/library';
@@ -26,6 +28,17 @@ function taxTodo(s: NonNullable<ReturnType<typeof useGame>>): ReturnType<ReturnT
     `${F.length} แบบ: ${[...new Set(F.map((f) => TAX_FORMS[f.k].code))].join(', ')} รวม ${baht(F.reduce((a, f) => a + filingTotal(f), 0))} ไม่ใช้แต้มเวลา`, 'go', 'finance', 'ไปยื่นแบบ']];
 }
 
+type Todo = ReturnType<ReturnType<typeof legacyHelpers>['decisions']>;
+/** The quarter's split to decide, and processes nobody owns any more. */
+function orgTodo(s: NonNullable<ReturnType<typeof useGame>>): Todo {
+  if (s.over) return [];
+  const gone = ownerless(s), T: Todo = [];
+  if (gone.length) T.push([2, 'ระบบงานไม่มีเจ้าของ', `${gone.map((k) => ORG_TEXT.processes[k].t).join(', ')} คนดูแลออกไปแล้ว ทีมจะค่อยๆ เลิกใช้`, 'go', 'strategy', 'เลือกเจ้าของใหม่']);
+  if (s.month >= 2 && (s.prio as Prio | undefined)?.q !== quarterId(s.month)) T.push([cal(s.month) % 3 === 1 ? 2 : 1, 'แบ่งกำลังไตรมาสนี้', 'ปกป้องงานตามสัญญา ลงทุนกับทีม หรือทดลองตลาดใหม่ ไม่ใช้แต้ม', 'go', 'strategy', 'ไปแบ่งกำลัง']);
+  if (s.month >= 4 && !s.org) T.push([1, 'ยังไม่ได้วางระบบงาน', 'ตั้งเจ้าของระบบงานเพื่อให้ผลงานแน่นอนขึ้น', 'go', 'strategy', 'ไปวางระบบ']);
+  return T;
+}
+
 /** AI output piling up at the reviewers, and a code library nobody looks after. */
 function workTodo(s: NonNullable<ReturnType<typeof useGame>>): ReturnType<typeof taxTodo> {
   if (s.over) return [];
@@ -43,7 +56,7 @@ export function DashDecisions() {
   const s = useGame();
   const H = legacyHelpers();
   if (!s?.profile || !shown()) return null;
-  const D = [...taxTodo(s), ...workTodo(s), ...careerTodo(s).map(([u, t, d]): ReturnType<typeof taxTodo>[number] => [u, t, d, 'go', 'team', 'ไปหน้าทีม']), ...H.decisions()].sort((a, b) => b[0] - a[0]), row = ([u, t, d, a, id, l]: (typeof D)[number], i: number) => (
+  const D = [...taxTodo(s), ...workTodo(s), ...careerTodo(s).map(([u, t, d]): ReturnType<typeof taxTodo>[number] => [u, t, d, 'go', 'team', 'ไปหน้าทีม']), ...H.decisions(), ...orgTodo(s)].sort((a, b) => b[0] - a[0]), row = ([u, t, d, a, id, l]: (typeof D)[number], i: number) => (
     <div className={`tip l${u >= 3 ? 3 : u === 2 ? 2 : 1}`} key={i}>
       <b>{t}</b><span>{d}</span>
       {a === 'go' ? <button className="sm" data-go={id}>{l}</button> : <button className="sm" data-act={a} data-id={id}>{l}</button>}

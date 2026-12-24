@@ -96,7 +96,7 @@ const EVTAG={outage:['T','Chaotic'],ipask:['L','Complicated'],undercut:['E','Com
 const dcPt=()=>S.team.reduce((a,p)=>a+p.s+Math.min(p.s*CFG.SSO_RATE,ssoCap()),0)/Math.max(1,teamV()*CFG.UTIL_T);
 const ohPt=()=>Math.max(0,costPt()-dcPt());
 // 3: information asymmetry: without a PM or an audit, the team's report looks better than reality
-const knownP=d=>d.audit===S.month||S.team.some(x=>x.as===d.id&&x.r==='Project Manager (PM)');
+const knownP=d=>ENGINE.projectKnown(S,d);
 function viewP(d){const p=d.proj;if(!p||knownP(d))return p;if(p.bias==null)p.bias=+(.1+rnd()*.15).toFixed(2);const f=v=>Math.min(p.effort*.97,v*(1+p.bias));return {...p,done:Math.max(p.done,f(p.done)),hd:(p.hd||[]).map(f)}}
 const cpiK=d=>knownP(d)?cpiOf(d):null,gmK=d=>knownP(d)?gmNow(d):null;
 // 4: Brooks's Law for anyone who joins a running project; 8: WIP limit
@@ -129,7 +129,7 @@ function cardCap(){if(!S.cardN||S.cardN.m!==S.month)S.cardN={m:S.month,n:0};if(S
 // 12: a bonus lifts morale for a while, then fades
 // bonusFade: ENGINE.bonusFade (src/engine/month.ts), called by ENGINE.resetMonth
 // 13: OKR with player-set targets; health KPIs kept apart
-const qid=()=>`Q${Math.ceil(cal(S.month)/3)} ปี ${yr(S.month)}`;
+const qid=()=>ENGINE.quarterId(S.month);
 const qStartM=()=>S.month-((cal(S.month)-1)%3);
 const qHist=b=>S.hist.filter(h=>h.m>=b.m&&h.m<=b.m+2);
 const lastQRev=()=>S.hist.slice(-3).reduce((a,h)=>a+h.rev,0);
