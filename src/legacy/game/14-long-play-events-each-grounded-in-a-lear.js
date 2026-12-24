@@ -6,7 +6,7 @@ const doneP=()=>ENGINE.deliveredProjects(S);
 const XENV={rng:rnd,client:id=>CLIENTS[id],projName:id=>projName(id),money:n=>B(n),rp:x=>rp(x),repAdj:(x,s,w,v)=>repAdj(x,s,w,v),xcost:(l,a,p)=>xcost(l,a,p),learn:k=>learn(k),addRecv:(d,p,l,m)=>addRecv(d,p,l,m),genClient:(i,k)=>genClient(i,k),addLead:id=>addLead(id),blkSet:w=>blkSet(w),invPaid:r=>invPaid(r),abandon:(d,w)=>abandon(d,w),repAll:()=>repAll()};
 const XEV=ENGINE.xevTable(()=>S,XENV);
 function phase2(d){const c=CLIENTS[d.id];if(!c||c.type==='gov'||!c.facts||!c.options)return;d.rep2=(d.rep2||0)+1;const n=d.rep2+1,id=d.id+'_p'+n+Date.now().toString(36).slice(-3),base=c.name.replace(/ · เฟส \d+$/,'');
- const nc={...c,repeat:true,name:base+' · เฟส '+n,budget:Math.round(c.budget*(.6+rnd()*.6)/10000)*10000,opening:`ระบบที่ทำไปใช้งานได้ดีครับ อยากต่อยอดเฟส ${n} คราวนี้อยากให้ช่วยเรื่องที่ยังค้างอยู่`,options:c.options.map(o=>({...o,effort:Math.max(5,Math.round(o.effort*(.5+rnd()*.4)))}))};
+ const nc={...c,repeat:true,name:base+' · เฟส '+n,opening:`ระบบที่ทำไปใช้งานได้ดีครับ อยากต่อยอดเฟส ${n} คราวนี้อยากให้ช่วยเรื่องที่ยังค้างอยู่`,...ENGINE.nextPhase(c,rnd)};
  S.custom=S.custom||{};S.custom[id]=nc;CLIENTS[id]=nc;S.deals.push({id,stage:'met',facts:Object.keys(c.facts),meet:1,parent:d.id});log(`${c.who} ติดต่อกลับมาคุยงานเฟส ${n} (ลูกค้าเดิม รู้ข้อมูลครบแล้ว ทำ Proposal ได้เลย)`);learn('upsell');learn('kam')}
 const MENTOR='คุณอรุณี อดีต CEO Software House 15 ปี (ตัวละครสมมติ)';
 function mentor(){if(S.mentorM===S.month)return toast('เดือนนี้คุยกับเมนเทอร์ไปแล้ว');

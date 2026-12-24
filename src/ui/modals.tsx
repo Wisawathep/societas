@@ -13,7 +13,8 @@ import { CFG } from '../engine/config';
 import { shownChoices } from '../engine/events';
 import { OD_DEPOSIT, outflow } from '../engine/finance';
 import { TAX_FORMS, returnsDue } from '../engine/taxfile';
-import { activeDeals, netPrice, teamV, vatIncluded } from '../engine/projects';
+import { bidQuality } from '../engine/bid';
+import { activeDeals, netPrice, teamV, vatIncluded, type Deal } from '../engine/projects';
 import { BID_OVER, JV_SHARE, jvShare } from '../engine/sales';
 import type { GameState } from '../engine/state';
 import { useRef, useState } from 'react';
@@ -285,6 +286,7 @@ function BidPrep({ v }: { v: Extract<ModalView, { k: 'bidPrep' }> }) {
   const [way, setWay] = useState(v.okRef ? 'self' : 'jv');
   const price0 = String(Math.round(v.budget * .92 / 10000) * 10000), [price, setPrice] = useState(price0);
   const share = jvShare(way), eff = Math.round(v.eff * share), cost = eff * v.cp, net = netPrice(+price || 0, { type: v.type }) * share;
+  const [qual, setQual] = useState(0), tech = Math.round(bidQuality(s, (s.deals as unknown as Deal[]).find((d) => d.id === v.id) ?? {}, legacyHelpers().client(v.id) as never, qual));
   const runway = Math.max(0, s.cash - v.bond - v.budget * share * .05) / Math.max(1, outflow(s));
   // how long the team needs for the work it already has plus this contract, at today's speed
   const queue = activeDeals(s).reduce((a, d) => a + d.proj!.effort - d.proj!.done, 0), speed = Math.max(1, teamV(s)), need = (queue + eff) / speed;
@@ -303,8 +305,9 @@ function BidPrep({ v }: { v: Extract<ModalView, { k: 'bidPrep' }> }) {
       </select>
       <div className="grid2" style={{ marginTop: 10 }}>
         <div><label htmlFor="gPrice">ราคาที่เสนอ (บาท รวม VAT และภาษีอื่น)</label><input id="gPrice" type="number" inputMode="numeric" step={10000} defaultValue={price0} onChange={(e) => setPrice(e.target.value)} /></div>
-        <div><label htmlFor="gQ">ทุ่มเวลาเขียนข้อเสนอเทคนิค</label><select id="gQ"><option value="0">ปกติ</option><option value="1">เต็มที่ (+1 แต้มเวลา)</option></select></div>
+        <div><label htmlFor="gQ">ทุ่มเวลาเขียนข้อเสนอเทคนิค</label><select id="gQ" onChange={(e) => setQual(+e.target.value)}><option value="0">ปกติ</option><option value="1">เต็มที่ (+1 แต้มเวลา)</option></select></div>
       </div>
+      <p className={tech < CFG.TECH_PASS ? 'warn' : 'note'} id="gTech" role="status">คะแนนเทคนิคที่ทีมประเมินเอง ≈ {Math.min(98, tech)} จากเกณฑ์ผ่าน {CFG.TECH_PASS}{tech < CFG.TECH_PASS ? ' ยื่นแบบนี้ตกแน่ ลองทุ่มเวลาเต็มที่ อ่าน TOR ให้ครบ หรือมี SA/PM ในทีม' : ''}</p>
       {guided() ? <MarginBox id="gGm" net={net} cost={cost} target={legacyHelpers().planGm()} /> : null}
       <p className="note" id="gHint">{hint}</p>
       {+price > v.budget ? <p className="warn" id="gOver" role="status">{+price > v.budget * (1 + BID_OVER) + 1 ? 'ราคานี้สูงกว่าวงเงินเกิน 10% หน่วยงานรับไม่ได้ ถึงคะแนนดีที่สุดก็ไม่ได้งาน' : 'ราคานี้สูงกว่าวงเงิน ถ้าชนะ หน่วยงานจะต่อรองลงให้เหลือไม่เกินวงเงิน'}</p> : null}

@@ -104,6 +104,7 @@ describe('HR matches the build before the port (legacy/index.v10.html)', () => {
     const r = mulberry32(5), base = L.getS();
     for (let n = 0; n < 60; n++) {
       const s = company(r, base);
+      for (const p of s.team) if (p.r === 'Junior Developer') p.k = Math.min(p.k, 2); // a skilled Junior has another market salary now (audit 2026-12-24 PH-03)
       const p = pick(r, s.team as { id: string }[]);
       both(L, OLD, NEW, s, n, (x) => x.oneone!(p.id));
       for (const v of ['pay', 'chal', 'coach', 'support']) both(L, OLD, NEW, s, n, (x) => { x.oneone!(p.id); x.ooDo!({ dataset: { v } }, p.id); });

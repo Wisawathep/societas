@@ -48,8 +48,8 @@ describe('TOR and e-Bidding pop-ups match the v10 build', async () => {
   };
   // the SME line follows the SME-GP rules of 1 Oct 2026 now (review 2026-12-22 H3)
   const noSme = (h: string) => h.replace(/สถานะ SME: [^]*? · ข้อเสนอเทคนิค/, 'สถานะ SME · ข้อเสนอเทคนิค');
-  // new notes: price above the budget, working capital, when the bond comes back (LG-08, LG-09, LG-20)
-  const noNew = (h: string) => noSme(h).replace(/<p[^>]*id="g(Over|Cash|Time|Jv)"[^>]*>.*?<\/p>/g, '').replace(/<option value="jv">.*?<\/option>/, '').replace(' และได้คืนหลังส่งมอบ 12 เดือน', '');
+  // new notes: price above the budget, working capital, when the bond comes back (LG-08, LG-09, LG-20), our own technical score (audit 2026-12-24 SG-06)
+  const noNew = (h: string) => noSme(h).replace(/<p[^>]*id="g(Over|Cash|Time|Jv|Tech)"[^>]*>.*?<\/p>/g, '').replace(/<option value="jv">.*?<\/option>/, '').replace(' และได้คืนหลังส่งมอบ 12 เดือน', '');
   const base = L.getS();
   const r = mulberry32(54);
   const states = Array.from({ length: 50 }, () => company(r, base));

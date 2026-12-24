@@ -39,7 +39,7 @@ export interface DomainState {
   /** Last month the "one market" warning was given. */
   warn?: number;
 }
-type DomainClient = Partial<Client> & { dom?: unknown; persona?: unknown; opening?: unknown };
+export type DomainClient = Partial<Client> & { dom?: unknown; persona?: unknown; opening?: unknown };
 
 const state = (s: GameState) => s.dom as DomainState | undefined;
 const open = (s: GameState): DomainState => (s.dom ??= { f: {}, ba: {} }) as DomainState;

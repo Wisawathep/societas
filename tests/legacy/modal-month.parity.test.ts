@@ -21,6 +21,7 @@ function company(r: Rng, base: any) {
   s.profile = { name: 'ParityCo', color: '#e0001b', office: 'cowork', ceo: 'dev', fund: 'save', len: pick(r, [0, 12, 36]), focus: pick(r, ['priv', 'priv', 'st']), mode: pick(r, ['guided', 'real', 'blind']) };
   s.plans = [{ strat: 'diff', gm: 40, rev: 400000, swot: {}, v: 1, m: 1 }];
   s.team = Array.from({ length: ri(1, 7) }, (_, i) => ({ id: 'p' + i, n: 'คน' + i, r: pick(r, ROLES), k: ri(1, 5), s: ri(20, 90) * 1000, m: ri(30, 95), tr: '', h: 1, tm: 3, as: '' }));
+  for (const p of s.team) if (p.r === 'Junior Developer') p.k = Math.min(p.k, 2); // no beginner's bonus for a skilled Junior (audit 2026-12-24 PH-03)
   s.govRef = pick(r, [0, 1500000, 1500000]); // self bids only: joint ventures share the work now (LG-28)
   s.deals = [];
   for (const id of PRIV) if (r() < 0.5) {
@@ -36,6 +37,7 @@ function company(r: Rng, base: any) {
   for (const p of s.team) if (p.as === 'startup' || p.as === 'district') p.as = '';
   if (r() < 0.6) s.deals.push({ gcrEv: 1, id: 'gov', stage: 'bid', decide: s.month, way: pick(r, ['self', 'self']), price: pick(r, [1600000, 2000000, 2300000]), qual: ri(0, 1), facts: ['req', 'crit', 'ref', 'pay', 'fine', 'bond', 'mig'].filter(() => r() < 0.6), meet: 0 });
   if (r() < 0.1) s.blk = { until: s.month + 2 };
+  s.evSeen = { resign: s.month + 5 }; // who resigns depends on the person now, with its own chance (audit 2026-12-24 PH-04)
   return s;
 }
 

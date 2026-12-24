@@ -21,6 +21,7 @@ describe('project velocity matches legacy', () => {
       const ids = ['clinic', 'gov', 'factory', 'startup', 'district'].slice(0, 1 + Math.floor(r() * 5));
       s.deals = ids.map((id) => ({ id, stage: r() < 0.85 ? 'won' : 'proposed', price: 500000, proj: { done: Math.floor(r() * 40), effort: 40, q: 70, ot: r() < 0.2 } }));
       s.team = Array.from({ length: 1 + Math.floor(r() * 9) }, (_, i) => ({ id: 'p' + i, n: 'p' + i, r: pick(r, ROLES), k: 1 + Math.floor(r() * 5), s: 40000, m: Math.floor(r() * 100), tr: pick(r, TR), h: r() < 0.2 ? s.month : 0, as: pick(r, [...ids, '', 'train', 'sales']) }));
+      for (const p of s.team) if (p.r === 'Junior Developer') p.k = Math.min(p.k, 2); // a skilled Junior gets no beginner's bonus on top (audit 2026-12-24 PH-03)
       s.asSnap = Object.fromEntries(s.team.map((p: any) => [p.id, r() < 0.3 ? pick(r, ids) : p.as]));
       s.managed = r() < 0.3 ? [ids[0]] : [];
       s.rest = r() < 0.2; s.freeTo = r() < 0.3 ? ids[0] : null; s.free = s.freeTo ? 6 : 0;

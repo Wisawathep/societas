@@ -14,7 +14,8 @@ import { whtRate } from './tax';
 import { outflow, type MonthClose, type Receivable } from './finance';
 import { burnoutDue, lateInvoice } from './events';
 import { investXp } from './org';
-import { avgMorale, closeOut, type Client, type Deal, type Ma } from './projects';
+import { avgMorale, closeOut, misfit, type Client, type Deal, type Ma } from './projects';
+import { growSkill, pickLeaver } from './people';
 import { repSegment } from './reputation';
 import type { Employee, GameState } from './state';
 import officeJson from '../content/legacy/OFFICE.json';
@@ -47,8 +48,12 @@ export function billMaintenance(s: GameState, c: MonthClose, e: MonthEnv) {
   for (const m of (s.ma as Ma[]).filter((x) => x.fee > 0)) {
     const cl = e.client(m.id)!;
     const w = whtRate(cl.type, !!deal(s, m.id)?.ewht, s.month);
-    c.rev += m.fee;
-    (s.recv as Receivable[]).push({ id: m.id, l: `${cl.who}: ค่า MA`, a: m.fee * (1 - w), v: m.fee * CFG.VAT, wht: m.fee * w, m: s.month + 1 });
+    // work nobody did is not paid (audit 2026-12-24 PH-07)
+    const fee = m.fee * (1 - num(m.miss));
+    if (num(m.miss) > 0.01) c.lines.push([`${cl.who} จ่ายค่า MA แค่ ${Math.round(100 - num(m.miss) * 100)}% เพราะทีมดูแลระบบไม่ครบตามสัญญา`, 0]);
+    if (!fee) continue;
+    c.rev += fee;
+    (s.recv as Receivable[]).push({ id: m.id, l: `${cl.who}: ค่า MA`, a: fee * (1 - w), v: fee * CFG.VAT, wht: fee * w, m: s.month + 1 });
     if (m.sla && e.rng() < 0.2) {
       if (has(s, 'DevOps Engineer')) c.lines.push([`ระบบ ${cl.who} มีปัญหา ทีม DevOps แก้ทันตาม SLA`, 0]);
       else {
@@ -100,9 +105,9 @@ export function gainExperience(s: GameState, e: Pick<MonthEnv, 'log'>) {
     if (!got) continue;
     p.xp = num(p.xp) + got;
     if (num(p.xp) >= 10 && p.k < 5) {
-      p.xp = 0; p.k++;
-      if (p.k >= 5) (s as Record<string, unknown>).grown = 1;
-      e.log(`${p.n} เก่งขึ้นจากประสบการณ์ทำงานจริง ทักษะเป็น ${p.k}/5`);
+      p.xp = 0;
+      const up = growSkill(s, p)!;
+      e.log(`${p.n} เก่งขึ้นจากประสบการณ์ทำงานจริง ทักษะเป็น ${p.k}/5${up.senior ? ' ทำงานระดับ Senior แล้ว ควรปรับเงินเดือนให้ใกล้ตลาดก่อนบริษัทอื่นมาชวน' : ''}`);
     }
   }
 }
@@ -137,15 +142,17 @@ export function missedDeadlines(s: GameState, lines: Line[], e: Pick<MonthEnv, '
   }
 }
 
+/** Chance per month that the startup client closes down while it is at risk. */
+export const STARTUP_BUST = 0.12;
 /**
  * The startup client may run out of money from 3 months after winning until 3 months after
- * delivery, unless the deal is 50/50. Then its project, invoices and MA all end (review 2026-12-22
+ * delivery, whatever the payment terms (audit 2026-12-24 SG-04). Then its project, invoices and MA all end (review 2026-12-22
  * LG-22). Returns true in the month it closes down.
  */
 export function startupBust(s: GameState, e: Pick<MonthEnv, 'rng' | 'client'>, lines: Line[]): boolean {
   const st = deal(s, 'startup');
   if (!st || st.stage !== 'won' || st.shut) return false;
-  if (!st.bust && s.month >= num(st.wonM) + 3 && st.term !== '50/50' && e.rng() < 0.35 && s.month <= num(st.doneM ?? s.month) + 3) st.bust = true;
+  if (!st.bust && s.month >= num(st.wonM) + 3 && e.rng() < STARTUP_BUST && s.month <= num(st.doneM ?? s.month) + 3) st.bust = true;
   const c = e.client('startup');
   if (!st.bust || !st.proj || !c) return false;
   st.shut = 1; st.maDone = true;
@@ -165,6 +172,7 @@ const OPEN = ['lead', 'qual', 'met', 'proposed', 'tor', 'prep', 'bid'];
 
 /** Chance of a new inbound lead: reputation, sales people, age, Q3 budgets, marketing. */
 export const inboundChance = (s: GameState, dirOn: (k: string) => boolean) =>
+  Math.min(1, 0.2 + Math.max(repSegment(s, 'corp'), repSegment(s, 'sme')) / 31) * // nobody calls a company with a bad name (audit 2026-12-24 BL-02)
   clamp(0.12 + (Math.max(repSegment(s, 'corp'), repSegment(s, 'sme')) - 40) / 200 + salesPower(s) * 0.1 + (s.month > 12 ? 0.06 : 0) + ([7, 8, 9].includes(cal(s.month)) ? 0.08 : 0) + (dirOn('mkt') ? 0.15 : 0) + ((s.growth as { k?: string } | null)?.k === 'pen' ? 0.08 : 0), 0.05, 0.6);
 
 /** Months in which a government-focused company is offered a direct-award job. */
@@ -182,7 +190,7 @@ export function rollInbound(s: GameState, e: Pick<MonthEnv, 'rng' | 'dirOn'>) {
 
 /** Delivered clients may ask for phase 2 (10% a month × quality, ×2 with the farming directive). */
 export function phase2Offers(s: GameState, e: Pick<MonthEnv, 'rng' | 'dirOn'>, phase2: (d: Deal) => void) {
-  for (const d of deals(s).filter((d) => d.stage === 'won' && d.proj && d.proj.done >= d.proj.effort && !d.termd && !d.bust && d.id !== 'gov' && num(d.rep2) < 2)) {
+  for (const d of deals(s).filter((d) => d.stage === 'won' && d.proj && d.proj.done >= d.proj.effort && !d.termd && !d.bust && d.id !== 'gov' && !misfit(d) && num(d.rep2) < 2)) {
     if (!deals(s).some((x) => x.parent === d.id && !['won', 'lost'].includes(x.stage)) && s.month - (d.doneM || s.month) >= 2 && e.rng() < (0.1 * d.proj!.q) / 80 * (e.dirOn('farm') ? 2 : 1)) phase2(d);
   }
 }
@@ -247,11 +255,13 @@ export function drawEvent(s: GameState, e: Pick<MonthEnv, 'rng' | 'client'>, xev
   if (ds && ds.stage === 'won' && !ds.evented && s.month >= num(ds.wonM) + 2) pool.push('pdpa');
   const seen = (s.evSeen as Record<string, number> | undefined) ?? {};
   for (const [k, X] of Object.entries(xev)) {
-    if (seen[k]! > s.month - 10) continue;
+    if (k === 'resign' || seen[k]! > s.month - 10) continue; // resigning depends on the person, below
     try { if (X.c()) pool.push(k); } catch { /* a broken condition never blocks the month */ }
   }
+  let leaver: Employee | null = null;
   if (xev.govterm?.c()) { const ev: EventPick = { k: 'govterm' }; s.event = ev; ev.t = xev.govterm.t?.(); }
   else if (s.equity && (s.month === 7 || s.month === 12)) s.event = { k: 'investor' };
+  else if (xev.resign?.c() && (seen.resign ?? -9) < s.month - 1 && (leaver = pickLeaver(s, e.rng))) { s.event = { k: 'resign', t: leaver.id }; s.evSeen = { ...seen, resign: s.month }; }
   else if (burnoutDue(s)) { s.event = { k: 'burnout' }; s.evSeen = { ...seen, burnout: s.month }; }
   else if (pool.length && e.rng() < 0.75) {
     const k = pool[Math.floor(e.rng() * pool.length)]!;

@@ -3,7 +3,7 @@
 // negotiate / win, in the same order and with the same RNG draws. Text: src/content/negotiation.json.
 import { clamp, type Rng } from './rng';
 import { addCost, burn, outflow } from './finance';
-import { netPrice, projectV, segment, teamV, type Client, type Deal } from './projects';
+import { activeDeals, netPrice, projectV, segment, teamV, type Client, type Deal } from './projects';
 import { LIB, libStale } from './library';
 import { domainStart } from './domain';
 import { STAGE_PROB, weightedPipeline } from './sales';
@@ -42,6 +42,16 @@ export const negotiationAsk = (d: Deal, c: Client) => {
   return fill(d.id === 'startup' ? NEG.ask.startup : c.type === 'govs' ? NEG.ask.govs : NEG.ask.other, { pct });
 };
 
+/** Clients from this budget up never pay more than 30% before work starts (audit 2026-12-24 SG-01). */
+const BIG_CLIENT = 900_000;
+/** The payment terms a 5% discount can buy; null when the offer already has that deposit. */
+export function tradeTerm(d: Deal, c: Client): string | null {
+  const t = c.budget >= BIG_CLIENT ? '30/40/30' : '50/50';
+  return (TERMS[String(d.term)]?.d ?? 0) < TERMS[t]!.d ? t : null;
+}
+/** Chance the client takes a trade; a refusal costs a 10% discount and brings nothing back. */
+export const TRADE_CHANCE = 0.75;
+
 /** The CEO's options [key, label, risk, hint]; government buyers cannot trade a discount for a deposit. */
 export function negotiationOptions(s: GameState, d: Deal, c: Client, b: Batna): Opt[] {
   const known = (d.facts ?? []).includes('value') ? 'known' : 'unknown';
@@ -49,11 +59,11 @@ export function negotiationOptions(s: GameState, d: Deal, c: Client, b: Batna): 
     const [fr, fh] = NEG.startupFirm[known];
     return NEG.startup.map((o) => o.map((x) => fill(x, { firmRisk: fr, firmHint: fh })) as Opt);
   }
-  const [fr, fh] = NEG.otherFirm[known];
+  const [fr, fh] = NEG.otherFirm[known], dep = tradeTerm(d, c);
   const pct = Math.round(Number(d.ask) * 100);
   return NEG.other
-    .filter(([k]) => !(k === 'trade' && isGov(c)))
-    .map((o) => o.map((x) => fill(x, { pct, firmRisk: fr, firmHint: fh, walkRisk: b.lv === NEG.batna.strong ? 'กลาง' : 'สูง' })) as Opt);
+    .filter(([k]) => !(k === 'trade' && (isGov(c) || !dep)))
+    .map((o) => o.map((x) => fill(x, { pct, dep: dep ? TERMS[dep]!.d * 100 : 0, firmRisk: fr, firmHint: fh, walkRisk: b.lv === NEG.batna.strong ? 'กลาง' : 'สูง' })) as Opt);
 }
 
 export type NegResult = { out: 'win'; msg: string } | { out: 'walk'; b: Batna } | { out: 'lost' };
@@ -64,8 +74,12 @@ export function negotiate(s: GameState, d: Deal, c: Client, v: string, rng: Rng,
   let msg = '';
   if (v === 'give') { d.price *= 1 - (Number(d.ask) || 0.15); msg = R.give!; }
   if (v === 'equity') { d.equity = d.price * 0.3; d.price *= 0.7; msg = R.equity!; }
-  if (v === 'trade' && !isGov(c)) { d.price *= 0.95; d.term = '50/50'; msg = R.trade!; }
-  if (v === 'scope') { d.price *= 0.9; d.scopeCut = 0.15; msg = R.scope!; }
+  const dep = tradeTerm(d, c);
+  if ((v === 'trade' && !isGov(c)) || v === 'scope') {
+    if (rng() >= clamp(TRADE_CHANCE + b().adj, 0.1, 0.95)) { d.price *= 0.9; msg = R['trade.no']!; }
+    else if (v === 'scope') { d.price *= 0.9; d.scopeCut = 0.1; msg = R.scope!; }
+    else { d.price *= 0.95; if (dep) d.term = dep; msg = fill(R.trade!, { dep: TERMS[String(d.term)]!.d * 100 }); }
+  }
   if (v === 'walk') { const bb = b(); d.stage = 'lost'; d.walk = true; return { out: 'walk', b: bb }; }
   if (v === 'firm') {
     const ok = rng() < clamp(((d.facts ?? []).includes('value') ? 0.9 : 0.4) + b().adj, 0.1, 0.95);
@@ -131,10 +145,16 @@ export function startContract(s: GameState, d: Deal, c: Client & { options?: { i
   const bench = s.team.filter((p) => !p.as && p.r !== 'Account Manager' && p.r !== 'Business Analyst (BA)');
   bench.forEach((p) => (p.as = d.id));
   const v = projectV(s, d) || teamV(s) * 0.5;
-  d.proj.planM = c.type === 'gov' ? c.months || 6 : Math.max(1, Math.ceil(d.proj.effort / Math.max(1, v)));
+  // the date we promise leaves room for the work already signed: a missed date can now end the contract (audit 2026-12-24 PH-02)
+  const queue = activeDeals(s).filter((x) => x.id !== d.id).reduce((a, x) => a + x.proj!.effort - x.proj!.done, 0);
+  const months = Math.max(d.proj.effort / Math.max(1, v), (queue + d.proj.effort) / Math.max(1, teamV(s)));
+  d.proj.planM = c.type === 'gov' ? c.months || 6 : Math.max(1, Math.ceil(months * PLAN_ROOM));
   if (isGov(c)) d.due ??= s.month + d.proj.planM! + 1; // direct awards have a deadline too (audit 2026-12-24 PH-02)
   return bench;
 }
+
+/** Room in the promised date for rework, sick leave and April: a plan with none is late half the time (audit 2026-12-24 BL-03). */
+export const PLAN_ROOM = 1.3;
 
 /** The client waits for our answer to a cheaper rival first (event undercut, audit 2026-12-24 EV-03). */
 const rivalOffer = (s: GameState, id: string) => [s.event, s.evShown, s.evPend].some((v) => { const x = v as { k: string; t?: string } | null | undefined; return x?.k === 'undercut' && x.t === id; });

@@ -6,7 +6,7 @@
 // warning #pRisk (LG-02, LG-03) and the win chance now kept on the deal as d.ch (LG-07); their rules
 // are tested in tests/engine/sales.test.ts. (Negotiation pop-ups: negotiation.parity.test.ts.)
 import { describe, expect, it } from 'vitest';
-import { buildOracle, clashPrelude, fnSource, reactInRealm } from './oracle-build';
+import { buildOracle, clashPrelude, fnSource, noTrade, reactInRealm } from './oracle-build';
 import * as ENGINE from '../../src/engine';
 import { mulberry32, pick, type Rng } from '../../src/engine/rng';
 
@@ -48,7 +48,7 @@ describe('proposal pop-ups match the v10 build', async () => {
     L.ev('document.getElementById("modal").classList.remove("open");document.getElementById("mbox").innerHTML=""');
     L.seed(seed); const out = await f(side);
     expect(realm.errors).toEqual([]);
-    return { out, html: realm.mbox(), S: JSON.parse(JSON.stringify(L.getS())) };
+    return { out, html: noTrade(realm.mbox()), S: JSON.parse(JSON.stringify(L.getS())) };
   };
   const CLIENTS = L.ev<Record<string, any>>('CLIENTS'), base = L.getS();
   const r = mulberry32(53);

@@ -10,6 +10,7 @@ import { CFG } from './config';
 import { cal, yr } from './calendar';
 import { cit, ewhtOn, smeEligible, ssoCap } from './tax';
 import { OFFICE_FEE, closeFilings, filingCash, heldTotal, taxCosts, taxDesk, withheld } from './taxfile';
+import { growSkill } from './people';
 import { remember } from './reputation';
 import type { Employee, GameState } from './state';
 import officeJson from '../content/legacy/OFFICE.json';
@@ -314,9 +315,8 @@ export function payOtAndTraining(s: GameState, c: MonthClose, otCost: number) {
     if (num(x.tp) >= 2) {
       x.tp = 0;
       if (x.k < 5) {
-        x.k++;
-        if (x.k >= 5) s.grown = 1;
-        c.lines.push([`${x.n} เรียนจบคอร์ส ทักษะเพิ่มเป็น ${x.k}/5`, 0]);
+        const up = growSkill(s, x)!;
+        c.lines.push([`${x.n} เรียนจบคอร์ส ทักษะเพิ่มเป็น ${x.k}/5${up.senior ? ' ทำงานระดับ Senior แล้ว ควรปรับเงินเดือนให้ใกล้ตลาด' : ''}`, 0]);
       }
       x.as = '';
     }

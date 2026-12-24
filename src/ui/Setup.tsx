@@ -48,6 +48,7 @@ export function SetupProfile({ v, nameMissing }: { v: Setup1; nameMissing: boole
       <div className="colors">{v.colors.map(([k, bg], i) => <label key={k} aria-label={'สี ' + k}><input type="radio" name="sColor" value={k} defaultChecked={c.color ? k === c.color : i === 0} /><span style={{ background: bg }} /></label>)}</div>
       <h3>คุณเคยทำงานด้านไหนมาก่อน</h3><Radios g="sCeo" opts={v.ceo} def={c.ceo ?? 'dev'} />
       <h3>บริษัทจะเน้นลูกค้ากลุ่มไหน</h3><Radios g="sFocus" opts={v.focus} def={c.focus ?? 'priv'} />
+      <p className="note" id="sGovNote">งานรัฐจ่ายช้า ไม่มีมัดจำ และช่วงแรกได้แต่งานเล็กเพราะยังไม่มีผลงานอ้างอิง ถ้าจะเน้นภาครัฐ ควรรับงานเอกชนควบคู่ไปด้วยเพื่อให้มีเงินสดจ่ายเงินเดือน</p>
       <h3>เงินทุนเริ่มต้นมาจากไหน</h3><Radios g="sFund" opts={v.fund} def={c.fund ?? 'save'} />
       <h3>ทำงานที่ไหน</h3><Radios g="sOff" opts={v.office} def={c.office ?? 'cowork'} />
       <label htmlFor="sVision" style={{ marginTop: 12 }}>วิสัยทัศน์ของบริษัท</label>
