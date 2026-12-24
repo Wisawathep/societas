@@ -11,7 +11,7 @@ import { legacyHelpers, useLegacy } from '../store/bridge';
 import { baht } from './format';
 import { CFG } from '../engine/config';
 import { shownChoices } from '../engine/events';
-import { outflow } from '../engine/finance';
+import { OD_DEPOSIT, outflow } from '../engine/finance';
 import { TAX_FORMS, returnsDue } from '../engine/taxfile';
 import { activeDeals, netPrice, teamV, vatIncluded } from '../engine/projects';
 import { BID_OVER, JV_SHARE, jvShare } from '../engine/sales';
@@ -397,11 +397,13 @@ export function View({ v }: { v: ModalView }) {
           <button className="pri" data-act="close">รับทราบ</button>
         </>
       );
-    case 'odOffer':
+    case 'odOffer': {
+      const cash = useLegacy.getState().s?.cash ?? 0;
       return (
         <>
           <h2><span className="ptitle">ขอวงเงินเบิกเกินบัญชี (OD)</span></h2>
           <p className="note">ธนาคารไทยมักไม่ให้ OD กับบริษัทเปิดใหม่ที่ยังไม่มีงบการเงิน ถ้าไม่มีหลักทรัพย์ค้ำ</p>
+          {cash < OD_DEPOSIT ? <p className="bad">ตอนนี้เงินสดมี {baht(cash)} ยังไม่พอฝากค้ำ {baht(OD_DEPOSIT)}</p> : null}
           <Options k="od" opts={[
             ['fd', 'ใช้เงินฝากประจำค้ำ (ล็อกเงินสด 250,000 บาท)', 'ต่ำ', 'ได้วงเงิน 500,000 บาท ดอกเบี้ยต่ำ แต่เงินสดหายไปทันที 250,000 บาท'],
             ['tcg', 'ให้ บสย. ค้ำประกัน (ค่าธรรมเนียม 1.75% ต่อปี)', v.early ? 'สูง' : 'กลาง', v.early ? 'ธนาคารอยากเห็นผลงาน 3 เดือนขึ้นไป มีโอกาสถูกปฏิเสธสูง' : 'จ่ายค่าธรรมเนียม ' + baht(CFG.OD_LIMIT * .0175) + ' โอกาสอนุมัติขึ้นกับชื่อเสียงบริษัท'],
@@ -410,6 +412,7 @@ export function View({ v }: { v: ModalView }) {
           <button data-act="close">ยกเลิก</button>
         </>
       );
+    }
     case 'odWon':
       return (
         <>

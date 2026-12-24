@@ -61,7 +61,7 @@ describe('checks by risk level', () => {
       d.proj!.done = 9.9;
       if (tier !== undefined) for (const i of [0, 1, 2] as const) setCheck(d, sme, i, tier);
       const c = newClose(s); runProjects(s, c, env(0.65)); // quality 80 - 15 = 65 is the edge
-      return c.lines.some(([l]) => l.includes('ตรวจรับไม่ผ่าน'));
+      return c.lines.some(([l]) => /ตรวจรับงวด \d ไม่ผ่าน/.test(l));
     };
     expect(fails(0)).toBe(true); expect(fails(2)).toBe(false);
   });

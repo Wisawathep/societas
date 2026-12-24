@@ -29,13 +29,13 @@ function endMonth(){
  const idle=busy===0;
  EF(ENGINE.odGuaranteeFee);EF(ENGINE.closePending);
  {const c=ENGINE.newClose(S);Object.assign(c,{rev:mRev,cost:mCost,cin:mIn,dc:mDC});ENGINE.recordMonth(S,c)}
- {ENGINE.scoreOutcomes(S,util,outc);const ng=forecast(3).find(r=>r.end<0);if(ng){S.fneg=(S.fneg||0)+1;mail('CFO','exec','เตือน: Cash Flow Forecast ติดลบ',`ถ้าเป็นไปตามแผน เงินสดจะติดลบในเดือน ${ng.m} ครับ\nควรเร่งเก็บเงิน ขอมัดจำงานใหม่ ชะลอการจ้าง หรือเตรียมวงเงิน OD`,{act:{l:'ดู Forecast',go:'finance'}})}if(ng)lines.push([`CFO เตือน: forecast บอกว่าเงินสดจะติดลบเดือน ${ng.m}`,0])}
+ {ENGINE.scoreOutcomes(S,util,outc);}
  lst(S.hist).lg=lgScores();
  if(cal(S.month)%3===0&&S.okr&&S.okr.q===qid())okrScore(lines);
  if(ENGINE.bankruptcyCheck(S,{lines}))log('จ่ายเงินเดือนไม่ได้ บริษัทต้องหยุดกิจการ')
  const done=LEN()>0&&S.month>=LEN();
  EF(ENGINE.taxYear,done);
- if(S.month===1)learn('pnd');if(S.month===2)learn('company');if(S.month===13){learn('greiner');learn('okr')}if(S.team.length>=6)learn('oneonone');if(avgM()<55)learn('psysafe');if(act.length>=3)learn('kanban');if(act.some(d=>(d.proj.debt||0)>3))learn('techdebt');if(forecast(3).some(r=>r.end<0))learn('scenario');if(S.team.length>=4&&S.month>=5)learn('busfactor');if((S.vatDue||0)>0&&S.month>=3)learn('vatin');
+ if(S.month===1)learn('pnd');if(S.month===2)learn('company');if(S.month===13){learn('greiner');learn('okr')}if(S.team.length>=6)learn('oneonone');if(avgM()<55)learn('psysafe');if(act.length>=3)learn('kanban');if(act.some(d=>(d.proj.debt||0)>3))learn('techdebt');if(S.team.length>=4&&S.month>=5)learn('busfactor');if((S.vatDue||0)>0&&S.month>=3)learn('vatin');
  if(S.recv.length&&S.cash<2*burn())learn('cashcycle');
  if(mRev>0&&mIn<mRev*.5)learn('pnl');
  if(ENGINE.burnoutDue(S))S.event={k:'burnout'};
@@ -51,6 +51,8 @@ function endMonth(){
  ENGINE.phase2Offers(S,ME,phase2);ENGINE.resetMonth(S);
  if(S.sched[S.month])addLead(S.sched[S.month]);
  S.market=S.market.filter(c=>c.known).slice(-2);{const n0=S.market.length;while(S.market.length<mktN())S.market.push(genCand(S.used));sigPush('apps',Math.max(0,S.market.length-n0))}
+ // the month has turned: the same forecast the player sees now (audit 2026-12-24 FN-01)
+ if(!S.over&&!done){const ng=forecast(3).find(r=>r.end<0);if(ng){learn('scenario');S.fneg=(S.fneg||0)+1;mail('CFO','exec','เตือน: Cash Flow Forecast ติดลบ',`ถ้าเป็นไปตามแผน เงินสดจะติดลบในเดือน ${ng.m} ครับ\nควรเร่งเก็บเงิน ขอมัดจำงานใหม่ ชะลอการจ้าง หรือเตรียมวงเงิน OD`,{act:{l:'ดู Forecast',go:'finance'}})}if(ng)lines.push([`CFO เตือน: forecast บอกว่าเงินสดจะติดลบเดือน ${ng.m}`,0])}
  ENGINE.drawEvent(S,ME,XEV);
  const net=S.cash-b0,own=Math.round((1-S.equity)*100);
  

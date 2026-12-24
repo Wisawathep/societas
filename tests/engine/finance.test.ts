@@ -67,10 +67,15 @@ describe('finance rules', () => {
     expect((y.years as { tax: number }[])[0]!.tax).toBe(240000);
   });
 
-  it('the fixed deposit pledged for OD is used before the company is declared bankrupt (logic.md M7)', () => {
+  it('the fixed deposit pledged for OD pays the OD first, then saves the company with what is left (logic.md M7, audit 2026-12-24 FN-04)', () => {
+    // the whole line is used: the bank keeps the deposit
     const s = co({ cash: -100000, bonds: 250000, odCollat: 250000, od: true, odUsed: 500000 } as never), c = newClose(s);
-    expect(bankruptcyCheck(s, c)).toBe(false);
-    expect([s.cash, s.bonds, s.odCollat, s.over]).toEqual([150000, 0, 0, false]);
+    expect(bankruptcyCheck(s, c)).toBe(true);
+    expect([s.cash, s.bonds, s.odCollat, s.odUsed, s.od]).toEqual([-100000, 0, 0, 250000, false]);
+    // nothing owed: the deposit comes back, the summary lines and the history show the real cash, the line closes
+    const r = co({ month: 5, cash: -100000, bonds: 250000, odCollat: 250000, od: false, hist: [{ m: 5, cash: -100000, rev: 0, cost: 0, cin: 0, dc: 0 }] } as never), k = newClose(r);
+    expect(bankruptcyCheck(r, k)).toBe(false);
+    expect([r.cash, r.od, k.lines.reduce((a, l) => a + l[1], 0), (r.hist as { cash: number }[])[0]!.cash]).toEqual([150000, false, 250000, 150000]);
     const t = co({ cash: -300000, bonds: 250000, odCollat: 250000 } as never);
     expect(bankruptcyCheck(t)).toBe(true);
     expect(t.cash).toBe(-50000);
@@ -85,8 +90,8 @@ describe('finance rules', () => {
     expect((s.hist as { cash: number }[])[0]!.cash).toBe(0);
     // only what is left of the limit; then the pledged deposit; then it is over
     const t = co({ cash: -300000, od: true, odUsed: 450000, bonds: 250000, odCollat: 250000 } as never);
-    expect(bankruptcyCheck(t)).toBe(false);
-    expect([t.cash, t.odUsed, t.odCollat]).toEqual([0, 500000, 0]);
+    expect(bankruptcyCheck(t)).toBe(true); // the deposit goes to the bank: 500,000 owed, 250,000 covered
+    expect([t.cash, t.odUsed, t.odCollat]).toEqual([-250000, 250000, 0]);
     const u = co({ cash: -60000, od: true, odUsed: 450000 } as never);
     expect(bankruptcyCheck(u)).toBe(true);
     expect([u.cash, u.odUsed, u.broke]).toEqual([-10000, 500000, true]);

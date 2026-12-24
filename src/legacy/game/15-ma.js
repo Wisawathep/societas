@@ -5,7 +5,7 @@ function maOffer(id){MAID=id;const d=deal(id),c=CLIENTS[id];learn('ma');
 function maChoose(v){const d=S.deals.find(x=>x.id===MAID&&x.maOffer&&!x.maDone);if(!d)return close();const c=CLIENTS[d.id];
  if(v==='none'){d.maDone=true;log(`ไม่เสนอ MA ให้ ${c.who}`);return close()}
  if(!spend(1))return;d.maDone=true;const sla=v==='sla',ch=clamp((d.proj.q-40)/60,.2,.9)*(sla?.8:1);
- if(rnd()<ch){S.ma=S.ma||[];S.ma.push({id:d.id,fee:d.price*(sla?.2:.15)/12,pts:sla?2:1,sla,until:S.month+12});log(`${c.who} เซ็นสัญญา MA ${sla?'พร้อม SLA ':''}${B(d.price*(sla?.2:.15)/12)}/เดือน`);
+ if(rnd()<ch){S.ma=S.ma||[];S.ma.push({id:d.id,fee:d.price*(sla?.2:.15)/12,pts:sla?2:1,sla,until:S.month+11});log(`${c.who} เซ็นสัญญา MA ${sla?'พร้อม SLA ':''}${B(d.price*(sla?.2:.15)/12)}/เดือน`);
   modal('',{k:'maWon',fee:d.price*(sla?.2:.15)/12})}
  else{log(`${c.who} ยังไม่ซื้อ MA`);modal('',{k:'maLost'})}}
 

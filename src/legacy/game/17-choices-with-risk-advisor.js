@@ -22,6 +22,6 @@ function forecast(n=6){const est=[];
  actDeals().forEach(d=>{const p=d.proj,c=CLIENTS[d.id],v=Math.max(.5,projV(d)),t=TERMS[d.term]||{m:.4,f:.3},w=ENGINE.whtRate(c.type,!!d.ewht,S.month);
   (c.type==='gov'?[[.33,.3],[.66,.4],[1,.3]]:[[.5,t.m],[1,t.f]]).forEach(([th,pct],i)=>{if(!pct||(p.ms||[]).includes(i))return;const mo=Math.ceil(Math.max(0,th*p.effort-p.done)/v);est.push({m:S.month+Math.max(0,mo-1)+(c.pay||1),a:ENGINE.netPrice(d.price,c)*pct*(1-w+CFG.VAT)})})});
  // the month loop is ENGINE.forecast (src/engine/finance.ts); this side adds milestone estimates
- return ENGINE.forecast(S,n,est)}
+ return ENGINE.forecast(S,n,est,ENGINE.plannedCash(S,n,id=>{const d=deal(id),v=Math.max(.5,projV(d));return Math.ceil((d.proj.effort-d.proj.done)/v)}))}
 // fcHTML: src/ui/Panels.tsx (ForecastTable)
 

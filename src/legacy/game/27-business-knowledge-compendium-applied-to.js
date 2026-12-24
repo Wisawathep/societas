@@ -5,7 +5,7 @@ const whtR=(d,c)=>ENGINE.whtRate(c.type,!!(d&&d.ewht),S.month);
 const sevM=ENGINE.severanceMonths;
 const dirShare=()=>{const pay=S.team.reduce((a,p)=>a+p.s+Math.min(p.s*CFG.SSO_RATE,ssoCap()),0);return pay/Math.max(1,burn())};
 function cpiOf(d){const p=d.proj;if(!p||!p.bc||!p.cost||!p.done)return null;return p.bc*Math.min(1,p.done/p.effort)/(p.cost/(p.ds||1))}
-function gmNow(d){const p=d.proj,ci=cpiOf(d);if(!p||!p.bc||!d.price)return null;const eac=ci?p.bc/ci:p.bc;return (d.price-eac)/d.price}
+function gmNow(d){const p=d.proj,ci=cpiOf(d);if(!p||!p.bc||!d.price)return null;const eac=ci?p.bc/ci:p.bc,np=ENGINE.netPrice(d.price+(d.crV||0),CLIENTS[d.id]);return (np-eac)/np}
 function govYear(){const y=yr(S.month);return S.deals.filter(d=>d.stage==='won'&&CLIENTS[d.id]&&String(CLIENTS[d.id].type).startsWith('gov')&&yr(d.wonM||1)===y).reduce((a,d)=>a+d.price,0)}
 const smeGov=p=>ENGINE.smeGpAllowed(govYear(),p); // review 2026-12-22 H3
 

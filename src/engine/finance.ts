@@ -9,7 +9,7 @@
 import { CFG } from './config';
 import { cal, yr } from './calendar';
 import { cit, ewhtOn, smeEligible, ssoCap } from './tax';
-import { closeFilings, filingCash, heldTotal, taxCosts, taxDesk, withheld } from './taxfile';
+import { OFFICE_FEE, closeFilings, filingCash, heldTotal, taxCosts, taxDesk, withheld } from './taxfile';
 import type { Employee, GameState } from './state';
 import officeJson from '../content/legacy/OFFICE.json';
 import fundJson from '../content/legacy/FUND.json';
@@ -77,11 +77,30 @@ export const welfareFund = (s: Pick<GameState, 'team' | 'month'>): number =>
   s.team.length < CFG.WELFARE_MIN || yr(s.month) < 2 ? 0 : Math.round(s.team.reduce((a, p) => a + p.s, 0) * (yr(s.month) < 7 ? CFG.WELFARE_RATE : CFG.WELFARE_RATE * 2));
 /** Yearly audit fee, paid every April from year 2. */
 export const auditFee = (s: GameState): number => (s.team.length > 8 ? 60000 : 35000);
-/** Monthly fixed outgoings: pay + employer SSO + office + tools. */
+/** Monthly fixed outgoings: pay + employer SSO + office + tools, and the accounting office when it files the taxes. */
 export const burn = (s: GameState): number =>
-  s.team.reduce((a, p) => a + p.s + employerSso(p, s.month), 0) + welfareFund(s) + officeCost(s) + toolsCost(s);
+  s.team.reduce((a, p) => a + p.s + employerSso(p, s.month), 0) + welfareFund(s) + officeCost(s) + toolsCost(s) + (taxDesk(s)?.by === 'office' ? OFFICE_FEE : 0);
 /** Burn plus the family-loan instalment. */
-export const outflow = (s: GameState): number => burn(s) + (s.loan > 0 ? LOAN_PAY : 0);
+export const outflow = (s: GameState): number => burn(s) + Math.min(Math.max(0, s.loan), LOAN_PAY);
+
+/** What the company can pay right now: its cash and what is left of the OD. */
+export const funds = (s: GameState): number => Math.max(0, s.cash) + (s.od ? Math.max(0, CFG.OD_LIMIT - s.odUsed) : 0);
+/** Lock money away (bid bond), drawing the OD for what cash does not cover. False = not enough, nothing changed (audit 2026-12-24 FN-05). */
+export function lockCash(s: GameState, a: number): boolean {
+  if (a <= 0) return true;
+  if (a > funds(s)) return false;
+  const short = Math.ceil(Math.max(0, a - s.cash));
+  s.odUsed += short; s.cash += short - a; s.bonds += a;
+  return true;
+}
+/** Fixed deposit a bank asks for before it opens the OD. */
+export const OD_DEPOSIT = 250000;
+/** Open the OD against a fixed deposit: the money has to be there (audit 2026-12-24, R09). */
+export function openOdDeposit(s: GameState): boolean {
+  if (s.od || s.cash < OD_DEPOSIT) return false;
+  s.cash -= OD_DEPOSIT; s.bonds += OD_DEPOSIT; s.odCollat = OD_DEPOSIT; s.od = true;
+  return true;
+}
 /**
  * Losses of earlier years that year `y` can still deduct: each loss lasts 5 accounting years and
  * the oldest is used first (Revenue Code s.65 ter (12); review 2026-12-22 LG-05).
@@ -219,10 +238,16 @@ export function calendarItems(s: GameState, c: MonthClose, activeProjects: numbe
   const sub = s.sub as Subcontract | null | undefined;
   if (sub) {
     if (sub.until >= s.month) {
-      // billed like any service: VAT on top, 3% WHT, paid next month (review logic.md L3)
-      c.rev += sub.fee;
-      (s.recv as Receivable[]).push({ id: 'sub', l: 'ผู้รับเหมาหลัก: ค่างานช่วง', a: sub.fee * (1 - CFG.WHT_PRIVATE), v: sub.fee * CFG.VAT, wht: sub.fee * CFG.WHT_PRIVATE, m: s.month + 1 });
-      c.lines.push([`รายได้งานช่วง (Subcontract) ${baht(sub.fee)} วางบิลแล้ว รับเงินเดือนหน้า`, 0]);
+      // billed like any service: VAT on top, 3% WHT, paid next month (review logic.md L3), and
+      // only for the people who are still there (audit 2026-12-24 FN-10)
+      const ids = sub.ids ?? [], there = ids.filter((id) => s.team.some((p) => p.id === id)).length, fee = ids.length ? (sub.fee * there) / ids.length : sub.fee;
+      if (fee) {
+        c.rev += fee;
+        (s.recv as Receivable[]).push({ id: 'sub', l: 'ผู้รับเหมาหลัก: ค่างานช่วง', a: fee * (1 - CFG.WHT_PRIVATE), v: fee * CFG.VAT, wht: fee * CFG.WHT_PRIVATE, m: s.month + 1 });
+        c.lines.push([`รายได้งานช่วง (Subcontract) ${baht(fee)} วางบิลแล้ว รับเงินเดือนหน้า`, 0]);
+      }
+      if (there < ids.length) c.lines.push([there ? `งานช่วงเหลือคนทำ ${there} จาก ${ids.length} คน ผู้รับเหมาหลักจ่ายตามจำนวนคนที่มาจริง` : 'คนที่ส่งไปทำงานช่วงไม่อยู่แล้ว ผู้รับเหมาหลักยกเลิกงานช่วง', 0]);
+      if (ids.length && !there) s.sub = null;
       c.dc += s.team.filter((p) => (sub.ids ?? []).includes(p.id)).reduce((a, p) => a + p.s + employerSso(p, s.month), 0);
     } else {
       // the two people were locked in the subcontract (as 'sales'); now they are free (review 2026-12-22 LG-14)
@@ -355,23 +380,26 @@ export function recordMonth(s: GameState, c: MonthClose) {
 /** The month's bills could not be met: the company stops, once every credit line is used up. */
 export function bankruptcyCheck(s: GameState, c?: Pick<MonthClose, 'lines'>): boolean {
   if (s.cash >= 0) return false;
+  // the month was recorded before the money found here
+  const saved = () => { const h = (s.hist as HistRow[]).at(-1); if (h?.m === s.month) h.cash = Math.round(s.cash); };
   // Payments after debtService (e.g. the performance bond of a tender just won) can still be
   // covered by what is left of the OD (review 2026-12-22 LG-01).
   const od = s.od ? Math.min(-s.cash, Math.max(0, CFG.OD_LIMIT - s.odUsed)) : 0;
   if (od > 0) {
     s.odUsed += od; s.cash += od;
     c?.lines.push(['เบิก OD เพิ่มมาปิดยอดติดลบสิ้นเดือน', od]);
-    if (s.cash >= 0) {
-      const h = (s.hist as HistRow[]).at(-1);
-      if (h?.m === s.month) h.cash = Math.round(s.cash); // the month was recorded before this draw
-      return false;
-    }
+    saved();
+    if (s.cash >= 0) return false;
   }
-  // The fixed deposit pledged for the OD is still the company's money (review logic.md M7).
+  // The fixed deposit pledged for the OD is still the company's money (review logic.md M7), but the
+  // bank takes what is owed on the OD first, and without the deposit the line closes (audit 2026-12-24 FN-04).
   const fd = num(s.odCollat);
   if (fd > 0) {
-    s.odCollat = 0; s.bonds = Math.max(0, s.bonds - fd); s.cash += fd;
-    c?.lines.push([`ถอนเงินฝากประจำที่ค้ำ OD ไว้ ${baht(fd)} มาจ่ายเงินเดือน`, 0]);
+    const owed = Math.min(fd, s.odUsed), back = fd - owed;
+    s.odCollat = 0; s.bonds = Math.max(0, s.bonds - fd); s.odUsed -= owed; s.cash += back; s.od = false;
+    if (owed) c?.lines.push([`ธนาคารหักเงินฝากประจำที่ค้ำไว้ ${baht(owed)} ใช้หนี้ OD และปิดวงเงิน`, 0]);
+    if (back) c?.lines.push(['ถอนเงินฝากประจำที่ค้ำ OD ไว้มาจ่ายเงินเดือน และปิดวงเงิน OD', back]);
+    saved();
     if (s.cash >= 0) return false;
   }
   s.over = true; s.broke = true;
@@ -402,7 +430,9 @@ export function taxYear(s: GameState, c: MonthClose, gameDone: boolean) {
   if (cm === 12) {
     s.whtUsed = num(s.whtCredit);
     const rev = H.reduce((a, h) => a + h.rev, 0);
-    const tax = Math.round(cit(taxable - loss, smeFor(s, rev))), due = tax - credit - num(s.p51Paid);
+    const tax = Math.round(cit(taxable - loss, smeFor(s, rev)));
+    // the form and the bank work in whole baht (audit 2026-12-24 TX-01)
+    const due = taxDesk(s) ? tax - Math.round(credit) - Math.round(num(s.p51Paid)) : tax - credit - num(s.p51Paid);
     if (taxDesk(s)) s.cit50 = { pf: Math.max(0, Math.round(taxable)), loss: Math.round(loss), tax, wht: Math.round(credit), p51: Math.round(num(s.p51Paid)), sme: +smeFor(s, rev) };
     s.p51Paid = 0;
     if (due > 0) s.citDue = { a: due, m: s.month + 5 };
@@ -488,13 +518,15 @@ interface MaContract { fee: number; until: number }
 
 /**
  * Cash forecast for the next n months (legacy `forecast`). Project milestone estimates are
- * passed in until the project engine is ported.
+ * passed in until the project engine is ported, and so are the costs the company already
+ * committed to (`plan`, from plannedCash; negative = money in).
  */
-export function forecast(s: GameState, n = 6, est: Inflow[] = []): ForecastRow[] {
+export function forecast(s: GameState, n = 6, est: Inflow[] = [], plan: Inflow[] = []): ForecastRow[] {
   const rows: ForecastRow[] = [];
   const recv = s.recv as Receivable[];
   const due = (k: string, m: number) => { const x = s[k] as Due | null | undefined; return x && (x.m === m || (m === s.month && x.m < m)) && x.a > 0 ? x.a : 0; };
-  let cash = s.cash, vatNext = num(s.vatPrev);
+  let cash = s.cash, vatNext = num(s.vatPrev), loan = Math.max(0, s.loan);
+  const fixed = outflow(s) - Math.min(loan, LOAN_PAY);
   for (let i = 0; i < n; i++) {
     const m = s.month + i;
     const inMonth = recv.filter((r) => (i === 0 ? r.m <= m : r.m === m));
@@ -508,9 +540,11 @@ export function forecast(s: GameState, n = 6, est: Inflow[] = []): ForecastRow[]
     const vatOut = inMonth.reduce((a, r) => a + (r.v || 0), 0) + (ein * CFG.VAT) / (1 + CFG.VAT) + ma.reduce((a, x) => a + x.fee * CFG.VAT, 0);
     const vin = inputVat(s);
     const known = due('pnd51', m) + due('citDue', m) + (cal(m) === 4 && m > 12 ? auditFee(s) : 0) + (s.odUsed ? s.odUsed * odRate(s) : 0);
-    const out = outflow(s) + vatNext + vin + known + (i === 0 ? filingCash(s) : 0);
+    const pay = Math.min(loan, LOAN_PAY); loan -= pay;
+    const planned = (f: (a: number) => boolean) => plan.reduce((a, x) => a + (x.m === m && f(x.a) ? Math.abs(x.a) : 0), 0);
+    const out = fixed + pay + vatNext + vin + known + (i === 0 ? filingCash(s) : 0) + planned((a) => a > 0);
     vatNext = Math.max(0, vatOut - vin);
-    const back = due('citRef', m) + bondsDue(s, m).reduce((a, d) => a + d.pbond!, 0);
+    const back = planned((a) => a < 0) + due('citRef', m) + bondsDue(s, m).reduce((a, d) => a + d.pbond!, 0);
     cash += rin + ein + mai + back - out;
     rows.push({ m, rin: rin + mai + back, ein, out, end: cash });
   }

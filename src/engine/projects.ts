@@ -29,6 +29,8 @@ export interface Client { name: string; who: string; type: string; budget: numbe
 export interface Project {
   done: number; effort: number; q: number; start?: number; planM?: number; ot?: boolean;
   wait?: number; cost?: number; debt?: number; rec?: number; ms?: number[]; msM?: Record<number, number>;
+  /** Instalments that failed the client's acceptance test once: billed when the rework is done. */
+  fix?: number[];
   hd?: number[]; bc?: number; ds?: number; [k: string]: unknown;
 }
 export interface Deal {
@@ -257,9 +259,6 @@ export function runProjects(s: GameState, c: MonthClose, e: ProjectEnv): { act: 
       }
     }
     if (p.ot) { otCost += mem.reduce((x, m) => x + m.s * 0.25, 0); learn('ot'); }
-    // Change Requests add contract value (d.crV) that is earned with progress (review logic.md M2)
-    const r = Math.max(0, (netPrice(d.price + n(d.crV), cl) * p.done) / p.effort - (p.rec || 0));
-    p.rec = (p.rec || 0) + r; c.rev += r;
     p.q = clamp(p.q + fx.q + (isMgd ? 4 : 0) + (mem.some((x) => x.r === 'Project Manager (PM)') ? 3 : 0) + (mem.some((x) => x.r === 'Business Analyst (BA)') ? 2 : 0)
       + (mem.some((x) => x.r === 'System Analyst (SA)') ? 2 : 0) + mem.filter((x) => x.tr === 'ละเอียด').length * 2 - (p.ot ? 5 : 0)
       - (d.id === 'startup' && d.type !== 'tm' && !(d.facts ?? []).includes('change') ? 3 : 0), 20, 100);
@@ -267,21 +266,27 @@ export function runProjects(s: GameState, c: MonthClose, e: ProjectEnv): { act: 
     p.ms = p.ms || [];
     mile.forEach(([th, pct], i) => {
       if (pct && !p.ms!.includes(i) && p.done >= th * p.effort) {
+        const gov = vatIncluded(cl), again = !!p.fix?.includes(i), fail = !again && e.rng() * 100 > p.q + (gov ? 10 : PRIVATE.accept) + fx.accept + qa + (d.ko && d.ko.acc ? 15 : 0) + (d.uat && s.month - d.uat <= 2 ? 15 : 0) + acceptanceShift(s, d, level);
+        // a private client accepts, and is billed, once the rework is done (audit 2026-12-24 FN-11)
+        if (fail && !gov) {
+          const x = Math.max(1, Math.round(p.effort * PRIVATE.rework));
+          p.effort += x; (p.fix = p.fix || []).push(i);
+          lines.push([`${e.projName(d.id)}: ตรวจรับงวด ${i + 1} ไม่ผ่าน ต้องแก้ก่อนวางบิล งานเพิ่ม ${x} แต้มโดยไม่ได้เงินเพิ่ม (เกณฑ์ตรวจรับใน Kick-off, UAT และ QA ช่วยลดโอกาสนี้)`, 0]);
+          learn('uat');
+          return;
+        }
         p.ms!.push(i); (p.msM = p.msM || {})[i] = s.month;
-        const gov = vatIncluded(cl), fail = e.rng() * 100 > p.q + (gov ? 10 : PRIVATE.accept) + fx.accept + qa + (d.ko && d.ko.acc ? 15 : 0) + (d.uat && s.month - d.uat <= 2 ? 15 : 0) + acceptanceShift(s, d, level);
         const late = !gov && e.rng() < PRIVATE.late * (d.ko && d.ko.acc ? 0.5 : 1) * (has(s, 'Account Manager') ? 0.5 : 1) ? 1 + Math.floor(e.rng() * 2) : 0;
         const m = s.month + (cl.pay || 1) + (fail ? 1 : 0) + late;
         addReceivable(s, d, cl, pct, `งวดที่ ${i + 1}`, m);
         lines.push([`ส่งมอบงวด ${i + 1}: ${cl.who}${fail ? ' (ตรวจรับไม่ผ่านรอบแรก ต้องแก้ เงินเลื่อน)' : ''}`, 0]);
-        if (fail && !gov) {
-          const x = Math.max(1, Math.round(p.effort * PRIVATE.rework));
-          p.effort += x;
-          lines.push([`${e.projName(d.id)}: แก้งานตามผลตรวจรับ งานเพิ่ม ${x} แต้มโดยไม่ได้เงินเพิ่ม (เกณฑ์ตรวจรับใน Kick-off, UAT และ QA ช่วยลดโอกาสนี้)`, 0]);
-          learn('uat');
-        }
         if (late) { lines.push([`${cl.who} แจ้งว่ารอบวางบิลเต็ม จะจ่ายงวด ${i + 1} ช้ากว่ากำหนด ${late} เดือน`, 0]); learn('cashcycle'); }
       }
     });
+    // Change Requests add contract value (d.crV) that is earned with progress (review logic.md M2);
+    // after the acceptance test, which can add work
+    const r = Math.max(0, (netPrice(d.price + n(d.crV), cl) * p.done) / p.effort - (p.rec || 0));
+    p.rec = (p.rec || 0) + r; c.rev += r;
     p.hd = (p.hd || []).concat(Math.round(p.done));
     if (p.done >= p.effort) deliver(s, c, e, d, cl, p);
     if (!cl.type.startsWith('gov') && p.done < p.effort && p.planM && s.month - n(p.start) + 1 > p.planM + 1) {
@@ -325,7 +330,7 @@ function deliver(s: GameState, c: MonthClose, e: ProjectEnv, d: Deal, cl: Client
     lines.push(['เก็บโมดูลจากโครงการนี้เข้าคลังโค้ดของบริษัท งานกลุ่มเดียวกันครั้งหน้าจะเร็วขึ้น (ต้องมีคนดูแล ไม่อย่างนั้นจะเก่า)', 0]);
   }
   if (p.bc && d.price) {
-    const np = netPrice(d.price, cl);
+    const np = netPrice(d.price + n(d.crV), cl); // change requests are paid work too (audit 2026-12-24 FN-12)
     d.actGM = (np - (p.cost || 0) / (p.ds || 1)) / np;
     lines.push([`${e.projName(d.id)}: กำไรขั้นต้นตอนเสนอ ${Math.round((d.estGM || 0) * 100)}% → จริง ${Math.round(d.actGM * 100)}%`, 0]);
     if (d.actGM < (d.estGM || 0) - 0.1) learn('planfall');
