@@ -147,7 +147,7 @@ export function startupBust(s: GameState, e: Pick<MonthEnv, 'rng' | 'client'>, l
   const c = e.client('startup');
   if (!st.bust || !st.proj || !c) return false;
   st.shut = 1; st.maDone = true;
-  closeOut(s, st, c, 'หนี้สูญจากสตาร์ทอัพที่ปิดตัว');
+  if (!st.termd) closeOut(s, st, c, 'หนี้สูญจากสตาร์ทอัพที่ปิดตัว'); // a stopped contract was settled then (audit 2026-12-24 FN-02)
   s.ma = ((s.ma as Ma[] | undefined) ?? []).filter((m) => m.id !== 'startup');
   lines.push([`${c.name}: สตาร์ทอัพปิดตัว งานและสัญญาดูแลระบบจบลง เงินที่ค้างเก็บไม่ได้ ทีมกลับมาว่าง`, 0]);
   return true;

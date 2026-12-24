@@ -48,6 +48,8 @@ describe('MA and OD pop-ups match the v10 build', async () => {
     for (const [i, s] of states.entries()) {
       for (const [f, v] of [['maChoose', 'basic'], ['maChoose', 'sla'], ['maChoose', 'none'], ['odChoose', 'fd'], ['odChoose', 'tcg']] as const) {
         const a = run(NEW, s, i, (x) => x[f](v)), b = run(OLD, s, i, (x) => x[f](v));
+        // 12 payments as sold, v10 paid 13 (audit 2026-12-24 FN-03)
+        for (const d of b.S.ma ?? []) if (d.until === s.month + 12) d.until--;
         expect(a, `${f} ${v} #${i}`).toEqual(b);
         if (a.html.includes('ptitle')) n++;
       }

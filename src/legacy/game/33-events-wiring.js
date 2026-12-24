@@ -96,7 +96,7 @@ new MutationObserver(()=>{const op=$('modal').classList.contains('open');documen
  if(!op&&MFOCUS){const f=MFOCUS;MFOCUS=null;setTimeout(()=>{if(!$('modal').classList.contains('open')&&f.isConnected&&!f.closest('[inert],[hidden]'))f.focus({preventScroll:true})},0)}}).observe($('modal'),{attributes:true,attributeFilter:['class']});
 addEventListener('beforeunload',e=>{if(BOOTED&&(!db||dirty)&&S.profile){e.preventDefault();e.returnValue=''}}); // review flows #18
 
-const migrate=x=>{(x.team||[]).forEach(p=>{if(p.r==='Mid Developer')p.r=p.k>=4?'Senior Developer':'Junior Developer';else if(ROLE_MAP[p.r])p.r=ROLE_MAP[p.r]});(x.market||[]).forEach(c=>{if(c.r==='Mid Developer')c.r=c.k>=4?'Senior Developer':'Junior Developer';else if(ROLE_MAP[c.r])c.r=ROLE_MAP[c.r]});return x};
+const migrate=x=>{(x.team||[]).forEach(p=>{if(p.r==='Mid Developer')p.r=p.k>=4?'Senior Developer':'Junior Developer';else if(ROLE_MAP[p.r])p.r=ROLE_MAP[p.r]});(x.market||[]).forEach(c=>{if(c.r==='Mid Developer')c.r=c.k>=4?'Senior Developer':'Junior Developer';else if(ROLE_MAP[c.r])c.r=ROLE_MAP[c.r]});ENGINE.adoptOwed(x);return x};
 const loadCustom=x=>{if(x.profile&&!x.plans)x.plans=[{strat:'diff',gm:40,rev:400000,swot:{},v:1,m:1}];Object.entries(x.custom||{}).forEach(([k,c])=>CLIENTS[k]=c);return x};
 const start=d=>{WANT=location.hash.slice(1);if(d&&d.v===2)S=loadCustom(migrate(d));go(WANT||'title');boot()};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);

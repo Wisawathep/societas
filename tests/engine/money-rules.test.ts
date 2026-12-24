@@ -225,17 +225,18 @@ describe('risk of private work, and a start for government companies (LG-09)', (
   const milestone = (id: string, d: Partial<Deal>, rolls: number[]) => {
     const s = co(4), x = won(id, d); x.proj!.ms = []; x.proj!.done = 19.9; put(s, x); s.team = [person('a', id)];
     let i = 0; runProjects(s, newClose(s), penv(() => rolls[i++ % rolls.length]!));
-    return { effort: x.proj!.effort, m: (s.recv as Receivable[])[0]!.m };
+    return { effort: x.proj!.effort, m: (s.recv as Receivable[])[0]?.m };
   };
-  it('a failed acceptance costs unpaid work, and the client may pay late', () => {
-    expect(milestone('clinic', {}, [0.9, 0.99])).toEqual({ effort: 40 + 40 * PRIVATE.rework, m: 6 });
+  it('a failed acceptance costs unpaid work before the invoice, and the client may pay late', () => {
+    expect(milestone('clinic', {}, [0.9, 0.99])).toEqual({ effort: 40 + 40 * PRIVATE.rework, m: undefined }); // no invoice yet (audit 2026-12-24 FN-11)
     expect(milestone('clinic', {}, [0.1, 0.1, 0.9])).toEqual({ effort: 40, m: 7 });
     expect(milestone('clinic', {}, [0.1, 0.99])).toEqual({ effort: 40, m: 5 });
   });
   it('acceptance criteria agreed at kick-off lower both risks', () => {
     const ko = { ko: { acc: 'x' } } as never;
     expect(milestone('clinic', ko, [0.75, PRIVATE.late * 0.75])).toEqual({ effort: 40, m: 5 });
-    expect(milestone('clinic', {}, [0.75, PRIVATE.late * 0.75]).m).toBeGreaterThan(5);
+    expect(milestone('clinic', {}, [0.75, PRIVATE.late * 0.75])).toEqual({ effort: 40 + 40 * PRIVATE.rework, m: undefined });
+    expect(milestone('clinic', {}, [0.1, PRIVATE.late * 0.75]).m).toBeGreaterThan(5);
   });
   it('a government-focused company gets direct-award leads in its first year', () => {
     const lead = (focus: string, m: number) => { const s = co(m); s.profile!.focus = focus; rollInbound(s, { rng: () => 0.99, dirOn: () => false }); return s.inbound; };

@@ -58,7 +58,26 @@ export const startTaxDesk = (s: GameState): TaxDesk =>
   ((s.taxd as TaxDesk | undefined) ??= { by: 'self', seq: 0, carry: num(s.vatIn), nd: 0, held: null, list: [], docs: {} });
 
 /** Who files: the CEO, or an accounting office for a monthly fee. Takes effect at the next month end. */
-export const setFiler = (s: GameState, by: TaxDesk['by']) => { startTaxDesk(s).by = by; };
+export const setFiler = (s: GameState, by: TaxDesk['by']) => { startTaxDesk(s).by = by; adoptOwed(s); };
+
+/**
+ * Put tax the desk does not know about on it: amounts still owed in a save from before the desk
+ * (when the player opens it in the middle of a month, or already did), and whole-baht amounts for
+ * returns saved with a fraction the bank refused (audit 2026-12-24 TX-01, TX-02). Run on loading.
+ */
+export function adoptOwed(s: GameState) {
+  const d = taxDesk(s);
+  if (!d || s.over) return;
+  for (const f of d.list) if (f.st !== 'paid') f.amt = Math.round(f.amt);
+  const has = (k: FormKey) => d.list.some((f) => f.k === k && f.st !== 'paid');
+  const add = (k: FormKey, amt: number, f: Filing['f']) => { if (amt > 0) d.list.push({ id: 't' + ++d.seq, k, m: s.month - 1, due: s.month, amt, f, st: 'todo', late: 0 }); };
+  const vat = Math.round(num(s.vatPrev) - sum(d.list.filter((f) => f.k === 'pp30' && f.st !== 'paid'), (f) => f.amt));
+  if (vat > 1) add('pp30', vat, { out: vat });
+  for (const [k, x, y] of [['pnd51', s.pnd51, s.cit51], ['pnd50', s.citDue, s.cit50]] as const) {
+    const o = x as { a: number; m: number } | null | undefined;
+    if (o && o.m <= s.month && !has(k)) add(k, Math.round(o.a), citBoxes(y, Math.round(o.a)));
+  }
+}
 
 /** Payroll tax and social security kept back from this month's pay, plus tax withheld from a freelancer and the landlord. */
 export function withheld(s: GameState): Held {
@@ -154,7 +173,7 @@ export function openFilings(s: GameState) {
   const d = taxDesk(s);
   if (!d) return;
   const m = s.month, h = d.held ?? { n: 0, pay: 0, pit: 0, wages: 0, ee: 0, er: 0, free: 0, rent: 0 };
-  const add = (k: FormKey, amt: number, f: Filing['f']) => d.list.push({ id: 't' + ++d.seq, k, m, due: m + 1, amt, f, st: 'todo', late: 0 });
+  const add = (k: FormKey, amt: number, f: Filing['f']) => d.list.push({ id: 't' + ++d.seq, k, m, due: m + 1, amt: Math.round(amt), f, st: 'todo', late: 0 });
   const v = (s.vatM as { out: number; in: number; carry: number; net: number } | undefined) ?? { out: 0, in: 0, carry: 0, net: 0 };
   const docs = monthDocs(s, h, v.out), P = docs.filter((x) => x.k.includes('pp30')), S = P.filter((x) => x.id[0] === 's'), B = P.filter((x) => x.id[0] !== 's');
   if (h.pit) add('pnd1', h.pit, { n: h.n, pay: h.pay, tax: h.pit });
@@ -241,7 +260,7 @@ export function payReturn(s: GameState, id: string, p: Payment): PayError | null
   if (p.agency !== TAX_FORMS[f.k].agency) return 'agency';
   if (p.code.replace(/\D/g, '') !== f.code) return 'code';
   const tot = filingTotal(f);
-  if (Math.round(p.amount * 100) !== tot * 100) return 'amount';
+  if (Math.round(p.amount * 100) !== Math.round(tot * 100)) return 'amount';
   const short = Math.ceil(Math.max(0, tot - s.cash));
   if (short > (s.od ? CFG.OD_LIMIT - s.odUsed : 0)) return 'cash';
   s.odUsed += short; s.cash += short - tot;

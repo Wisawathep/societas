@@ -77,8 +77,16 @@ describe('month-end summary matches the v10 build', async () => {
       // bonds paid and returned have their own line now (review 2026-12-22 LG-23; money: money-rules.test.ts)
       const noBond = (h: string) => h.replace(/<tr><td>(ได้หลักประกันซองคืน|วางหลักประกันสัญญา 5%)[^]*?<\/tr>/g, () => { bonds++; return ''; });
       for (const h of b.shown.filter((x) => x.includes('เกมจบ'))) { over++; expect(h.indexOf('เกมจบ')).toBeLessThan(h.indexOf('<table')); }
-      expect(b.shown.map(noBond).map(noOver), `summary ${i}`).toEqual(a.shown.map(noOver));
+      // the CFO looks ahead from the new month now; v10 counted the month just closed twice (audit 2026-12-24 FN-01)
+      const noCfo = (h: string) => h.replace(/<tr><td>CFO เตือน[^]*?<\/tr>/g, '');
+      expect(b.shown.map(noBond).map(noOver).map(noCfo), `summary ${i}`).toEqual(a.shown.map(noOver).map(noCfo));
       delete b.S.dom; for (const d of b.S.deals) { delete d.dk; delete d.dx; delete d.da; } // business domain files are new (tests/engine/domain.test.ts)
+      // the CFO warning also sends a mail and counts the month: see noCfo
+      for (const S of [a.S, b.S]) {
+        S.mail = (S.mail ?? []).filter((x: { from: string }) => x.from !== 'CFO').map((x: object) => ({ ...x, id: '' }));
+        for (const k of ['cards', 'unread', 'queue', 'chist']) if (S[k]) S[k] = S[k].filter((x: string) => x !== 'scenario');
+        delete S.fneg; delete S.mailN;
+      }
       expect(b.S, `state ${i}`).toEqual(a.S);
       if (a.shown.some((h: string) => h.includes('e-Bidding') || h.includes('คะแนนคุณ') || h.includes('ไม่ผ่าน'))) gov++;
     }

@@ -7,6 +7,8 @@ import type { GameState } from './state';
 
 export interface Growth { k: string; m: number; seg?: string | null; mrr?: number }
 
+/** Own SaaS product: monthly investment before launch, months of it, share of income that goes to cloud and support. */
+export const SAAS = { invest: 80_000, months: 6, cloud: 0.2 };
 /** Training school: set-up cost for 3 months, then monthly fixed cost, share of income paid to trainers, chance to fail. */
 export const SCHOOL = { setup: 70_000, months: 3, fixed: 30_000, trainers: 0.2, start: 45_000, max: 160_000, fail: 0.03 };
 
@@ -22,7 +24,7 @@ export function growthMonth(s: GameState, c: MonthClose, rng: Rng) {
   if (!g) return;
   const age = s.month - g.m;
   if (g.k === 'pdev') {
-    if (age < 6) { expense(s, c, `ลงทุนพัฒนาสินค้า SaaS (เดือนที่ ${age + 1}/6)`, 80_000); return; }
+    if (age < SAAS.months) { expense(s, c, `ลงทุนพัฒนาสินค้า SaaS (เดือนที่ ${age + 1}/${SAAS.months})`, SAAS.invest); return; }
     if (!g.mrr) { g.mrr = 15_000; c.lines.push(['เปิดตัวสินค้า SaaS ได้ลูกค้ากลุ่มแรก', 0]); c.learn.push('mrr'); }
     else {
       const up = ((s.mkt as Record<string, number> | undefined)?.sme || 1) * (0.06 + rng() * 0.12) - (0.03 + rng() * 0.03);
@@ -30,7 +32,7 @@ export function growthMonth(s: GameState, c: MonthClose, rng: Rng) {
     }
     const r = Math.round(g.mrr);
     sell(s, c, 'รายได้ SaaS รายเดือน (MRR)', r);
-    expense(s, c, 'ค่า Cloud และซัพพอร์ตสินค้า', Math.round(r * 0.2));
+    expense(s, c, 'ค่า Cloud และซัพพอร์ตสินค้า', Math.round(r * SAAS.cloud));
   }
   // Diversification used to be free money every month: now it needs capital, has running costs
   // and may fail (review 2026-12-22 LG-21)
