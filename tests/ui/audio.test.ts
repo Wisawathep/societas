@@ -67,3 +67,17 @@ describe('settings', () => {
     expect(parseSettings('junk')).toEqual({ on: true, music: 0.5, sfx: 0.7 });
   });
 });
+
+describe('track files', () => {
+  it('every scene file is in public/ and credited as CC0 with its source', async () => {
+    const { existsSync } = await import('node:fs');
+    const { credits } = await import('../../src/ui/audio/music');
+    for (const [k, t] of Object.entries(SCENES)) {
+      if (!t.file) continue;
+      expect(existsSync('public/' + t.file), k).toBe(true);
+      expect(t.track?.licence, k).toBe('CC0');
+      expect(t.track?.url, k).toMatch(/^https:\/\/opengameart\.org\/content\//);
+    }
+    expect(credits().length).toBe(new Set(Object.values(SCENES).map((t) => t.file).filter(Boolean)).size);
+  });
+});

@@ -4,16 +4,17 @@
 // Settings stay in this browser.
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { sound } from './audio/player';
-import { themeFor } from './audio/music';
+import { credits, themeFor } from './audio/music';
 
-const key = () => sound.settings.on + '|' + sound.settings.music + '|' + sound.settings.sfx + '|' + sound.scene;
+const key = () => sound.settings.on + '|' + sound.settings.music + '|' + sound.settings.sfx + '|' + sound.scene + '|' + sound.synth;
 const useSound = () => useSyncExternalStore((f) => sound.subscribe(f), key, key);
 
 /** The settings pop-up content (sound section). */
 export function SoundSettings() {
   useSound();
   const { on, music, sfx } = sound.settings;
-  const track = sound.scene ? themeFor(sound.scene).name : '';
+  const th = sound.scene ? themeFor(sound.scene) : null;
+  const track = !th ? '' : th.track && !sound.synth ? `${th.track.title} · ${th.track.artist}` : th.name;
   return (
     <section className="setsec" aria-label="เสียง">
       <h3>เสียง</h3>
@@ -30,6 +31,15 @@ export function SoundSettings() {
         <input type="range" min={0} max={100} value={Math.round(sfx * 100)} aria-label="ระดับเสียงเอฟเฟกต์" onChange={(e) => sound.set({ sfx: Number(e.target.value) / 100 })} onPointerUp={() => sound.sfx('toast')} />
       </label>
       {track ? <p className="sndnow">กำลังเล่น: {track}</p> : null}
+      <details className="sndcred">
+        <summary>เครดิตเพลง</summary>
+        <ul>
+          {credits().map((c) => (
+            <li key={c.url}><a href={c.url} target="_blank" rel="noopener">{c.title}</a> โดย {c.artist} ({c.licence})</li>
+          ))}
+        </ul>
+        <p>เพลงจาก OpenGameArt.org · เสียงเอฟเฟกต์และเพลงสำรองสังเคราะห์ในเกม</p>
+      </details>
     </section>
   );
 }

@@ -204,8 +204,11 @@ seeded game; first recorded from legacy v9.1).
 - `src/content/audio.json`: background music per scene (title, office, sales, meeting, bidding,
   finance, learn, side; Side Story shifts key and lead per role), which page or pop-up plays which
   scene, and which pop-up or cut-in plays which effect.
-- A scene plays its `file` when set (a CC0 or licensed track published next to `index.html`, e.g.
-  `audio/office.mp3` in `public/audio/`), else its synth theme. Effects are synthesized.
+- A scene plays its `file` (CC0 tracks James chose 2026-12-24, in `public/audio/`, credited in
+  `track` and listed under the sound settings' credits) in a plain `<audio>` element, else its
+  synth theme (also when the file fails to load). Effects are synthesized.
+- Vite copies `public/audio/` to `dist/audio/`, so the live artifact must be published from files:
+  `dist/index.html` plus every `dist/audio/*.mp3` at the same paths (not index.html alone).
 - `src/ui/audio/music.ts` (pure, tested in `tests/ui/audio.test.ts`), `player.ts` (Web Audio, starts
   on the first click or key press, never calls `Math.random`), `scene.ts` (watches the page:
   `#v-*`, `#modal`, `#logToast`, `#achToast`; `UI.modal` reports each pop-up view and `CutIn`

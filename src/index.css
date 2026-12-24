@@ -153,3 +153,8 @@ button.mrow:hover:not(:disabled) .note{color:#333}
 .wcrow label{margin:0}.wcrow .note{margin:0}
 .wctl .kv{margin:8px 0}
 @media(max-width:760px){.wcrow{grid-template-columns:minmax(0,1fr);margin:12px 0}.wctl .kv{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.sndcred{font-size:12px;color:var(--mute)}
+.sndcred summary{cursor:pointer;min-height:28px;color:#fff}
+.sndcred ul{margin:6px 0;padding-left:18px;display:grid;gap:3px}
+.sndcred a{color:var(--yel)}
+.sndcred p{margin:4px 0 0}
