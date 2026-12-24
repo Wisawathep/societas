@@ -6,6 +6,7 @@ import { clamp, type Rng } from './rng';
 import { randInt } from './month';
 import { severanceMonths } from './tax';
 import { marketSalary } from './people';
+import { wantLine } from './careers';
 import { repSegment } from './reputation';
 import type { Employee, GameState } from './state';
 import hrJson from '../content/hr.json';
@@ -100,6 +101,8 @@ export function concerns(s: GameState, p: Employee, money: (n: number) => string
   if (p.k < 4) out.push(C.grow!);
   if (p.tr === 'ย้ายงานบ่อย') out.push(C.hopper!);
   if (!out.length) out.push(C.fine!);
+  const want = wantLine(s, p);
+  if (want) out.push(want);
   return out;
 }
 

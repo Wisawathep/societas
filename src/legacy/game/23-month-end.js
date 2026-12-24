@@ -13,14 +13,14 @@ function endMonth(){
  // receivables
  EF(ENGINE.collectReceivables);
  // costs
- EF(ENGINE.remitVat);EF(ENGINE.calendarItems,act.length);ENGINE.startTaxDesk(S);
+ EF(ENGINE.remitVat);EF(ENGINE.calendarItems,act.length);ENGINE.startTaxDesk(S);ENGINE.startCareers(S);
  EF(ENGINE.payOperating);
  dirMonth(cost,lines,act);repTick(lines,act);EF(ENGINE.growthMonth,rnd);
  EF(ENGINE.payOtAndTraining,otCost);
  EF(ENGINE.debtService);
  // morale
  const {busy,util}=ENGINE.teamMonth(S,act);if(util<50||util===100)learn('util');
- ENGINE.releaseFinished(S,act);
+ EF(ENGINE.careerMonth,act);ENGINE.releaseFinished(S,act);
  // gov result
  const gov=ENGINE.bidsDecided(S,ME).map(d=>govResult(d,lines));if(gov.length)mail('ระบบ e-GP','gov','ประกาศผลการพิจารณา e-Bidding',UI.govText(gov));
  ENGINE.missedDeadlines(S,lines,ME,projName);

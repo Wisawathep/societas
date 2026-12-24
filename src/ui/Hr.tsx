@@ -1,6 +1,8 @@
 // Skills, performance and people-risk table on the team screen (legacy renderHR).
 import { useGame } from '../store/bridge';
 import { flightLevel, flightRisk, marketSalary, performance } from '../engine/people';
+import { careerTitle } from '../engine/careers';
+import { Careers } from './Careers';
 import { baht } from './format';
 
 const LV = ['', 'ต่ำ', 'กลาง', 'สูง'];
@@ -9,6 +11,7 @@ export function HrTable() {
   const s = useGame();
   if (!s?.profile) return null;
   return (
+    <>
     <section className="pan">
       <h2><span className="ptitle">ทักษะ ผลงาน และความเสี่ยงด้านคน</span></h2>
       <div className="scroll"><table className="fin"><tbody>
@@ -19,7 +22,7 @@ export function HrTable() {
           const known = (oo ?? -9) >= s.month - 3;
           return (
             <tr key={p.id}>
-              <td><b>{p.n}</b><br /><span className="note">{p.r} · อายุงาน {tenure} ด.{tenure < 4 ? ' · ทดลองงาน' : ''}</span><br /><button className="sm" data-act="oneone" data-id={p.id} disabled={oo === s.month && ooOpen !== s.month}>{ooOpen === s.month ? 'คุยต่อ' : 'คุย 1:1 (1)'}</button></td>
+              <td><b>{p.n}</b><br /><span className="note">{p.r}{careerTitle(p) ? ` · ${careerTitle(p)}` : ''} · อายุงาน {tenure} ด.{tenure < 4 ? ' · ทดลองงาน' : ''}</span><br /><button className="sm" data-act="oneone" data-id={p.id} disabled={oo === s.month && ooOpen !== s.month}>{ooOpen === s.month ? 'คุยต่อ' : 'คุย 1:1 (1)'}</button></td>
               <td aria-label={`ทักษะ ${p.k} จาก 5`}>{'■'.repeat(p.k)}{'□'.repeat(5 - p.k)}</td>
               <td>{(p.xp as number) || 0}/10</td>
               <td className={p.m < 45 ? 'bad' : p.m < 60 ? 'warn' : 'ok'}>{Math.round(p.m)}</td>
@@ -37,5 +40,7 @@ export function HrTable() {
         <button className="sm" data-act="card" data-id="sbi">Feedback แบบ SBI</button>
       </div>
     </section>
+    <Careers />
+    </>
   );
 }

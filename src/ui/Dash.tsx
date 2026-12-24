@@ -5,6 +5,7 @@ import { baht } from './format';
 import { Html } from './Html';
 import { Bottleneck, RiskResponse } from './KnowledgePanels';
 import { MTAG } from './Docs';
+import { careerTodo } from '../engine/careers';
 import { TAX_FORMS, filingTotal, returnsDue } from '../engine/taxfile';
 
 const LV = ['', 'ต่ำ', 'กลาง', 'สูง'];
@@ -26,7 +27,7 @@ export function DashDecisions() {
   const s = useGame();
   const H = legacyHelpers();
   if (!s?.profile || !shown()) return null;
-  const D = [...taxTodo(s), ...H.decisions()].sort((a, b) => b[0] - a[0]), row = ([u, t, d, a, id, l]: (typeof D)[number], i: number) => (
+  const D = [...taxTodo(s), ...careerTodo(s).map(([u, t, d]): ReturnType<typeof taxTodo>[number] => [u, t, d, 'go', 'team', 'ไปหน้าทีม']), ...H.decisions()].sort((a, b) => b[0] - a[0]), row = ([u, t, d, a, id, l]: (typeof D)[number], i: number) => (
     <div className={`tip l${u >= 3 ? 3 : u === 2 ? 2 : 1}`} key={i}>
       <b>{t}</b><span>{d}</span>
       {a === 'go' ? <button className="sm" data-go={id}>{l}</button> : <button className="sm" data-act={a} data-id={id}>{l}</button>}

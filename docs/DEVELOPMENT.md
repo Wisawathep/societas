@@ -157,6 +157,17 @@ seeded game; first recorded from legacy v9.1).
 - A return of month m is due in m+1. Not filed and paid by that month end = late: surcharge, VAT
   penalty and fine; after 3 month ends the agency collects. `by: 'office'` hands it to an accounting office.
 
+## Careers and performance reviews
+
+- `src/engine/careers.ts` (rules), `src/content/careers.json` (texts), `src/ui/Careers.tsx` (team screen),
+  `tests/engine/careers.test.ts`, `e2e/careers.spec.ts`.
+- `state.hrd` is created at the first month end; without it nothing changes (parity tests). No random draws:
+  what a person wants (`wants`) comes from their name and role, and the CEO learns it in a 1:1.
+- A plan (`p.idp`) needs 4 points: a month on a project 1, a coach 0.5, a course 0.25; half on the wrong track.
+  With skill 3+ it ends in a title (`p.trk`), otherwise in experience. 9 months without either = no path here.
+- Reviews close in June and December and are told the month after. The split between team result and own work
+  changes output on shared projects; a split chosen after a round began waits for the next one.
+
 ## Sound
 
 - `src/content/audio.json`: background music per scene (title, office, sales, meeting, bidding,
