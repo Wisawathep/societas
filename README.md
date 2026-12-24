@@ -44,6 +44,10 @@ Every project runs in milestones, with a kick-off, change requests and warranty 
 Before a client meeting you can research the client's line of business (work flow, law, figures): it earns
 sharper questions and a better chance to win, and stays in the company's files for the next client.
 
+In each project you decide how much AI the team uses and how strictly low, medium and high risk work is checked:
+AI makes more, but only reviewed work counts, so too few reviewers become the bottleneck. Code you keep the rights
+to speeds up later jobs, as long as somebody on the team looks after it.
+
 On the finance side you pay salaries, social security, VAT, withholding tax and corporate income tax.
 You file the tax and social security returns yourself each month: pick the papers, fill the form, submit it and
 pay at the bank. Miss the deadline and the surcharges start.
@@ -55,7 +59,7 @@ with one client can spill over to others in the same group.
 
 ## Learn while you play
 
-- **176 knowledge cards** unlock through events in the game. Each one has the theory, a real example and a takeaway,
+- **179 knowledge cards** unlock through events in the game. Each one has the theory, a real example and a takeaway,
   and you can reread them in the codex.
 - **Khun Arunee, your mentor**, a former software-house CEO (fictional), is always one tap away in the chat
   button at the bottom right.

@@ -3,7 +3,8 @@
 // negotiate / win, in the same order and with the same RNG draws. Text: src/content/negotiation.json.
 import { clamp, type Rng } from './rng';
 import { burn, outflow } from './finance';
-import { netPrice, projectV, teamV, type Client, type Deal } from './projects';
+import { netPrice, projectV, segment, teamV, type Client, type Deal } from './projects';
+import { LIB, libStale } from './library';
 import { domainStart } from './domain';
 import { STAGE_PROB, weightedPipeline } from './sales';
 import type { Employee, GameState } from './state';
@@ -105,6 +106,7 @@ export function startContract(s: GameState, d: Deal, c: Client & { options?: { i
   if (s.dom) domainStart(s, c, d.proj);
   d.proj.bc = d.estCost ? Number(d.estCost) * (1 - cut) : d.proj.effort * e.dcPt;
   d.proj.ds = 1;
+  if (libStale(s, segment(c))) { d.proj.debt = LIB.bugs; e.learn('reuse'); }
   { const np = netPrice(d.price, c); d.estGM = np ? (np - d.proj.bc) / np : 0; }
   if (!isGov(c) && rng() < (c.budget >= 900000 ? 0.6 : 0.35)) { d.ewht = true; if (e.ewhtOn) e.learn('ewht'); }
   if (t.d && !isGov(c)) e.addRecv(d, t.d, T.deposit, s.month + 1);

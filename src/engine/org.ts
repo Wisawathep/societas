@@ -12,6 +12,7 @@ import { cal, yr } from './calendar';
 import { clamp, type Rng } from './rng';
 import type { MonthClose } from './finance';
 import type { Deal } from './projects';
+import { aiOf, effectivePlan } from './work';
 import type { Employee, GameState } from './state';
 import textJson from '../content/org.json';
 
@@ -105,7 +106,8 @@ export function followed(s: GameState, k: ProcessId, act: readonly Deal[], dirOn
   const each = (f: (d: Deal) => boolean) => (act.length ? act.every(f) : null);
   switch (k) {
     case 'kickoff': return each((d) => !!d.ko);
-    case 'quality': return each((d) => on(d, 'QA Engineer') || (!!d.uat && s.month - d.uat <= 2) || dirOn('review'));
+    case 'quality': return each((d) => !(aiOf(d) && d.proj!.ship) // shipping AI output unreviewed is the opposite of this process
+      && (on(d, 'QA Engineer') || (!!d.uat && s.month - d.uat <= 2) || dirOn('review') || effectivePlan(s, d)[2] === 2));
     case 'numbers': return each((d) => on(d, 'Project Manager (PM)') || d.audit === s.month);
     case 'people': return s.team.length ? s.team.filter((p) => num(p.oo) > 0 && s.month - num(p.oo) < 3).length * 2 >= s.team.length : null;
     case 'goals': return (s.okr as { q?: string } | null | undefined)?.q === quarterId(s.month);

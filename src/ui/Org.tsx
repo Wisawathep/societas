@@ -8,6 +8,7 @@ import {
   provenBonus, quarterId, setOwner, setSplit, splitCost, splitPace, startProcess, type Market, type Org, type Prio, type ProcessId,
 } from '../engine/org';
 import { contractNeed } from '../engine/projects';
+import { fullV } from '../engine/work';
 import { cal } from '../engine/calendar';
 
 const pct = (x: number) => Math.round(x * 100) + '%';
@@ -24,7 +25,7 @@ export function QuarterSplit() {
 function SplitForm({ s, p }: { s: GameState; p: Prio | undefined }) {
   const [i, setI] = useState(p?.i ?? 0), [e, setE] = useState(p?.e ?? 0), [seg, setSeg] = useState<Market>(p?.seg ?? 'sme');
   const keep = 100 - i - e, q = quarterId(s.month), cost = splitCost(s), same = !!p && p.q === q && p.i === i && p.e === e && p.seg === seg;
-  const need = contractNeed(s), pace = splitPace(s, { i, e }), short = need !== null && need > pace, low = keep < SPLIT.minProtect;
+  const need = contractNeed(s, (d) => fullV(s, d, legacyHelpers().client(d.id))), pace = splitPace(s, { i, e }), short = need !== null && need > pace, low = keep < SPLIT.minProtect;
   // the experiment runs until the quarter closes: this month and what is left of it
   const left = 3 - ((cal(s.month) - 1) % 3), had = p && p.seg === seg ? p.exp : 0, chance = experimentChance(had + e * left, p?.tries[seg] ?? 0);
   const save = () => { if (setSplit(s, { i, e, seg })) legacyHelpers().commit(`แบ่งกำลัง ${q}: ปกป้อง ${keep}% ลงทุน ${i}% ทดลอง ${e}%`, 'split702010'); };

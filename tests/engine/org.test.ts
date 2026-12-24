@@ -122,6 +122,9 @@ describe('processes', () => {
     delete (d as { ko?: unknown }).ko; expect(f('kickoff')).toBe(false);
     expect(f('quality', true)).toBe(true);
     d.uat = 3; expect(f('quality')).toBe(true); d.uat = 2; expect(f('quality')).toBe(false);
+    d.proj!.ctl = [1, 1, 2]; expect(f('quality')).toBe(true);
+    d.proj!.ai = 1; d.proj!.ship = true; expect(f('quality', true)).toBe(false);
+    delete d.proj!.ctl; delete d.proj!.ship;
     s.team[0]!.r = 'QA Engineer'; s.team[1]!.r = 'Project Manager (PM)';
     expect([f('quality'), f('numbers')]).toEqual([true, true]);
     s.team[0]!.oo = 3; expect(f('people')).toBe(false);

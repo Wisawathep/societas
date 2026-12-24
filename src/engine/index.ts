@@ -7,6 +7,8 @@ export * from './save';
 export * from './finance';
 export * from './taxfile';
 export * from './projects';
+export * from './work';
+export * from './library';
 export * from './sales';
 export * from './reputation';
 export * from './people';
