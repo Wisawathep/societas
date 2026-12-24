@@ -13,7 +13,7 @@ function endMonth(){
  // receivables
  EF(ENGINE.collectReceivables);
  // costs
- EF(ENGINE.remitVat);EF(ENGINE.calendarItems,act.length);
+ EF(ENGINE.remitVat);EF(ENGINE.calendarItems,act.length);ENGINE.startTaxDesk(S);
  EF(ENGINE.payOperating);
  dirMonth(cost,lines,act);repTick(lines,act);EF(ENGINE.growthMonth,rnd);
  EF(ENGINE.payOtAndTraining,otCost);
@@ -38,7 +38,7 @@ function endMonth(){
  if(S.recv.length&&S.cash<2*burn())learn('cashcycle');
  if(mRev>0&&mIn<mRev*.5)learn('pnl');
  if(ENGINE.burnoutDue(S))S.event={k:'burnout'};
- EF(ENGINE.closeVat);
+ EF(ENGINE.closeVat);ENGINE.openFilings(S);
  log(`ปิดเดือน: เงินสดเปลี่ยนแปลง ${B(S.cash-b0)} คงเหลือ ${B(S.cash)}`);
  mailMonth(lst(S.hist),lines);
  // next month

@@ -5,6 +5,7 @@ import { baht } from './format';
 import { Html } from './Html';
 import { Bottleneck, RiskResponse } from './KnowledgePanels';
 import { MTAG } from './Docs';
+import { TAX_FORMS, filingTotal, returnsDue } from '../engine/taxfile';
 
 const LV = ['', 'ต่ำ', 'กลาง', 'สูง'];
 const pct = (a: number, b: number) => (b ? Math.round(a / b * 100) : 0);
@@ -13,11 +14,19 @@ const shown = () => legacyHelpers().view() === 'hq';
 /** Decisions shown before the fold; the list is sorted by urgency (review U4). */
 const TOP = 3;
 
+/** One line for the returns to file this month; late ones come before everything but postponed decisions. */
+function taxTodo(s: NonNullable<ReturnType<typeof useGame>>): ReturnType<ReturnType<typeof legacyHelpers>['decisions']> {
+  const F = returnsDue(s), late = F.some((f) => f.late);
+  if (!F.length || s.over) return [];
+  return [[late ? 4 : 3, late ? 'มีแบบภาษีที่เลยกำหนดแล้ว' : 'ยื่นภาษีและประกันสังคมเดือนนี้',
+    `${F.length} แบบ: ${[...new Set(F.map((f) => TAX_FORMS[f.k].code))].join(', ')} รวม ${baht(F.reduce((a, f) => a + filingTotal(f), 0))} ไม่ใช้แต้มเวลา`, 'go', 'finance', 'ไปยื่นแบบ']];
+}
+
 export function DashDecisions() {
   const s = useGame();
   const H = legacyHelpers();
   if (!s?.profile || !shown()) return null;
-  const D = H.decisions(), row = ([u, t, d, a, id, l]: (typeof D)[number], i: number) => (
+  const D = [...taxTodo(s), ...H.decisions()].sort((a, b) => b[0] - a[0]), row = ([u, t, d, a, id, l]: (typeof D)[number], i: number) => (
     <div className={`tip l${u >= 3 ? 3 : u === 2 ? 2 : 1}`} key={i}>
       <b>{t}</b><span>{d}</span>
       {a === 'go' ? <button className="sm" data-go={id}>{l}</button> : <button className="sm" data-act={a} data-id={id}>{l}</button>}

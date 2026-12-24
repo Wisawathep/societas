@@ -29,6 +29,8 @@ export interface Risk { l: number; i: number; s: number; t: string; d: string; m
 export interface AchDef { id: string; g: string; tr: string; t: string; d: string; c: string; sec?: string; f(): [number, number] }
 
 export interface LegacyHelpers {
+  /** After a React screen changed the state through an engine function: log it, unlock a card, redraw and save. */
+  commit(log: string, card?: string): void;
   /** Short client name for a deal id (legacy `projName`). */
   projName(id: string): string;
   /** Current screen id (legacy `VIEW`); screens with render side effects draw only when shown. */

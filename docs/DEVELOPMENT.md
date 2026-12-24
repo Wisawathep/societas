@@ -148,6 +148,15 @@ fix intentionally changes how those games play, and say which finding in the PR)
 `e2e/screens.spec.ts` works the same way with `e2e/baseline/screens.json` (screen text after a
 seeded game; first recorded from legacy v9.1).
 
+## Tax desk
+
+- `src/engine/taxfile.ts` (rules), `src/content/tax-forms.json` (forms and deadlines), `src/ui/TaxDesk.tsx`
+  (finance screen), `tests/engine/taxfile.test.ts`, `e2e/tax.spec.ts`.
+- `state.taxd` is created at the first month end. Without it the finance close files and pays by
+  itself as the legacy build did, which is what the parity tests compare.
+- A return of month m is due in m+1. Not filed and paid by that month end = late: surcharge, VAT
+  penalty and fine; after 3 month ends the agency collects. `by: 'office'` hands it to an accounting office.
+
 ## Sound
 
 - `src/content/audio.json`: background music per scene (title, office, sales, meeting, bidding,

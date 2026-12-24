@@ -5,6 +5,7 @@ import { legacyHelpers, useGame } from '../store/bridge';
 import { mLab } from '../engine/calendar';
 import { taxToDate, type Receivable } from '../engine/finance';
 import { Html } from './Html';
+import { TaxDesk } from './TaxDesk';
 import { baht } from './format';
 
 export interface Hist { m: number; cash: number; rev: number; cin: number; cost: number }
@@ -41,6 +42,7 @@ export function Finance() {
   const gmTarget = H.planGm();
   return (
     <>
+      <TaxDesk />
       <section className="pan">
         <h2><span className="ptitle">การเงินของ {s.profile.name}</span></h2>
         <h3>เงินสดคงเหลือสิ้นเดือน</h3>

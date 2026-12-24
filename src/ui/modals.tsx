@@ -12,6 +12,7 @@ import { baht } from './format';
 import { CFG } from '../engine/config';
 import { shownChoices } from '../engine/events';
 import { outflow } from '../engine/finance';
+import { TAX_FORMS, returnsDue } from '../engine/taxfile';
 import { activeDeals, netPrice, teamV, vatIncluded } from '../engine/projects';
 import { BID_OVER, JV_SHARE, jvShare } from '../engine/sales';
 import type { GameState } from '../engine/state';
@@ -694,14 +695,17 @@ export function View({ v }: { v: ModalView }) {
           <div className="acts"><button className="pri" data-act="reset">เริ่มใหม่</button><button data-act="close">ยกเลิก</button></div>
         </>
       );
-    case 'askEnd':
+    case 'askEnd': {
+      const s = useLegacy.getState().s, tax = s ? returnsDue(s) : [];
       return (
         <>
-          <h2><span className="ptitle">ยังเหลือแต้มเวลา {v.ap} แต้ม</span></h2>
-          <p>จบเดือนตอนนี้เลยไหม แต้มที่เหลือจะหายไป</p>
+          <h2><span className="ptitle">{v.ap > 0 ? `ยังเหลือแต้มเวลา ${v.ap} แต้ม` : 'ยังมีแบบภาษีที่ค้างอยู่'}</span></h2>
+          {tax.length ? <p className="warn">ยังไม่ได้ยื่นและจ่าย {[...new Set(tax.map((f) => TAX_FORMS[f.k].code))].join(', ')} ถ้าจบเดือนตอนนี้จะเลยกำหนด มีเงินเพิ่มและค่าปรับ <button className="sm" data-act="closego" data-id="finance">ไปยื่นแบบ</button></p> : null}
+          <p>จบเดือนตอนนี้เลยไหม{v.ap > 0 ? ' แต้มที่เหลือจะหายไป' : ''}</p>
           <div className="acts"><button className="pri" id="yEnd">จบเดือน</button><button data-act="close">กลับไปทำต่อ</button></div>
         </>
       );
+    }
     case 'howto':
       return (
         <>

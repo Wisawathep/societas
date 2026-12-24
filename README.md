@@ -42,6 +42,8 @@ and live with the late-delivery fines if you slip.
 **Deliver and manage the money**
 Every project runs in milestones, with a kick-off, change requests and warranty after delivery.
 On the finance side you pay salaries, social security, VAT, withholding tax and corporate income tax.
+You file the tax and social security returns yourself each month: pick the papers, fill the form, submit it and
+pay at the bank. Miss the deadline and the surcharges start.
 When cash runs short you choose between an overdraft and selling your receivables, and both cost money.
 
 **Build a reputation**

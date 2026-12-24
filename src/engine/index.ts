@@ -5,6 +5,7 @@ export * from './rng';
 export * from './state';
 export * from './save';
 export * from './finance';
+export * from './taxfile';
 export * from './projects';
 export * from './sales';
 export * from './reputation';
