@@ -158,3 +158,15 @@ button.mrow:hover:not(:disabled) .note{color:#333}
 .sndcred ul{margin:6px 0;padding-left:18px;display:grid;gap:3px}
 .sndcred a{color:var(--yel)}
 .sndcred p{margin:4px 0 0}
+
+/* Careers and performance reviews (src/ui/Careers.tsx) */
+.cpath{padding:12px 0;border-bottom:1px solid var(--line,#3a3a3a)}
+.cpath>p{margin:0 0 6px}.cpath .bar{margin:6px 0}
+.cplan{margin-top:10px}.cplan select{width:100%}
+.rvp{border:0;border-bottom:1px solid var(--line,#3a3a3a);margin:0;padding:12px 0;min-width:0}
+.rvp legend{font-weight:600;padding:0;float:left;width:100%}.rvp legend+*{clear:both}
+.rvp p{margin:4px 0}
+#review h3{margin-top:22px}#review .acts,#careers>.acts{margin-top:14px}
+.rvb{display:flex;flex-wrap:wrap;gap:4px 18px}
+.rvb label{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin:0;cursor:pointer}
+.rvb input{width:20px;height:20px;margin:0;accent-color:var(--hot)}

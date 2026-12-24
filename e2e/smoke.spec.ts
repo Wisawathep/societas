@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
 test('built single file boots to the title screen without claude.ai', async ({ page }) => {
@@ -78,7 +79,7 @@ test('React codex lists every card and opens an unlocked one', async ({ page }) 
   await page.locator('#sName').fill('CodexCo');
   for (let i = 0; i < 3; i++) await page.locator('#mbox button.pri').last().click();
   await page.locator('#nav [data-go="codex"]').evaluate((b: HTMLElement) => b.click());
-  await expect(page.locator('#codex .tile')).toHaveCount(180);
+  await expect(page.locator('#codex .tile')).toHaveCount(Object.keys(JSON.parse(readFileSync(new URL('../src/content/legacy/CARDS.json', import.meta.url), 'utf8'))).length);
   const open = page.locator('#codex .tile[data-act="card"]').first();
   if (await open.count()) {
     await open.evaluate((b: HTMLElement) => b.click());

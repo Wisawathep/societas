@@ -9,6 +9,7 @@ import { portfolioCount } from '../engine/reputation';
 import { clamp } from '../engine/rng';
 import type { Employee } from '../engine/state';
 import type { Receivable } from '../engine/finance';
+import { careerTitle } from '../engine/careers';
 import { baht } from './format';
 import { Avatar } from './Portraits';
 
@@ -111,7 +112,7 @@ export function Team() {
   return <>{s.team.map((p) => (
     <div className="person hasav" key={p.id}>
       <Avatar p={p} />
-      <div><b>{p.n}</b> <span className="note">{p.r} · ทักษะ {p.k}/5 · {p.tr as string}{p.h === s.month ? ' · ใหม่ (เดือนแรกทำงานได้ครึ่งเดียว)' : ''}</span></div>
+      <div><b>{p.n}</b> <span className="note">{p.r}{careerTitle(p) ? ` · ${careerTitle(p)}` : ''} · ทักษะ {p.k}/5 · {p.tr as string}{p.h === s.month ? ' · ใหม่ (เดือนแรกทำงานได้ครึ่งเดียว)' : ''}</span></div>
       <div className="note">{baht(p.s)} <button className="sm" data-act="fire" data-id={p.id} aria-label={`เลิกจ้าง ${p.n}`}>เลิกจ้าง</button></div>
       <div style={{ gridColumn: '1/-1' }}>
         <label htmlFor={`as-${p.id}`} className="note">หน้าที่เดือนนี้{p.as === 'train' ? ` · เรียนแล้ว ${(p.tp as number) || 0}/2 เดือน` : ''}</label>
