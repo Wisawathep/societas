@@ -88,7 +88,7 @@ export function DashRisks() {
               <b className={r.s >= 6 ? 'bad' : r.s >= 4 ? 'warn' : ''}>{r.t}</b><br />
               <span className="note">{r.d}{blind ? '' : ' · รับมือ: ' + r.m}</span>
               {H.hasCard(r.c) ? <> <button className="sm" data-act="card" data-id={r.c}>หลักคิด</button></> : null}
-              <RiskResponse c={r.c} />
+              <RiskResponse c={r.c} p={r.p} />
             </td>
             <td>{LV[r.l]}</td><td>{LV[r.i]}</td>
           </tr>

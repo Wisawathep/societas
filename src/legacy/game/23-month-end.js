@@ -38,7 +38,6 @@ function endMonth(){
  if(S.month===1)learn('pnd');if(S.month===2)learn('company');if(S.month===13){learn('greiner');learn('okr')}if(S.team.length>=6)learn('oneonone');if(avgM()<55)learn('psysafe');if(act.length>=3)learn('kanban');if(act.some(d=>(d.proj.debt||0)>3))learn('techdebt');if(S.team.length>=4&&S.month>=5)learn('busfactor');if((S.vatDue||0)>0&&S.month>=3)learn('vatin');
  if(S.recv.length&&S.cash<2*burn())learn('cashcycle');
  if(mRev>0&&mIn<mRev*.5)learn('pnl');
- if(ENGINE.burnoutDue(S))S.event={k:'burnout'};
  EF(ENGINE.closeVat);ENGINE.openFilings(S);ENGINE.domainMonth(S,lines,{client:id=>CLIENTS[id],projName,learn});
  log(`ปิดเดือน: เงินสดเปลี่ยนแปลง ${B(S.cash-b0)} คงเหลือ ${B(S.cash)}`);
  mailMonth(lst(S.hist),lines);

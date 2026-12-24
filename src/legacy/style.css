@@ -8,7 +8,7 @@ h1{font-size:clamp(30px,4.6vw,52px);font-weight:800;font-style:italic;letter-spa
 h2{font-size:21px;font-weight:800;font-style:italic}
 h3{font-size:17px;font-weight:700}
 button{font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:8px 16px;border:2px solid #fff;background:#0a0a0a;color:#fff;cursor:pointer;clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%);transition:background .12s,color .12s,transform .12s}
-button:hover:not(:disabled){background:#fff;color:#0a0a0a;transform:translateY(-1px)}
+button:hover:not(:disabled){background:#fff;color:#0a0a0a}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
 button:disabled{opacity:.4;cursor:not-allowed}
 button.pri{background:var(--hot);border-color:var(--hot);color:#fff;font-weight:800;font-style:italic}

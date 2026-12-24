@@ -43,7 +43,7 @@ function company(r: Rng, base: any) {
     return d;
   });
   for (const p of s.team) if (r() < 0.6 && s.deals.some((d: any) => d.stage === 'won')) p.as = pick<any>(r, s.deals.filter((d: any) => d.stage === "won")).id;
-  s.recv = Array.from({ length: ri(0, 4) }, (_, i) => ({ id: pick(r, ids.length ? ids : IDS), l: 'งวด ' + i, a: ri(1, 9) * 50000, v: 3500, wht: 1500, m: s.month + ri(-1, 3), no: 'INV' + i }));
+  s.recv = Array.from({ length: ri(0, 4) }, (_, i) => ({ id: pick(r, ids.length ? ids : IDS), l: 'ลูกค้า: งวดที่ ' + i, a: ri(1, 9) * 50000, v: 3500, wht: 1500, m: s.month + ri(-1, 3), no: 'INV' + i }));
   s.inv = s.recv.map((x: any) => ({ no: x.no, st: 'open' }));
   s.ma = s.deals.filter((d: any) => d.proj && d.proj.done >= d.proj.effort && r() < 0.5).map((d: any) => ({ id: d.id, fee: 20000, pts: 1, until: s.month + 6 }));
   s.years = r() < 0.5 ? [{ y: 1, pf: ri(-500000, 2000000) }] : [];
@@ -102,7 +102,10 @@ const REWORDED: Record<string, [string, string]> = {
  * morale now (M16), so those two choices are only in tests/engine/content-rules.test.ts.
  */
 const OTHER_WORDS = new Set(['poach/let', 'burnout/rest', 'burnout/bonus', 'burnout/push', 'cr/free', 'late/wait', 'late/call', 'investor/honest']);
-const OTHER_RULE = new Set(['poach/counter', 'poach/talk']);
+/** Choices that now do what they say, and rules that pick the right project or invoice (audit 2026-12-24 EV-13, EV-10; tests/engine/audit-rules.test.ts). */
+const OTHER_RULE = new Set(['poach/counter', 'poach/talk', 'ipask/give', 'undercut/bundle', 'leavereq/shift', 'referral/fee', 'pocask/paid', 'pdpa/fix', 'uatdelay/push', 'uatdelay/clause', 'uatdelay/wait', 'estimate/absorb']);
+/** Events that happen in other cases now (audit 2026-12-24 EV-03, EV-08, EV-10, R11): today's rule picks the case, the effects still match. */
+const OTHER_CASE = new Set(['undercut', 'weekend', 'estimate', 'uatdelay', 'sunk']);
 function sameOutcome(k: string, v: string, a: any, b: any, note: string) {
   const id = `${k}/${v}`, bare = ({ S: { log, mail, ...S } }: any) => S;
   if (k === 'burnout') expect(bare(b.shown), note).toEqual(bare(a.shown)); // names a person of the team
@@ -111,7 +114,8 @@ function sameOutcome(k: string, v: string, a: any, b: any, note: string) {
   else expect(b.after, note).toEqual(a.after);
 }
 /** Also the paused project that can start again, and the subcontract that locks its people (LG-14, LG-15). */
-function booked(k: string, v: string, before: any, a: { after: any }) {
+function booked(k: string, v: string, before: any, a: { shown?: any; after: any }) {
+  if (k === 'estimate') { a.shown = JSON.parse(JSON.stringify(a.shown).replaceAll('ที่ประเมิน 40%', 'ที่ประเมิน 20%')); a.after = JSON.parse(JSON.stringify(a.after).replaceAll('ที่ประเมิน 40%', 'ที่ประเมิน 20%')); }
   const w = REWORDED[`${k}/${v}`];
   if (w) a.after = JSON.parse(JSON.stringify(a.after).replaceAll(w[0], w[1]));
   if (k === 'startupcash' && v === 'pause') a.after.S.deals.find((x: any) => x.id === 'startup').pausedM = before.month;
@@ -148,7 +152,8 @@ describe('events match the build before the port (legacy/index.v10.html)', () =>
       for (let n = 0; n < 400 && hits < 6; n++) {
         const s = company(r, base);
         L.setS(JSON.parse(JSON.stringify(s)));
-        const okOld = !!OLD.XEV[k].c();
+        const TAB = OTHER_CASE.has(k) ? NEW : OLD;
+        const okOld = !!TAB.XEV[k].c();
         L.setS(JSON.parse(JSON.stringify(s)));
         expect(!!NEW.XEV[k].c(), `${k} condition`).toBe(okOld);
         if (!okOld) continue;
@@ -156,7 +161,7 @@ describe('events match the build before the port (legacy/index.v10.html)', () =>
         // target (some targets mark the deal, so compare state too)
         const seed = 1000 + n;
         L.setS(JSON.parse(JSON.stringify(s))); L.seed(seed);
-        const ev: any = { k }; if (OLD.XEV[k].t) ev.t = OLD.XEV[k].t();
+        const ev: any = { k }; if (TAB.XEV[k].t) ev.t = TAB.XEV[k].t();
         const sOld = JSON.stringify(L.getS());
         L.setS(JSON.parse(JSON.stringify(s))); L.seed(seed);
         const ev2: any = { k }; if (NEW.XEV[k].t) ev2.t = NEW.XEV[k].t();
@@ -164,6 +169,7 @@ describe('events match the build before the port (legacy/index.v10.html)', () =>
         expect(JSON.stringify(L.getS())).toBe(sOld);
         const s1 = JSON.parse(sOld);
         for (const [v] of EVENTS.xev[k]!.o) {
+          if (OTHER_RULE.has(`${k}/${v}`)) continue;
           if (k === 'sunk' && v === 'stop') continue; // closes the contract in full now (LG-13; tests/engine/money-rules.test.ts)
           const a = booked(k, v, s1, play(L, OLD, s1, ev, v, seed + 7)) as ReturnType<typeof play>, b = play(L, NEW, s1, ev, v, seed + 7);
           expect(b.shown, `${k} shown`).toEqual(a.shown);
@@ -183,6 +189,7 @@ describe('events match the build before the port (legacy/index.v10.html)', () =>
     for (const k of Object.keys(EVENTS.base)) {
       for (let n = 0; n < 12; n++) {
         const s = company(r, base);
+        if (k === 'late') s.recv = s.recv.filter((x: any) => x.id !== 'startup'); // never about a startup's invoice now (R10)
         if (k === 'cr') s.deals = s.deals.filter((d: any) => d.id !== 'district'); // private clients only now (LG-16)
         for (const [v] of EVENTS.base[k]!.o) {
           if (OTHER_RULE.has(`${k}/${v}`)) continue;
@@ -216,9 +223,10 @@ describe('events match the build before the port (legacy/index.v10.html)', () =>
       for (let i = 0; i < 40 && n < 200; i++) {
         const s = company(r, base);
         L.setS(JSON.parse(JSON.stringify(s)));
-        if (EVENTS.xev[k] && !OLD.XEV[k].c()) continue;
+        const TAB = OTHER_CASE.has(k) ? NEW : OLD;
+        if (EVENTS.xev[k] && !TAB.XEV[k].c()) continue;
         L.setS(JSON.parse(JSON.stringify(s))); L.seed(i);
-        const ev: any = { k }; if (EVENTS.xev[k] && OLD.XEV[k].t) ev.t = OLD.XEV[k].t();
+        const ev: any = { k }; if (EVENTS.xev[k] && TAB.XEV[k].t) ev.t = TAB.XEV[k].t();
         const s1 = JSON.parse(JSON.stringify(L.getS()));
         for (const [v] of (EVENTS.xev[k] ?? EVENTS.base[k])!.o) {
           if (OTHER_RULE.has(`${k}/${v}`)) continue;
@@ -240,12 +248,12 @@ describe('events match the build before the port (legacy/index.v10.html)', () =>
     for (let n = 0; n < 300; n++) {
       const s = company(r, base);
       const rng = L.ev('rnd'), client = L.ev<any>('(id)=>CLIENTS[id]');
-      const { govcr: _new, ...xev } = NEW.XEV;
+      const same = (x: object) => Object.fromEntries(Object.entries(x).filter(([k]) => k !== 'govcr' && !OTHER_CASE.has(k)));
       L.setS(JSON.parse(JSON.stringify(s))); L.seed(n);
-      drawEvent(L.getS(), { rng, client }, OLD.XEV);
+      drawEvent(L.getS(), { rng, client }, same(OLD.XEV));
       const a = JSON.stringify(L.getS());
       L.setS(JSON.parse(JSON.stringify(s))); L.seed(n);
-      drawEvent(L.getS(), { rng, client }, xev);
+      drawEvent(L.getS(), { rng, client }, same(NEW.XEV));
       expect(JSON.stringify(L.getS())).toBe(a);
     }
   }, 120_000);

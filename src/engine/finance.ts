@@ -10,6 +10,7 @@ import { CFG } from './config';
 import { cal, yr } from './calendar';
 import { cit, ewhtOn, smeEligible, ssoCap } from './tax';
 import { OFFICE_FEE, closeFilings, filingCash, heldTotal, taxCosts, taxDesk, withheld } from './taxfile';
+import { remember } from './reputation';
 import type { Employee, GameState } from './state';
 import officeJson from '../content/legacy/OFFICE.json';
 import fundJson from '../content/legacy/FUND.json';
@@ -247,7 +248,7 @@ export function calendarItems(s: GameState, c: MonthClose, activeProjects: numbe
         c.lines.push([`รายได้งานช่วง (Subcontract) ${baht(fee)} วางบิลแล้ว รับเงินเดือนหน้า`, 0]);
       }
       if (there < ids.length) c.lines.push([there ? `งานช่วงเหลือคนทำ ${there} จาก ${ids.length} คน ผู้รับเหมาหลักจ่ายตามจำนวนคนที่มาจริง` : 'คนที่ส่งไปทำงานช่วงไม่อยู่แล้ว ผู้รับเหมาหลักยกเลิกงานช่วง', 0]);
-      if (ids.length && !there) s.sub = null;
+      if (ids.length && !there) { s.sub = null; remember(s, -5, 'corp', 'ทิ้งงานช่วงกลางคัน'); } // PH-15
       c.dc += s.team.filter((p) => (sub.ids ?? []).includes(p.id)).reduce((a, p) => a + p.s + employerSso(p, s.month), 0);
     } else {
       // the two people were locked in the subcontract (as 'sales'); now they are free (review 2026-12-22 LG-14)

@@ -52,16 +52,16 @@ function decisions(){const D=[],o=outflow(),rw=o?S.cash/o:9;
 function risks(){const R=[],o=outflow(),rw=o?S.cash/o:9,F=forecast(),neg=F.find(r=>r.end<0);
  if(rw<2)R.push([3,3,'เงินสดไม่พอจ่ายเงินเดือน',`Runway ${rw.toFixed(1)} เดือน`,'เร่งเก็บหนี้ ขอมัดจำ เปิด OD ชะลอการจ้าง','runway']);else if(rw<4)R.push([2,3,'เงินสดบาง',`Runway ${rw.toFixed(1)} เดือน`,'ดู forecast ก่อนรับงานที่ไม่มีมัดจำ','runway']);
  if(neg)R.push([2,3,'Forecast ติดลบ',`คาดว่าเงินสดติดลบเดือน ${neg.m}`,'หาเงินเข้าก่อนเดือนนั้น หรือลดค่าใช้จ่าย','forecast']);
- actDeals().forEach(d=>{const st=pstat(d),c=CLIENTS[d.id];if(st.c==='bad'||st.c==='warn')R.push([st.c==='bad'?3:2,st.c==='bad'?3:2,`${projName(d.id)} ล่าช้า`,st.known?`SPI ${st.spi!=null?st.spi.toFixed(2):'-'}`:'ข้อมูลจากทีมรายงาน','เพิ่มคนก่อนช้ามาก ตัดขอบเขตกับลูกค้า หรือ OT ระยะสั้น','evm']);
-  if(c.type==='gov'&&d.due&&d.due-S.month<=1)R.push([3,2,`${projName(d.id)} ใกล้ครบสัญญารัฐ`,`ครบกำหนด ${mLab(d.due-1)} ค่าปรับ 0.1% ต่อวัน`,'ขอขยายเวลาถ้ามีเหตุตามระเบียบ หรือทุ่มคน','extension']);
-  if(!hasQA(d)&&d.proj.done>d.proj.effort*.3)R.push([2,2,`${projName(d.id)} ไม่มี QA`,'บั๊กสะสมโดยไม่มีใครเห็น จะโผล่ตอนตรวจรับ','ลง QA หรือสั่ง Code Review','testpyr'])});
+ actDeals().forEach(d=>{const st=pstat(d),c=CLIENTS[d.id];if(st.c==='bad'||st.c==='warn')R.push([st.c==='bad'?3:2,st.c==='bad'?3:2,`${projName(d.id)} ล่าช้า`,st.known?`SPI ${st.spi!=null?st.spi.toFixed(2):'-'}`:'ข้อมูลจากทีมรายงาน','เพิ่มคนก่อนช้ามาก ตัดขอบเขตกับลูกค้า หรือ OT ระยะสั้น','evm',d.id]);
+  if(ENGINE.vatIncluded(c)&&d.due&&d.due-S.month<=1)R.push([3,2,`${projName(d.id)} ใกล้ครบสัญญารัฐ`,`ครบกำหนด ${mLab(d.due-1)} ค่าปรับ 0.1% ต่อวัน`,'ขอขยายเวลาถ้ามีเหตุตามระเบียบ หรือทุ่มคน','extension',d.id]);
+  if(!hasQA(d)&&d.proj.done>d.proj.effort*.3)R.push([2,2,`${projName(d.id)} ไม่มี QA`,'บั๊กสะสมโดยไม่มีใครเห็น จะโผล่ตอนตรวจรับ','ลง QA หรือสั่ง Code Review','testpyr',d.id])});
  const devs=S.team.filter(p=>isDev(p.r)),top=devs.slice().sort((a,b)=>b.k-a.k)[0];if(top&&top.k>=4&&devs.filter(p=>p.k>=4).length===1&&S.team.length>=3)R.push([2,3,`พึ่ง ${top.n} คนเดียว`,'Developer ทักษะสูงมีคนเดียว (Bus factor = 1)','ให้สอนงาน เขียนเอกสาร จับคู่ Code review','busfactor']);
  const rv=S.deals.filter(d=>d.proj&&d.proj.rec),tot=rv.reduce((a,d)=>a+d.proj.rec,0),mx=rv.slice().sort((a,b)=>b.proj.rec-a.proj.rec)[0];if(S.month>=6&&tot&&mx&&mx.proj.rec/tot>.5)R.push([2,2,'พึ่งลูกค้ารายเดียว',`${projName(mx.id)} ${pct(mx.proj.rec,tot)}% ของรายได้`,'หาลูกค้ากลุ่มอื่นเพิ่ม','kam']);
  const od=(S.inv||[]).filter(v=>v.st==='open'&&S.month>v.due);if(od.length)R.push([2,2,`ลูกหนี้เกินกำหนด ${od.length} ใบ`,B(od.reduce((a,v)=>a+v.net,0)),'ส่งเอกสารให้ครบ โทรตาม หรือแฟกตอริ่ง','aging']);
  const wv=wPipe();if(S.month>=3&&wv<burn()*3)R.push([2,3,'งานในมือไม่พอ',`Pipeline ถ่วงน้ำหนัก ${B(wv)} น้อยกว่าค่าใช้จ่าย 3 เดือน`,'หาลูกค้าใหม่ ทำการตลาด ดูแลลูกค้าเดิม','pipeline']);
  const low=S.team.filter(p=>p.m<50);if(low.length)R.push([low.length>1?3:2,2,'คนเสี่ยงลาออก',low.map(p=>p.n).join(', '),'คุย 1:1 ลด OT ดูเงินเดือนเทียบตลาด','turnover']);
  [['citDue','ภ.ง.ด.50'],['pnd51','ภ.ง.ด.51']].forEach(([k,l])=>{const x=S[k];if(x&&x.a>0&&x.m-S.month<=2)R.push([3,1,`ภาษีที่ต้องจ่าย: ${l}`,`${B(x.a)} ใน ${mLab(x.m)}`,'กันเงินไว้ล่วงหน้า','pnd50'])});
- return R.map(r=>({l:r[0],i:r[1],s:r[0]*r[1],t:r[2],d:r[3],m:r[4],c:r[5]})).sort((a,b)=>b.s-a.s)}
+ return R.map(r=>({l:r[0],i:r[1],s:r[0]*r[1],t:r[2],d:r[3],m:r[4],c:r[5],p:r[6]})).sort((a,b)=>b.s-a.s)}
 const LV=['','ต่ำ','กลาง','สูง'];
 function growthCost(){return S.growth&&S.growth.k==='pdev'&&S.month-S.growth.m<6?80000:0}
 // CEO Dashboard panels (dDec, dRisk, dFin, dMail) are React now (src/ui/Dash.tsx).

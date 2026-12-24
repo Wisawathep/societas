@@ -7,7 +7,7 @@
 // the legacy event screen for now; they reach these rules through EventEnv.
 import { CFG } from './config';
 import { clamp, pick, placeOf, type Rng } from './rng';
-import { closeOut, costPerPoint, isTerminated, type Client, type Deal, type Ma } from './projects';
+import { closeOut, costPerPoint, isMilestone, isTerminated, type Client, type Deal, type Ma } from './projects';
 import { addIncome, type Receivable } from './finance';
 import { noPath, titled } from './careers';
 import type { Employee, GameState } from './state';
@@ -65,6 +65,28 @@ interface Def {
 }
 export interface Ev { k: string; t?: string; [x: string]: unknown }
 
+/**
+ * Whose opinion an event changes (legacy repCtxOf): the client it is about, everyone, job seekers,
+ * banks or agencies. `from` is the sender of the mail, which is not always the audience: an outage
+ * or a leak is reported by the team, but it is the clients who remember it (audit 2026-12-24 EV-01).
+ */
+export function eventAudience(k: string, from: string | undefined, client: string | undefined): string {
+  if (['outage', 'leak', 'undercut'].includes(k) || !['team', 'inv', 'gov'].includes(from ?? '')) return client || 'all';
+  return from === 'team' ? 'talent' : from === 'inv' ? 'bank' : 'govs';
+}
+
+/** The invoice the "client pays late" event is about; a startup's may not be sold (audit R10). */
+export const lateInvoice = (s: GameState) => recv(s).find((r) => r.m <= s.month + 1 && r.id !== 'startup');
+const isPriv = (e: EventEnv, id: string) => !!e.client(id) && !isGov(e.client(id));
+const sunkOf = (s: GameState, e: EventEnv) => activeProjects(s).find((d) => num(d.proj!.cost) > d.price * 0.8 && !d.sunkEv && isPriv(e, d.id));
+/** Private work only: a government deadline moves by a contract amendment, not by telling the client (EV-08). */
+const underOf = (s: GameState, e: EventEnv) => activeProjects(s).find((d) => s.month - num(d.proj!.start) <= 2 && !d.estEv && isPriv(e, d.id));
+/** An instalment waiting for acceptance, not a deposit or MA fee (EV-10). */
+const uatInvoice = (s: GameState, e: EventEnv, id?: string) => recv(s).find((r) => r.m > s.month && isMilestone(r) && isPriv(e, r.id) && (!id || r.id === id));
+const offerOf = (s: GameState, e: EventEnv) => deals(s).find((d) => d.stage === 'proposed' && num(d.decide) >= s.month && isPriv(e, d.id));
+/** A promise about the lead that comes next, kept when it is signed (negotiation.ts keepPromises). */
+const promise = (s: GameState, k: 'fee' | 'pilot') => { s.promise = [...((s.promise as unknown[]) ?? []), { k, have: deals(s).map((d) => d.id) }]; };
+
 const who = (e: EventEnv, id?: string) => e.client(String(id))?.who || 'ลูกค้า';
 const gtDue = (s: GameState, e: EventEnv) => activeProjects(s).find((d) => isGov(e.client(d.id)) && num(d.fineT) >= d.price * 0.1 && !d.gtEv);
 const govCrOf = (s: GameState, e: EventEnv) => activeProjects(s).find((d) => isGov(e.client(d.id)) && !d.gcrEv && s.month > num(d.wonM));
@@ -86,6 +108,8 @@ function billExtra(s: GameState, d: Deal, a: number, e: EventEnv, after: number)
 const idle = (s: GameState) => s.team.filter((p) => !p.as);
 const pctDone = (d: Deal) => Math.round((d.proj!.done / d.proj!.effort) * 100);
 
+const delay = (s: GameState, ev: Ev, e: EventEnv, m: number) => { const r = uatInvoice(s, e, ev.t); if (r) r.m += m; };
+
 const XDEF: Record<string, Def> = {
   outage: {
     c: (s) => deliveredProjects(s).length > 0, t: (s, e) => pick(e.rng, deliveredProjects(s)).id,
@@ -102,18 +126,17 @@ const XDEF: Record<string, Def> = {
     v: (s, ev, e) => ({ who: who(e, ev.t) }),
     fx: {
       sell: (s, ev, e) => { const d = deal(s, ev.t!); if (d && e.rng() < 0.65) { e.addRecv(d, 0.1, EVENTS.xev.ipask!.w!.recv!, s.month + 1); d.crV = num(d.crV) + d.price * 0.1; return 'sell'; } return 'sell.no'; },
-      give: (s, ev, e) => { e.rp(2); return 'give'; },
+      give: (s, ev, e) => { const d = deal(s, ev.t!); if (d) d.ip = 'client'; e.rp(2); return 'give'; },
       refuse: (s, ev, e) => { e.rp(-3); return 'refuse'; },
     },
   },
   undercut: {
-    c: (s, e) => deals(s).some((d) => d.stage === 'proposed' && num(d.decide) > s.month && e.client(d.id) && !isGov(e.client(d.id))),
-    t: (s, e) => deals(s).find((d) => d.stage === 'proposed' && num(d.decide) > s.month && !e.client(d.id)!.type.startsWith('gov'))!.id,
+    c: offerOf, t: (s, e) => offerOf(s, e)!.id,
     v: (s, ev, e) => ({ who: who(e, ev.t) }),
     fx: {
       match: (s, ev, e) => { const d = deal(s, ev.t!)!; d.price = Math.round((d.price * 0.7) / 1000) * 1000; d.vc = 0.1; return ['match', { price: e.money(d.price) }]; },
       value: (s, ev) => { const d = deal(s, ev.t!)!; const rich = (d.facts ?? []).length >= 4; d.vc = rich ? 0.12 : 0.04; return rich ? 'value' : 'value.thin'; },
-      bundle: (s, ev) => { deal(s, ev.t!)!.vc = 0.07; return 'bundle'; },
+      bundle: (s, ev) => { const d = deal(s, ev.t!)!; d.vc = 0.07; d.freeMa = 3; return 'bundle'; },
     },
   },
   conflict: {
@@ -140,12 +163,12 @@ const XDEF: Record<string, Def> = {
     v: (s, ev) => ({ name: person(s, ev.t!).n }),
     fx: {
       approve: (s, ev) => { const d = activeProjects(s)[0]; if (d) d.proj!.done = Math.max(0, d.proj!.done - 1); mor(person(s, ev.t!), 6); return 'approve'; },
-      shift: (s, ev) => { mor(person(s, ev.t!), -2); return 'shift'; },
+      shift: (s, ev, e) => { e.xcost(EVENTS.xev.leavereq!.w!.ticket!, 3000); mor(person(s, ev.t!), -2); return 'shift'; },
       deny: (s, ev) => { mor(person(s, ev.t!), -14); s.team.forEach((x) => mor(x, -3)); return 'deny'; },
     },
   },
   weekend: {
-    c: (s) => activeProjects(s).some((d) => d.proj!.ot),
+    c: (s) => activeProjects(s).some((d) => d.proj!.ot || d.otM === s.month - 1),
     fx: {
       pay: (s, ev, e) => { const a = Math.round(s.team.reduce((x, p) => x + p.s, 0) * 0.12); e.xcost(EVENTS.xev.weekend!.w!.pay!, a); return ['pay', { a: e.money(a) }]; },
       comp: (s) => { activeProjects(s).forEach((d) => (d.proj!.done = Math.max(0, d.proj!.done - 1))); return 'comp'; },
@@ -160,7 +183,7 @@ const XDEF: Record<string, Def> = {
     c: (s) => s.month >= 6,
     fx: {
       paid: (s, ev, e) => {
-        if (e.rng() < 0.5) { recv(s).push({ id: 'pilot', l: EVENTS.xev.pocask!.w!.recv!, a: 150000 * 0.97, v: 150000 * CFG.VAT, wht: 4500, m: s.month + 2 }); addIncome(s, EVENTS.xev.pocask!.w!.recv!, 150000); e.genClient(true, 'corp'); return 'paid'; }
+        if (e.rng() < 0.5) { recv(s).push({ id: 'pilot', l: EVENTS.xev.pocask!.w!.recv!, a: 150000 * 0.97, v: 150000 * CFG.VAT, wht: 4500, m: s.month + 2 }); addIncome(s, EVENTS.xev.pocask!.w!.recv!, 150000); promise(s, 'pilot'); e.genClient(true, 'corp'); return 'paid'; }
         return 'paid.no';
       },
       free: (s, ev, e) => { activeProjects(s).forEach((d) => (d.proj!.done = Math.max(0, d.proj!.done - 2))); if (e.rng() < 0.35) { e.genClient(true, 'corp'); return 'free'; } return 'free.no'; },
@@ -212,8 +235,8 @@ const XDEF: Record<string, Def> = {
     },
   },
   estimate: {
-    c: (s) => activeProjects(s).some((d) => s.month - num(d.proj!.start) <= 2 && !d.estEv),
-    t: (s) => { const d = activeProjects(s).find((d) => s.month - num(d.proj!.start) <= 2 && !d.estEv)!; d.estEv = 1; return d.id; },
+    c: underOf,
+    t: (s, e) => { const d = underOf(s, e)!; d.estEv = 1; return d.id; },
     v: (s, ev, e) => ({ proj: e.projName(ev.t!) }),
     fx: {
       tell: (s, ev, e) => { const p = deal(s, ev.t!)!.proj!; p.effort = Math.round(p.effort * 1.1); p.planM = (p.planM || 1) + 1; e.rp(1); return 'tell'; },
@@ -222,18 +245,17 @@ const XDEF: Record<string, Def> = {
     },
   },
   uatdelay: {
-    c: (s, e) => recv(s).some((r) => r.m > s.month && e.client(r.id) && !isGov(e.client(r.id))),
-    t: (s, e) => recv(s).find((r) => r.m > s.month && e.client(r.id) && !isGov(e.client(r.id)))!.id,
+    c: (s, e) => uatInvoice(s, e), t: (s, e) => uatInvoice(s, e)!.id,
     v: (s, ev, e) => ({ who: who(e, ev.t) }),
     fx: {
-      push: (s, ev, e) => { if (e.rng() < 0.7) return 'push'; recv(s).filter((r) => r.id === ev.t).forEach((r) => (r.m += 1)); return 'push.late'; },
-      clause: (s, ev, e) => { const d = deal(s, ev.t!); if (d && d.ko && d.ko.acc) return 'clause'; recv(s).filter((r) => r.id === ev.t).forEach((r) => (r.m += 2)); e.rp(-2); return 'clause.no'; },
-      wait: (s, ev) => { recv(s).filter((r) => r.id === ev.t).forEach((r) => (r.m += 2)); return 'wait'; },
+      push: (s, ev, e) => { if (e.rng() < 0.7) return 'push'; delay(s, ev, e, 1); return 'push.late'; },
+      clause: (s, ev, e) => { const d = deal(s, ev.t!); if (d && d.ko && d.ko.acc) return 'clause'; delay(s, ev, e, 2); e.rp(-2); return 'clause.no'; },
+      wait: (s, ev, e) => { delay(s, ev, e, 2); return 'wait'; },
     },
   },
   sunk: {
-    c: (s, e) => activeProjects(s).some((d) => num(d.proj!.cost) > d.price * 0.8 && !d.sunkEv && e.client(d.id) && !isGov(e.client(d.id))),
-    t: (s) => { const d = activeProjects(s).find((d) => num(d.proj!.cost) > d.price * 0.8 && !d.sunkEv)!; d.sunkEv = 1; return d.id; },
+    c: sunkOf,
+    t: (s, e) => { const d = sunkOf(s, e)!; d.sunkEv = 1; return d.id; },
     v: (s, ev, e) => ({ proj: e.projName(ev.t!) }),
     bv: (s, ev, e) => { const d = deal(s, ev.t!)!; return { cost: e.money(num(d.proj!.cost)), price: e.money(d.price), pct: pctDone(d) }; },
     fx: {
@@ -258,7 +280,7 @@ const XDEF: Record<string, Def> = {
     v: (s, ev, e) => ({ who: who(e, ev.t) }),
     fx: {
       ask: (s, ev, e) => { e.rp(3); e.genClient(true); return 'ask'; },
-      fee: (s, ev, e) => { e.genClient(true); return 'fee'; },
+      fee: (s, ev, e) => { promise(s, 'fee'); e.genClient(true); return 'fee'; },
       thanks: (s, ev, e) => { if (e.rng() < 0.5) { e.genClient(true); return 'thanks'; } return 'thanks.no'; },
     },
   },
@@ -358,8 +380,8 @@ export function xevTable(state: () => GameState, env: EventEnv): Record<string, 
 
 // ---------- the eight base events ----------
 
-/** The team is worn out: needs a team, an empty company has no morale (review 2026-12-22 LG-26). */
-export const burnoutDue = (s: GameState): boolean => s.team.length > 0 && s.team.reduce((a, p) => a + p.m, 0) / s.team.length < 50;
+/** The team is worn out: needs a team, an empty company has no morale (review 2026-12-22 LG-26). Not again for 3 months (PH-01). */
+export const burnoutDue = (s: GameState): boolean => s.month - ((s.evSeen as Record<string, number> | undefined)?.burnout ?? -9) >= 3 && s.team.length > 0 && s.team.reduce((a, p) => a + p.m, 0) / s.team.length < 50;
 
 /** Chance that a poached employee stays: a raise works more often than a talk, both depend on morale (M16). */
 export const stayChance = (v: 'counter' | 'talk', morale: number): number =>
@@ -401,7 +423,7 @@ export function baseEvent(s: GameState, k: string, v: string, e: EventEnv): stri
       e.repAdj(-8, 'bank', w.spin!); return R('spin');
     case 'pdpa':
       e.learn('pdpa');
-      if (v === 'fix') { e.repAdj(4, 'govs', w.fix!); return R('fix'); }
+      if (v === 'fix') { const d = deal(s, 'district'); if (d?.proj && d.proj.done < d.proj.effort) d.proj.done = Math.max(0, d.proj.done - 2); e.repAdj(4, 'govs', w.fix!); return R('fix'); }
       e.repAdj(-15, 'all', w.quiet!, 1); return R('quiet');
     case 'cr': {
       if (!pd) return '';
@@ -419,7 +441,7 @@ export function baseEvent(s: GameState, k: string, v: string, e: EventEnv): stri
     }
     case 'late': {
       e.learn('cashcycle');
-      const r = recv(s).find((r) => r.m <= s.month + 1);
+      const r = lateInvoice(s);
       if (!r) return '';
       if (v === 'wait' || v === 'call') {
         if (v === 'call' && e.rng() < 0.6) return R('call');

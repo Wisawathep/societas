@@ -2,7 +2,7 @@
 // concessions) and the start of a won contract. Ported from legacy batna / negModal options /
 // negotiate / win, in the same order and with the same RNG draws. Text: src/content/negotiation.json.
 import { clamp, type Rng } from './rng';
-import { burn, outflow } from './finance';
+import { addCost, burn, outflow } from './finance';
 import { netPrice, projectV, segment, teamV, type Client, type Deal } from './projects';
 import { LIB, libStale } from './library';
 import { domainStart } from './domain';
@@ -17,7 +17,7 @@ export const NEG = negJson as unknown as {
   startup: Opt[]; other: Opt[];
   startupFirm: Record<'known' | 'unknown', [string, string]>; otherFirm: Record<'known' | 'unknown', [string, string]>;
   result: Record<string, string>; batna: Record<'strong' | 'mid' | 'weak', string>;
-  contract: Record<'won' | 'news' | 'bigNews' | 'deposit', string>;
+  contract: Record<'won' | 'news' | 'bigNews' | 'deposit' | 'pilot' | 'fee' | 'feePaid', string>;
 };
 const TERMS = termsJson as Record<string, { d: number; m: number; f: number }>;
 const fill = (t: string, v: Record<string, string | number>) => t.replace(/\{(\w+)\}/g, (m, k: string) => (k in v ? String(v[k]) : m));
@@ -82,6 +82,8 @@ export interface ContractEnv {
   learn(k: string): void;
   addRecv(d: Deal, pct: number, label: string, m: number): void;
   money(n: number): string;
+  /** The company log. */
+  log?(t: string): void;
   /** Effort left after reusing the company code library for this client (legacy libF). */
   lib: number;
   /** Direct cost per work point (legacy dcPt). */
@@ -95,9 +97,25 @@ export interface ContractEnv {
  * budgeted cost and estimated GM, e-WHT for some private clients, deposit, people on the bench
  * join, planned months. Returns the bench people assigned (for the log).
  */
+/** Referral fee and pilot discount promised in an event for the lead that came next (audit 2026-12-24 EV-13). */
+export const PROMISE = { fee: 0.05, pilot: 150_000 };
+function keepPromises(s: GameState, d: Deal, c: Client, e: ContractEnv) {
+  const all = (s.promise as { k: 'fee' | 'pilot'; have: string[] }[] | undefined) ?? [];
+  // the promised lead is the first one that was not there yet
+  const due = all.filter((p) => (s.deals as unknown as Deal[]).find((x) => !p.have.includes(x.id))?.id === d.id);
+  if (!due.length) return;
+  s.promise = all.filter((p) => !due.includes(p));
+  for (const p of due) {
+    if (p.k === 'pilot') { d.price = Math.max(0, d.price - PROMISE.pilot); e.log?.(fill(NEG.contract.pilot, { a: e.money(PROMISE.pilot) })); continue; }
+    const a = Math.round(netPrice(d.price, c) * PROMISE.fee);
+    s.cash -= a; addCost(s, NEG.contract.fee, a); e.log?.(fill(NEG.contract.feePaid, { a: e.money(a) }));
+  }
+}
+
 export function startContract(s: GameState, d: Deal, c: Client & { options?: { id: string; effort: number; fit?: number }[]; months?: number }, rng: Rng, e: ContractEnv): Employee[] {
   const o = c.options ? c.options.find((x) => x.id === d.opt) : null, t = TERMS[String(d.term)] || TERMS['30/40/30']!, T = NEG.contract;
   d.stage = 'won'; d.wonM = s.month;
+  keepPromises(s, d, c, e);
   if (o?.fit !== undefined) d.fit = o.fit;
   e.repAdj(3, d.id, fill(T.won, { name: c.name }));
   if (d.price >= 2000000) { e.news('news', fill(T.news, { company: String(s.profile?.name), name: c.name, price: e.money(d.price) })); e.repAdj(1, 'talent', T.bigNews); }
@@ -114,10 +132,13 @@ export function startContract(s: GameState, d: Deal, c: Client & { options?: { i
   bench.forEach((p) => (p.as = d.id));
   const v = projectV(s, d) || teamV(s) * 0.5;
   d.proj.planM = c.type === 'gov' ? c.months || 6 : Math.max(1, Math.ceil(d.proj.effort / Math.max(1, v)));
+  if (isGov(c)) d.due ??= s.month + d.proj.planM! + 1; // direct awards have a deadline too (audit 2026-12-24 PH-02)
   return bench;
 }
 
+/** The client waits for our answer to a cheaper rival first (event undercut, audit 2026-12-24 EV-03). */
+const rivalOffer = (s: GameState, id: string) => [s.event, s.evShown, s.evPend].some((v) => { const x = v as { k: string; t?: string } | null | undefined; return x?.k === 'undercut' && x.t === id; });
 /** A proposal the client answers now (not while its negotiation is open; bids have their own result). */
 export const dueProposal = (s: GameState, clients: Record<string, { type?: string } | undefined>) => (s.over ? undefined
   : (s.deals as unknown as { id: string; stage: string; decide?: number; negP?: unknown; negS?: unknown }[])
-    .find((d) => d.stage === 'proposed' && d.decide! <= s.month && !d.negP && !d.negS && clients[d.id]?.type !== 'gov'));
+    .find((d) => d.stage === 'proposed' && d.decide! <= s.month && !rivalOffer(s, d.id) && !d.negP && !d.negS && clients[d.id]?.type !== 'gov'));

@@ -3,6 +3,6 @@ const KO=[['scope','ยืนยันขอบเขตงานและสิ
 function kickoff(id){const c=CLIENTS[id];learn('kickoff');
  modal('',{k:'kickoff',id,name:c.name,items:KO})}
 function kickDo(id){const d=deal(id),c=CLIENTS[id];const ks=[...document.querySelectorAll('input[name=ko]:checked')].map(i=>i.value);if(!spend(1))return;
- d.ko={};ks.forEach(k=>d.ko[k]=true);if(d.ko.comm)repAdj(1,d.id,'Kick-off ตกลงช่องทางสื่อสารชัดเจน');if(d.ko.risk)d.proj.q=clamp(d.proj.q+3,20,100);if(d.ko.pre){d.proj.q=clamp(d.proj.q+2,20,100);d.proj.effort*=.97;learn('premortem')}
+ d.ko={};ks.forEach(k=>d.ko[k]=true);if(d.ko.comm)repAdj(1,d.id,'Kick-off ตกลงช่องทางสื่อสารชัดเจน');if(d.ko.risk)d.proj.q=clamp(d.proj.q+3,20,100);if(d.ko.pre){d.proj.q=clamp(d.proj.q+2,20,100);d.proj.effort=d.proj.done+(d.proj.effort-d.proj.done)*.97;learn('premortem')}
  comp('ops',Math.min(100,20*ks.length));comp('risk',d.ko.risk?80:40);log(`Kick-off ${c.name}: ตกลง ${ks.length}/${KO.length} เรื่อง`);close()}
 

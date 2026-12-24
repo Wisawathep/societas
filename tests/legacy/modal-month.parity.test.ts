@@ -52,7 +52,7 @@ describe('month-end summary matches the v10 build', async () => {
   const states = Array.from({ length: 30 }, () => company(r, base));
 
   it('three months in a row on random companies', () => {
-    let gov = 0, fixed = 0, over = 0, bonds = 0;
+    let gov = 0, fixed = 0, over = 0, bonds = 0, rested = 0;
     const HID = L.ev<number>('CLIENTS.gov.hid');
     for (const [i, s] of states.entries()) {
       const play = (x: Side) => {
@@ -61,6 +61,7 @@ describe('month-end summary matches the v10 build', async () => {
         L.seed(i);
         const shown: string[] = [];
         for (let m = 0; m < 3 && !L.getS().over; m++) {
+          delete L.getS().evSeen?.burnout; // v10 repeated it every month (audit 2026-12-24 PH-01)
           L.ev('document.getElementById("modal").classList.remove("open");document.getElementById("mbox").innerHTML=""');
           x.endMonth(); shown.push(realm.mbox());
           expect(realm.errors).toEqual([]);
@@ -81,15 +82,19 @@ describe('month-end summary matches the v10 build', async () => {
       const noCfo = (h: string) => h.replace(/<tr><td>CFO เตือน[^]*?<\/tr>/g, '');
       expect(b.shown.map(noBond).map(noOver).map(noCfo), `summary ${i}`).toEqual(a.shown.map(noOver).map(noCfo));
       delete b.S.dom; for (const d of b.S.deals) { delete d.dk; delete d.dx; delete d.da; } // business domain files are new (tests/engine/domain.test.ts)
+      // the team is asked about after the month turned, so an average close to 50 can recover first (audit 2026-12-24 PH-01)
+      if (a.S.event?.k === 'burnout' && b.S.event?.k !== 'burnout') { rested++; continue; }
       // the CFO warning also sends a mail and counts the month: see noCfo
       for (const S of [a.S, b.S]) {
         S.mail = (S.mail ?? []).filter((x: { from: string }) => x.from !== 'CFO').map((x: object) => ({ ...x, id: '' }));
         for (const k of ['cards', 'unread', 'queue', 'chist']) if (S[k]) S[k] = S[k].filter((x: string) => x !== 'scenario');
         delete S.fneg; delete S.mailN;
+        delete S.evSeen; // a worn-out team is remembered for 3 months now (audit 2026-12-24 PH-01)
       }
       expect(b.S, `state ${i}`).toEqual(a.S);
       if (a.shown.some((h: string) => h.includes('e-Bidding') || h.includes('คะแนนคุณ') || h.includes('ไม่ผ่าน'))) gov++;
     }
+    expect(rested).toBeLessThan(4);
     expect(gov).toBeGreaterThan(5);
     expect(fixed).toBeGreaterThan(0);
     expect(over).toBeGreaterThan(0);

@@ -23,7 +23,7 @@ export function publish(s: GameState) {
 
 /** Legacy view helpers React still needs until they are ported (portraits are big SVG strings). */
 /** One risk register row: likelihood, impact, score, title, detail, mitigation, card id. */
-export interface Risk { l: number; i: number; s: number; t: string; d: string; m: string; c: string }
+export interface Risk { l: number; i: number; s: number; t: string; d: string; m: string; c: string; /** Deal id when the risk is about one project. */ p?: string }
 
 /** An achievement rule (legacy ACH): progress f() returns [have, need]. */
 export interface AchDef { id: string; g: string; tr: string; t: string; d: string; c: string; sec?: string; f(): [number, number] }

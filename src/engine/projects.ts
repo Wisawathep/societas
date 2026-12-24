@@ -133,6 +133,9 @@ export function addReceivable(s: GameState, d: Deal, c: Client, pct: number, lab
   (s.recv as Receivable[]).push({ id: d.id, l: `${c.who}: ${label}`, a: base * (1 - w), v: base * CFG.VAT, wht: base * w, m });
 }
 
+/** An instalment the client pays after its acceptance test. */
+export const isMilestone = (r: Receivable) => r.l.includes(': งวดที่ ');
+
 /** Payment milestones after the deposit: [share of the work, share of the price]. */
 const milestones = (d: Deal, c: Client): [number, number][] => {
   const t = TERMS[d.term ?? ''] ?? { d: 0, m: 0.4, f: 0.3 };
@@ -163,6 +166,25 @@ export function closeOut(s: GameState, d: Deal, c: Client, label: string) {
   for (const x of s.team) if (x.as === d.id) x.as = '';
   if (p.done < p.effort) { d.termd = 1; p.done = p.effort; }
   p.ot = false; d.paused = false;
+}
+
+/**
+ * Months past the plan the client was told before a private client warns the company, and before it
+ * ends the contract and takes the unearned money back (audit 2026-12-24 PH-02: a parked project
+ * used to keep its deposit for ever).
+ */
+export const GIVE_UP = { warn: 3, end: 6 };
+/** Months a project is behind the plan the client was told. */
+export const monthsLate = (s: GameState, d: Deal) => (d.proj?.planM ? s.month - n(d.proj.start) + 1 - d.proj.planM : 0);
+
+/** The client ends the contract: money it paid for work that was not done goes back. */
+function clientEnds(s: GameState, c: MonthClose, e: ProjectEnv, d: Deal, cl: Client) {
+  const open = (s.recv as Receivable[]).filter((r) => r.id === d.id).reduce((a, r) => a + r.a + (r.wht || 0), 0);
+  const back = Math.max(0, billedSoFar(d, cl) - open - n(d.proj!.rec));
+  closeOut(s, d, cl, 'ตัดรายได้ที่จะเก็บไม่ได้จากสัญญาที่ลูกค้าบอกเลิก (หนี้สูญ)');
+  if (back > 0) expense(s, c, `คืนเงินที่รับล่วงหน้าให้ลูกค้า (${e.projName(d.id)})`, back);
+  e.repAdj(-12, d.id, 'ส่งงานช้าเกิน ' + GIVE_UP.end + ' เดือนจนลูกค้าบอกเลิกสัญญา: ' + cl.name);
+  c.lines.push([`${e.projName(d.id)}: ลูกค้าบอกเลิกสัญญาเพราะงานช้ากว่าแผนเกิน ${GIVE_UP.end} เดือน ทีมกลับมาว่าง`, 0]);
 }
 
 /** Market segment of a client (legacy `mseg`). */
@@ -291,9 +313,15 @@ export function runProjects(s: GameState, c: MonthClose, e: ProjectEnv): { act: 
     if (p.done >= p.effort) deliver(s, c, e, d, cl, p);
     if (!cl.type.startsWith('gov') && p.done < p.effort && p.planM && s.month - n(p.start) + 1 > p.planM + 1) {
       e.repAdj(-1, d.id, 'งานช้ากว่าแผนที่บอกลูกค้า: ' + cl.name);
-      lines.push([`${e.projName(d.id)} ช้ากว่าแผนที่บอกลูกค้า ลูกค้าเริ่มไม่พอใจ`, 0]);
+      const x = monthsLate(s, d);
+      if (x > GIVE_UP.end) clientEnds(s, c, e, d, cl);
+      else lines.push([x > GIVE_UP.warn ? `${e.projName(d.id)} ช้ากว่าแผน ${x} เดือน ลูกค้าเตือนเป็นหนังสือว่าจะบอกเลิกสัญญาและเรียกเงินคืนถ้าช้าเกิน ${GIVE_UP.end} เดือน`
+        : `${e.projName(d.id)} ช้ากว่าแผนที่บอกลูกค้า ลูกค้าเริ่มไม่พอใจ`, 0]);
     }
-    if (cl.type === 'gov' && p.done < p.effort && d.due && s.month >= d.due) {
+    // every government contract has a due date and a late fine, direct awards too (audit 2026-12-24 PH-02);
+    // contracts signed before that get theirs now
+    if (vatIncluded(cl) && !d.due && p.planM) d.due = Math.max(s.month, n(p.start) + p.planM) + 1;
+    if (vatIncluded(cl) && p.done < p.effort && d.due && s.month >= d.due) {
       expense(s, c, 'ค่าปรับส่งงานช้า (' + e.projName(d.id) + ')', d.price * CFG.GOV_FINE_MONTH);
       d.fineT = (d.fineT || 0) + d.price * CFG.GOV_FINE_MONTH;
       learn('extension');
@@ -337,6 +365,10 @@ function deliver(s: GameState, c: MonthClose, e: ProjectEnv, d: Deal, cl: Client
     e.outc('ops', d.actGM >= (d.estGM || 0) - 0.05 ? 80 : 40);
   }
   const ma = s.ma as Ma[];
+  if (d.freeMa) { // promised in the price war (audit 2026-12-24 EV-13)
+    ma.push({ id: d.id, fee: 0, pts: 1, until: s.month + n(d.freeMa), w: true });
+    lines.push([`${e.projName(d.id)}: เริ่มดูแลระบบฟรี ${d.freeMa} เดือนตามที่แถมไว้ (กันคน 1 แต้มงาน/เดือน)`, 0]);
+  }
   const bug = Math.round(p.debt || 0);
   if (bug > 0) {
     ma.push({ id: d.id, fee: 0, pts: Math.min(3, 1 + bug / 4), until: s.month + 2, w: true, bug: true });

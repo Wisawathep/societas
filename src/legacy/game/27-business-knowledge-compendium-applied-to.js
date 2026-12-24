@@ -38,23 +38,22 @@ function bottleneck(){const k=constraint();if(k&&(!S.consM||S.consM!==S.month)){
 const RRT={runway:1,forecast:1,aging:1,evm:1,extension:1,testpyr:1};
 // rrHTML: src/ui/KnowledgePanels.tsx (RiskResponse)
 function rrDone(c){const x=(S.rr||{})[c];return x&&S.month-x.m<2?{k:x.k,m:mLab(x.m)}:null}
-function rrDo(t,c){const v=t.dataset.v,R=risks().find(r=>r.c===c);if(!R)return;let msg='';
- const late=actDeals().map(d=>[d,pstat(d,true)]).sort((a,b)=>(a[1].spi||1)-(b[1].spi||1))[0];
+function rrDo(t,c){const v=t.dataset.v,pj=t.dataset.p,R=risks().find(r=>r.c===c&&(r.p||'')===(pj||''));if(!R)return;let msg='';const D=pj&&deal(pj);
  if(v==='reduce'){if(!spend(1))return;
   if(['runway','forecast','aging'].includes(c)){const r=S.recv.filter(x=>x.m>S.month&&x.id!=='startup').sort((a,b)=>a.m-b.m)[0];if(r){r.m--;msg=`โทรตามและส่งเอกสารครบ ${r.l} จะเข้าเร็วขึ้น 1 เดือน`}else msg='ไม่มีเงินรอรับให้เร่ง ลดค่าใช้จ่ายแทน'}
-  else if((c==='evm'||c==='extension')&&late){S.managed.push(late[0].id);msg=`CEO ลงไปคุม ${projName(late[0].id)} เดือนนี้`}
-  else if(c==='testpyr'){const d=actDeals().find(x=>!hasQA(x));if(d){d.proj.debt=(d.proj.debt||0)*.6;msg=`สั่ง Code Review ${projName(d.id)} บั๊กสะสมลดลง`}}
+  else if((c==='evm'||c==='extension')&&D){S.managed.push(pj);msg=`CEO ลงไปคุม ${projName(pj)} เดือนนี้`}
+  else if(c==='testpyr'){D.proj.debt=(D.proj.debt||0)*.6;msg=`สั่ง Code Review ${projName(pj)} บั๊กสะสมลดลง`}
   else if(c==='turnover'){S.team.filter(p=>p.m<50).forEach(p=>p.m=clamp(p.m+5,0,100));msg='คุยกับทีมและลดงานที่ไม่จำเป็น ขวัญคนกลุ่มเสี่ยงดีขึ้น'}
   else if(c==='pipeline'||c==='kam'){S.inbound=true;msg='ออกไปพบลูกค้าเดิมและเครือข่าย น่าจะมีลูกค้าใหม่ติดต่อเข้ามาตอนจบเดือน'}
   else if(c==='busfactor'){S.team.filter(p=>isDev(p.r)&&p.k<4).forEach(p=>p.xp=(p.xp||0)+2);msg='จับคู่ Code review และเขียนเอกสาร ความรู้กระจายไปทีม'}
   else msg='กันเงินและเวลาไว้รับมือเรื่องนี้'}
  else if(v==='transfer'){
   if(['runway','forecast','aging'].includes(c)){const r=S.recv.filter(x=>x.id!=='startup').sort((a,b)=>b.a-a.a)[0];if(!r)return toast('ไม่มีลูกหนี้ที่น่าเชื่อถือให้ทำแฟกตอริ่ง');const fee=r.a*CFG.FACTOR;S.cash+=r.a-fee+(r.v||0);S.vatDue=(S.vatDue||0)+(r.v||0);S.whtCredit=(S.whtCredit||0)+(r.wht||0);xcost('ค่าธรรมเนียมขายลูกหนี้ (Factoring)',fee,1);invPaid(r);S.recv=S.recv.filter(x=>x!==r);msg=`ขายลูกหนี้ ${r.l} ให้บริษัทแฟกตอริ่ง ได้เงินทันที เสียค่าธรรมเนียม ${B(fee)}`;learn('factoring')}
-  else if((c==='evm'||c==='extension')&&late){const d=late[0],p=d.proj,part=Math.max(0,p.effort-p.done)*.1,fee=Math.round(part*costPt()*1.3/1000)*1000;xcost('จ้างพาร์ทเนอร์เร่งงาน',fee);p.done=Math.min(p.effort,p.done+part);msg=`จ้างพาร์ทเนอร์ทำงานบางส่วนของ ${projName(d.id)} จ่าย ${B(fee)}`}
-  else if(c==='testpyr'){const d=actDeals().find(x=>!hasQA(x));if(d){xcost('จ้างทีมทดสอบภายนอก',40000);d.proj.debt=(d.proj.debt||0)*.5;msg=`จ้างทีมทดสอบภายนอกตรวจ ${projName(d.id)} 40,000 บาท`}}
+  else if((c==='evm'||c==='extension')&&D){const p=D.proj,part=Math.max(0,p.effort-p.done)*.1,fee=Math.round(part*costPt()*1.3/1000)*1000;xcost('จ้างพาร์ทเนอร์เร่งงาน',fee);p.done=Math.min(p.effort,p.done+part);msg=`จ้างพาร์ทเนอร์ทำงานบางส่วนของ ${projName(pj)} จ่าย ${B(fee)}`}
+  else if(c==='testpyr'){xcost('จ้างทีมทดสอบภายนอก',40000);D.proj.debt=(D.proj.debt||0)*.5;msg=`จ้างทีมทดสอบภายนอกตรวจ ${projName(pj)} 40,000 บาท`}
   else return}
  else msg='ยอมรับความเสี่ยงนี้ไว้ และติดตามต่อ';
- S.rr=S.rr||{};S.rr[c]={k:v,m:S.month};comp('risk',v==='accept'?(R.s>=6?25:R.s>=4?55:75):80);learn('riskresp');log(`รับมือความเสี่ยง "${R.t}": ${msg}`);render();save();showQueue()}
+ S.rr=S.rr||{};S.rr[c+(pj?':'+pj:'')]={k:v,m:S.month};comp('risk',v==='accept'?(R.s>=6?25:R.s>=4?55:75):80);learn('riskresp');log(`รับมือความเสี่ยง "${R.t}": ${msg}`);render();save();showQueue()}
 
 // ----- 1:1 with situational leadership + two-factor -----
 // ooOpts: src/ui/modals.tsx (oneOnOne)
