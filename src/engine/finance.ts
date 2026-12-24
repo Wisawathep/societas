@@ -85,13 +85,16 @@ export const burn = (s: GameState): number =>
 /** Burn plus the family-loan instalment. */
 export const outflow = (s: GameState): number => burn(s) + Math.min(Math.max(0, s.loan), LOAN_PAY);
 
+/** The OD of this company: what the fixed deposit covers, or the limit with a state guarantee (audit 2026-12-24 FN-15; lines opened earlier keep theirs). */
+export const odLimit = (s: GameState): number => num(s.odLim) || CFG.OD_LIMIT;
 /** What the company can pay right now: its cash and what is left of the OD. */
-export const funds = (s: GameState): number => Math.max(0, s.cash) + (s.od ? Math.max(0, CFG.OD_LIMIT - s.odUsed) : 0);
+export const funds = (s: GameState): number => Math.max(0, s.cash) + (s.od ? Math.max(0, odLimit(s) - s.odUsed) : 0);
 /** Lock money away (bid bond), drawing the OD for what cash does not cover. False = not enough, nothing changed (audit 2026-12-24 FN-05). */
 export function lockCash(s: GameState, a: number): boolean {
   if (a <= 0) return true;
   if (a > funds(s)) return false;
   const short = Math.ceil(Math.max(0, a - s.cash));
+  if (short) s.odEver = 1;
   s.odUsed += short; s.cash += short - a; s.bonds += a;
   return true;
 }
@@ -100,7 +103,7 @@ export const OD_DEPOSIT = 250000;
 /** Open the OD against a fixed deposit: the money has to be there (audit 2026-12-24, R09). */
 export function openOdDeposit(s: GameState): boolean {
   if (s.od || s.cash < OD_DEPOSIT) return false;
-  s.cash -= OD_DEPOSIT; s.bonds += OD_DEPOSIT; s.odCollat = OD_DEPOSIT; s.od = true;
+  s.cash -= OD_DEPOSIT; s.bonds += OD_DEPOSIT; s.odCollat = OD_DEPOSIT; s.odLim = OD_DEPOSIT; s.od = true;
   return true;
 }
 /**
@@ -149,7 +152,7 @@ export const odRate = (s: GameState): number => CFG.OD_RATE * (profileStr(s, 'ce
 
 // ---------- receivables (state.recv) ----------
 
-export interface Receivable { id: string; l: string; a: number; v?: number; wht?: number; m: number; no?: number }
+export interface Receivable { id: string; l: string; a: number; v?: number; wht?: number; m: number; no?: number; /** Part of it was sold to a factor. */ fac?: number }
 interface Invoice { no: number; st: string; pm?: number; [k: string]: unknown }
 
 const findDeal = (s: GameState, id: string) => s.deals.find((d) => d.id === id) as Record<string, unknown> | undefined;
@@ -333,8 +336,8 @@ export function debtService(s: GameState, c: MonthClose) {
   }
   if (s.odUsed) expense(s, c, 'ดอกเบี้ย OD', s.odUsed * odRate(s));
   if (s.cash < 0 && s.od) {
-    const need = Math.min(-s.cash, CFG.OD_LIMIT - s.odUsed);
-    s.odUsed += need; s.cash += need;
+    const need = Math.min(-s.cash, odLimit(s) - s.odUsed);
+    s.odUsed += need; s.cash += need; if (need) s.odEver = 1;
     if (need) c.lines.push(['เบิก OD มาจ่ายเงินเดือน', need]);
   } else if (s.odUsed > 0) {
     const r = Math.min(s.odUsed, Math.max(0, Math.round(s.cash - outflow(s))));
@@ -343,6 +346,20 @@ export function debtService(s: GameState, c: MonthClose) {
       c.lines.push([s.odUsed > 0 ? 'คืนเงิน OD บางส่วน (เก็บเงินสดไว้เท่ารายจ่าย 1 เดือน)' : 'คืนเงิน OD ครบแล้ว ไม่เสียดอกเบี้ยอีก', -r]);
     }
   }
+}
+
+/** Factoring: part of the invoice now, the rest when the client pays; the fee grows with the wait (game estimate; banks advance 70-90%). */
+export const FACTORING = { advance: 0.8, base: 0.01, month: 0.015 };
+export const factorFee = (s: GameState, r: Receivable): number => Math.round(r.a * (FACTORING.base + FACTORING.month * Math.max(1, r.m - s.month)));
+/** Can be sold: not a startup's invoice, and not sold before. */
+export const canFactor = (r: Receivable): boolean => r.id !== 'startup' && !r.fac;
+/** Sell an invoice: returns the cash that comes in now and the fee (audit 2026-12-24 EV-21, FN-16). */
+export function factorInvoice(s: GameState, r: Receivable): { now: number; fee: number; rest: number } {
+  const fee = factorFee(s, r), adv = Math.round(r.a * FACTORING.advance);
+  s.cash += adv - fee;
+  r.a -= adv; r.fac = 1;
+  addCost(s, 'ค่าธรรมเนียมขายลูกหนี้ (Factoring)', fee);
+  return { now: adv - fee, fee, rest: r.a + (r.v || 0) };
 }
 
 /** Cost with no cash effect now (or already paid): joins the month's P&L at the next close (legacy xcost with paid). */
@@ -385,7 +402,7 @@ export function bankruptcyCheck(s: GameState, c?: Pick<MonthClose, 'lines'>): bo
   const saved = () => { const h = (s.hist as HistRow[]).at(-1); if (h?.m === s.month) h.cash = Math.round(s.cash); };
   // Payments after debtService (e.g. the performance bond of a tender just won) can still be
   // covered by what is left of the OD (review 2026-12-22 LG-01).
-  const od = s.od ? Math.min(-s.cash, Math.max(0, CFG.OD_LIMIT - s.odUsed)) : 0;
+  const od = s.od ? Math.min(-s.cash, Math.max(0, odLimit(s) - s.odUsed)) : 0;
   if (od > 0) {
     s.odUsed += od; s.cash += od;
     c?.lines.push(['เบิก OD เพิ่มมาปิดยอดติดลบสิ้นเดือน', od]);

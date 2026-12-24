@@ -102,8 +102,8 @@ const REWORDED: Record<string, [string, string]> = {
  * morale now (M16), so those two choices are only in tests/engine/content-rules.test.ts.
  */
 const OTHER_WORDS = new Set(['poach/let', 'burnout/rest', 'burnout/bonus', 'burnout/push', 'cr/free', 'late/wait', 'late/call', 'investor/honest']);
-/** Choices that now do what they say, and rules that pick the right project or invoice (audit 2026-12-24 EV-13, EV-10, PH-04; tests/engine/audit-rules.test.ts). */
-const OTHER_RULE = new Set(['poach/counter', 'poach/talk', 'resign/counter', 'ipask/give', 'undercut/bundle', 'leavereq/shift', 'referral/fee', 'pocask/paid', 'pdpa/fix', 'uatdelay/push', 'uatdelay/clause', 'uatdelay/wait', 'estimate/absorb']);
+/** Choices that now do what they say, and rules that pick the right project or invoice (audit 2026-12-24 EV-13, EV-10, EV-07, EV-09, EV-21, FN-17, PH-04; tests/engine/audit-rules.test.ts). */
+const OTHER_RULE = new Set(['poach/counter', 'poach/talk', 'resign/counter', 'ipask/sell', 'sunk/nego', 'acquire/calc', 'acquire/quick', 'acquire/decline', 'cr/crq', 'cr/free', 'cr/later', 'late/fact', 'investor/raise', 'ipask/give', 'undercut/bundle', 'leavereq/shift', 'referral/fee', 'pocask/paid', 'pdpa/fix', 'uatdelay/push', 'uatdelay/clause', 'uatdelay/wait', 'estimate/absorb']);
 /** Events that happen in other cases now (audit 2026-12-24 EV-03, EV-08, EV-10, R11): today's rule picks the case, the effects still match. */
 const OTHER_CASE = new Set(['undercut', 'weekend', 'estimate', 'uatdelay', 'sunk']);
 function sameOutcome(k: string, v: string, a: any, b: any, note: string) {

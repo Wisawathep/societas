@@ -2,13 +2,18 @@
 import { clamp } from './rng';
 import type { Employee, GameState } from './state';
 import { noPath } from './careers';
+import { priceIndex } from './market';
+import { yr } from './calendar';
 import rolesJson from '../content/legacy/ROLES.json';
 
 interface Role { r: string; s: [number, number]; k: [number, number] }
 const ROLES = rolesJson as unknown as Role[];
 
+/** Pay on the labour market rises every January like prices (audit 2026-12-24 PH-16). */
+export const wageIndex = (month: number): number => priceIndex((yr(month) - 1) * 12 + 1);
 /** Market salary for this role at this skill, rounded to 1,000 (legacy `mktSal`). */
-export function marketSalary(p: Employee): number {
+export const marketSalary = (p: Employee, month = 1): number => { const x = baseSalary(p); return ROLES.some((r) => r.r === p.r) ? Math.round((x * wageIndex(month)) / 1000) * 1000 : x; };
+function baseSalary(p: Employee): number {
   const ro = ROLES.find((x) => x.r === p.r);
   if (!ro) return p.s;
   // a Junior past the role's range is paid half-way to a Senior (PH-03)
@@ -18,7 +23,7 @@ export function marketSalary(p: Employee): number {
 
 /** Flight-risk points: low morale, underpaid, job-hopper trait, high skill, idle (legacy `flight`), no career path. */
 export const flightRisk = (s: GameState, p: Employee): number =>
-  (p.m < 45 ? 2 : p.m < 60 ? 1 : 0) + (p.s < marketSalary(p) * 0.7 ? 2 : p.s < marketSalary(p) * 0.9 ? 1 : 0) + (p.tr === 'ย้ายงานบ่อย' ? 1 : 0) + (p.k >= 4 ? 1 : 0) + (!p.as && s.month - ((p.h as number) || 0) > 2 ? 1 : 0) + (noPath(s, p) ? 1 : 0);
+  (p.m < 45 ? 2 : p.m < 60 ? 1 : 0) + (p.s < marketSalary(p, s.month) * 0.7 ? 2 : p.s < marketSalary(p, s.month) * 0.9 ? 1 : 0) + (p.tr === 'ย้ายงานบ่อย' ? 1 : 0) + (p.k >= 4 ? 1 : 0) + (!p.as && s.month - ((p.h as number) || 0) > 2 ? 1 : 0) + (noPath(s, p) ? 1 : 0);
 
 /** Highest skill a person can reach in the role; a Junior who gets to 4 is a Senior (audit 2026-12-24 PH-03). */
 const PROMOTE = 4;

@@ -7,7 +7,7 @@ const pick=a=>a[Math.floor(rnd()*a.length)];
 async function genClient(auto,forceT){
  const P=S.profile,w=P.focus==='gov'?['govs','govs','sme','corp']:P.focus==='st'?['sme','sme','corp','govs']:['sme','corp','corp','govs'];
  let ww=w.slice();const cm=cal(S.month);if([7,8,9].includes(cm))ww=ww.concat(['govs','govs']);if([10,11].includes(cm))ww=ww.filter(x=>x!=='govs').concat(['sme']);
- const tk=forceT||pick(mktW(ww)),T=TEMPL[tk],sector=pick(T.sectors),budget=Math.round((T.budget[0]+rnd()*(T.budget[1]-T.budget[0]))*(tk==='govs'?ENGINE.priceIndex(S.month):ENGINE.budgetGrowth(S.month))*(1+(((S.mkt||{})[tk]||1)-1)*.4)/10000)*10000;
+ const tk=forceT||pick(mktW(ww)),T=TEMPL[tk],sector=pick(T.sectors),budget=ENGINE.clientBudget(T.budget,tk,S.month,(S.mkt||{})[tk]||1,rnd);
  let g=null,aiOk=false;
  if(sample){const prompt=`สร้างลูกค้าสมมติ 1 รายสำหรับเกมจำลอง CEO Software House ในไทย ต้องสมจริงตามกติกาจริงต่อไปนี้ ห้ามขัดกับกติกา:\nประเภท: ${T.tl}\nธุรกิจ: ${sector}\nงบประมาณ (ตายตัว ห้ามเปลี่ยน): ${budget} บาท\nกติกาจริง:\n- ${T.rules.join('\n- ')}\n\nใช้ชื่อสมมติ ห้ามใช้ชื่อบริษัทหรือบุคคลจริง ภาษาไทย\nตอบ JSON: {"name":"ชื่อหน่วยงาน/บริษัทสมมติ: ชื่อโครงการ","who":"ชื่อและตำแหน่งผู้ติดต่อ","persona":"บุคลิก อายุ วิธีพูด 1-2 ประโยค","opening":"ประโยคแรกที่ลูกค้าพูด บอกสิ่งที่อยากได้ (มักไม่ใช่สิ่งที่ต้องการจริง) และงบ","facts":{"process":{"k":"วิธีทำงานตอนนี้","v":"","q":"คำถามที่ควรถาม","s":"S"},"pain":{"k":"Pain จริง","v":"","q":"","s":"P"},"impact":{"k":"ผลกระทบ","v":"","q":"","s":"I"},"value":{"k":"มูลค่าถ้าแก้ได้","v":"มีตัวเลขเป็นเงินหรือเวลา","q":"","s":"N"},"dm":{"k":"ผู้ตัดสินใจ","v":"ตามกติกาการอนุมัติข้างบน","q":"","s":"S"},"extra":{"k":"หัวข้อ","v":"ข้อจำกัดหรือความเสี่ยงที่ซ่อนอยู่ เช่น เส้นตาย ข้อมูลส่วนบุคคล หรือระบบเดิม","q":"","s":"S"}},"opt":{"over":"ขอบเขตใหญ่เกินจำเป็นตามที่ลูกค้าขอ","basic":"ขอบเขตเล็กที่ไม่แก้ Pain","fit":"ขอบเขตที่แก้ Pain จริงพอดีงบ"},"realism":"1 ประโยค อธิบายว่าสถานการณ์นี้พบได้จริงในไทยอย่างไร"}`;
   const s0=S,a=await AI.askJson(sample,prompt);if(!a.ok&&a.revoked)sample=null;if(S!==s0)return null; // another company loaded while waiting (review bugs #9)
@@ -15,7 +15,7 @@ async function genClient(auto,forceT){
  g=g||AI.parseGenClient(ENGINE.offlineClient(tk,sector,budget)); // AI text checked and cut in src/ai; offline text goes through the same check
  const cut=(x,n)=>String(x||'').slice(0,n),facts=g.facts;
  const E=ENGINE.scopeEffort(budget,S.month),id='ai'+Date.now().toString(36);
- const c={ai:true,dom:ENGINE.domainOf({name:sector,type:T.type}),tl:' '+T.tl,rules:T.rules,realism:cut(g.realism,240),name:cut(g.name,80),type:T.type,who:cut(g.who,60),budget,pay:T.pay,persona:cut(g.persona,300),opening:cut(g.opening,300),facts,
+ const c={ai:true,dom:ENGINE.domainOf({name:sector,type:T.type}),tl:' '+T.tl,rules:T.rules,realism:cut(g.realism,240),name:cut(g.name,80),type:T.type,seg:tk,who:cut(g.who,60),budget,pay:T.pay,persona:cut(g.persona,300),opening:cut(g.opening,300),facts,
   options:[{id:'over',name:cut(g.opt.over,90),effort:E.over,fit:.45},{id:'basic',name:cut(g.opt.basic,90),effort:E.basic,fit:.55},{id:'fit',name:cut(g.opt.fit,90),effort:E.fit,fit:.95,need:'pain'}]};
  S.custom=S.custom||{};S.custom[id]=c;CLIENTS[id]=c;
  S.deals.push({id,stage:'lead',facts:[],meet:0,cm:S.month});log(`${c.name} ติดต่อเข้ามา (${T.tl})`);mail(c.who+' · '+c.name.split(':')[0].slice(0,40),tk==='govs'?'gov':'client',`ขอใบเสนอราคา: ${c.name}`,c.opening+'\n\nงบที่แจ้งไว้ '+B(budget),{need:true,chk:'lead:'+id,act:{l:'ไปที่ดีลนี้',go:'sales'}});

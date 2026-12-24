@@ -74,7 +74,7 @@ describe('AI-assisted work', () => {
     run(s, 1);
     expect(d.proj).not.toHaveProperty('aiq'); expect(d.proj).not.toHaveProperty('raw');
   });
-  const speed = (team: ReturnType<typeof small>, use: 0 | 1 | 2) => { const { s, d } = game(team); setAi(s, d, use); d.proj!.aiS = 1; return deliveryV(s, d, sme) / projectV(s, d); };
+  const speed = (team: ReturnType<typeof small>, use: 0 | 1 | 2) => { const { s, d } = game(team); setAi(s, d, use); d.proj!.aiS = 1; return aiMonth(s, d, projectRisk(d, sme).level, projectV(s, d)).out / projectV(s, d); };
   it('helps a small team a little, but a lot of AI with one reviewer is slower than none', () => {
     expect(speed(small(), 1)).toBeGreaterThan(1.05); expect(speed(small(), 1)).toBeLessThan(1.25);
     expect(speed(small(), 2)).toBeLessThan(1);

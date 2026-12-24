@@ -12,8 +12,8 @@ const smeGov=p=>ENGINE.smeGpAllowed(govYear(),p); // review 2026-12-22 H3
 // ----- negotiation: BATNA / ZOPA -----
 function batna(d){return ENGINE.batna(S,d,CLIENTS)}
 // what the negotiation pop-up shows about bargaining power (React view neg)
-function batnaData(d){const b=batna(d),cost=d.estCost||0,oe=((CLIENTS[d.id]||{}).options||[]).find(o=>o.id===d.opt),res=cost?Math.ceil((cost+(oe?oe.effort*ohPt():0))/10000)*10000:0,g15=d.price*.85,gm=v=>{v=ENGINE.netPrice(v,CLIENTS[d.id]||{type:''});return v?Math.round((v-cost)/v*100)+'%':'-'};
- return {lv:b.lv,others:b.others,rw:b.rw,cost,res,g15,gm:gm(d.price),gm15:gm(g15)}}
+function batnaData(d){const b=batna(d),cost=d.estCost||0,oe=((CLIENTS[d.id]||{}).options||[]).find(o=>o.id===d.opt),res=cost?Math.ceil((cost+(oe?oe.effort*ohPt():0))/10000)*10000:0,g15=d.price*(1-(d.ask||.15)),gm=v=>{v=ENGINE.netPrice(v,CLIENTS[d.id]||{type:''});return v?Math.round((v-cost)/v*100)+'%':'-'};
+ return {lv:b.lv,others:b.others,rw:b.rw,cost,res,g15,askPct:Math.round((d.ask||.15)*100),gm:gm(d.price),gm15:gm(g15)}}
 
 // ----- MEDDPICC + buying center -----
 // MEDDPICC rules are ENGINE.meddpicc; the checklist card is React (src/ui/Sales.tsx Requirement).
@@ -48,7 +48,7 @@ function rrDo(t,c){const v=t.dataset.v,pj=t.dataset.p,R=risks().find(r=>r.c===c&
   else if(c==='busfactor'){S.team.filter(p=>isDev(p.r)&&p.k<4).forEach(p=>p.xp=(p.xp||0)+2);msg='จับคู่ Code review และเขียนเอกสาร ความรู้กระจายไปทีม'}
   else msg='กันเงินและเวลาไว้รับมือเรื่องนี้'}
  else if(v==='transfer'){
-  if(['runway','forecast','aging'].includes(c)){const r=S.recv.filter(x=>x.id!=='startup').sort((a,b)=>b.a-a.a)[0];if(!r)return toast('ไม่มีลูกหนี้ที่น่าเชื่อถือให้ทำแฟกตอริ่ง');const fee=r.a*CFG.FACTOR;S.cash+=r.a-fee+(r.v||0);S.vatDue=(S.vatDue||0)+(r.v||0);S.whtCredit=(S.whtCredit||0)+(r.wht||0);xcost('ค่าธรรมเนียมขายลูกหนี้ (Factoring)',fee,1);invPaid(r);S.recv=S.recv.filter(x=>x!==r);msg=`ขายลูกหนี้ ${r.l} ให้บริษัทแฟกตอริ่ง ได้เงินทันที เสียค่าธรรมเนียม ${B(fee)}`;learn('factoring')}
+  if(['runway','forecast','aging'].includes(c)){const r=S.recv.filter(ENGINE.canFactor).sort((a,b)=>b.a-a.a)[0];if(!r)return toast('ไม่มีลูกหนี้ที่น่าเชื่อถือให้ทำแฟกตอริ่ง');const x=ENGINE.factorInvoice(S,r);msg=`ขายลูกหนี้ ${r.l} ได้เงินทันที ${B(x.now)} หักค่าธรรมเนียม ${B(x.fee)} แล้ว ที่เหลือ ${B(x.rest)} เข้าเมื่อลูกค้าจ่าย`;learn('factoring')}
   else if((c==='evm'||c==='extension')&&D){const p=D.proj,part=Math.max(0,p.effort-p.done)*.1,fee=Math.round(part*costPt()*1.3/1000)*1000;xcost('จ้างพาร์ทเนอร์เร่งงาน',fee);p.done=Math.min(p.effort,p.done+part);msg=`จ้างพาร์ทเนอร์ทำงานบางส่วนของ ${projName(pj)} จ่าย ${B(fee)}`}
   else if(c==='testpyr'){xcost('จ้างทีมทดสอบภายนอก',40000);D.proj.debt=(D.proj.debt||0)*.5;msg=`จ้างทีมทดสอบภายนอกตรวจ ${projName(pj)} 40,000 บาท`}
   else return}
@@ -107,9 +107,9 @@ const qaCap=d=>ENGINE.qaCapacity(S,d);
 const isCx=k=>(EVTAG[k]||[])[1]==='Complex';
 function cxSwap(k){S.cx=S.cx||{};const id=k+'@'+S.month;if(S.cx[id]==null)S.cx[id]=rnd()<.3?1:0;return !!S.cx[id]}
 function cxScores(k,q){if(!isCx(k)||!cxSwap(k))return q;const o={...q},b=Object.keys(q).find(x=>q[x]===2),m=Object.keys(q).find(x=>q[x]===1);if(b&&m){o[b]=1;o[m]=2}return o}
-function cxAfter(k,q,v){if(!isCx(k))return '';const sw=cxSwap(k),pb=S.probe&&S.probe.k===k&&S.probe.m===S.month;S.probe=null;
+function cxAfter(k,q,v){if(!isCx(k))return '';const mid=Object.keys(q).find(x=>q[x]===1),sw=cxSwap(k)&&mid,pb=S.probe&&S.probe.k===k&&S.probe.m===S.month;S.probe=null;
  if(!sw)return pb?' · การทดลองยืนยันว่าแนวทางนี้เหมาะกับสถานการณ์นี้':'';
- const best=Object.keys(q).find(x=>q[x]===2),mid=Object.keys(q).find(x=>q[x]===1);
+ const best=Object.keys(q).find(x=>q[x]===2);
  if(v===mid){repAdj(2,REPCTX,REPWHY||'ทางที่เลือกได้ผลดีกว่าที่คาด');S.team.forEach(p=>p.m=clamp(p.m+3,0,100));return ' · สถานการณ์ครั้งนี้ต่างจากตำรา และทางที่คุณเลือกได้ผลดีกว่าที่คาด (Complex: เหตุและผลเห็นชัดหลังลงมือ)'}
  if(v===best){repAdj(-2,REPCTX,REPWHY||'คำตอบตามตำราไม่เข้ากับบริบท');S.team.forEach(p=>p.m=clamp(p.m-3,0,100));return ' · คำตอบตามตำราได้ผลไม่เต็มที่ เพราะบริบทครั้งนี้ต่างไป ถ้าทดลองเล็กๆ ก่อนจะเห็นสัญญาณนี้'}
  return ''}
@@ -126,7 +126,6 @@ const learnL=a=>{(Array.isArray(a)?a:[a]).forEach(k=>{if(CARDS[k]&&!S.cards.incl
 function cardCap(){if(!S.cardN||S.cardN.m!==S.month)S.cardN={m:S.month,n:0};if(S.cardN.n<CFG.CARD_CAP)return false;
  S.queue.forEach(k=>{if(!S.cards.includes(k))S.cards.push(k)});S.unread=[...new Set([...(S.unread||[]),...S.queue])];S.queue=[];return true}
 // 12: a bonus lifts morale for a while, then fades
-// bonusFade: ENGINE.bonusFade (src/engine/month.ts), called by ENGINE.resetMonth
 // 13: OKR with player-set targets; health KPIs kept apart
 const qid=()=>ENGINE.quarterId(S.month);
 const qStartM=()=>S.month-((cal(S.month)-1)%3);

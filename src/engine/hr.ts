@@ -5,7 +5,7 @@
 import { clamp, type Rng } from './rng';
 import { randInt } from './month';
 import { severanceMonths } from './tax';
-import { marketSalary } from './people';
+import { marketSalary, wageIndex } from './people';
 import { wantLine } from './careers';
 import { repSegment } from './reputation';
 import type { Employee, GameState } from './state';
@@ -31,14 +31,14 @@ export interface Candidate { id: string; n: string; r: string; k: number; claim:
  * skill 30% of the time, asking salary from the claimed skill, a trait. `id` gets the random
  * 100..999 part the legacy id used (legacy ids also hold the time and a counter).
  */
-export function candidate(rng: Rng, used: string[], id: (n: number) => string): Candidate {
+export function candidate(rng: Rng, used: string[], id: (n: number) => string, month = 1): Candidate {
   let t = rng() * ROLES.reduce((a, x) => a + x.p, 0);
   const ro = ROLES.find((x) => (t -= x.p) < 0) || ROLES[3]!;
   const k = randInt(rng, ro.k[0], ro.k[1]), claim = Math.min(5, k + (rng() < 0.3 ? 1 : 0));
   const free = HR.names.filter((x) => !used.includes(x));
   const name = free[randInt(rng, 0, free.length - 1)] || HR.fallbackName;
   used.push(name);
-  const s = Math.round((ro.s[0] + ((ro.s[1] - ro.s[0]) * (claim - ro.k[0] + rng())) / (ro.k[1] - ro.k[0] + 1)) / 1000) * 1000;
+  const s = Math.round((ro.s[0] + ((ro.s[1] - ro.s[0]) * (claim - ro.k[0] + rng())) / (ro.k[1] - ro.k[0] + 1)) * wageIndex(month) / 1000) * 1000;
   const cid = id(randInt(rng, 100, 999));
   return { id: cid, n: name, r: ro.r, k, claim, s, tr: TRAITS[randInt(rng, 0, TRAITS.length - 1)]![0], yrs: Math.max(1, k * 2 + randInt(rng, -1, 2)), known: false };
 }
@@ -68,10 +68,14 @@ export function interview(s: GameState, id: string): Candidate | null {
   return c ?? null;
 }
 
-/** Tenure in months, severance in months of pay (LPA s.118) and the total incl. one pay period of notice. */
+/**
+ * Tenure in months, severance in months of pay (LPA s.118) and the total. Notice given this month
+ * ends the job on the next pay day but one (s.17), so without working on, this month's wage and one
+ * more are due as well (audit 2026-12-24 PH-09).
+ */
 export function severance(s: GameState, p: Employee) {
   const ten = s.month - Math.max(1, Number(p.h) || 0), sev = severanceMonths(ten);
-  return { ten, sev, tot: p.s * (sev + 1) };
+  return { ten, sev, tot: p.s * (sev + 2) };
 }
 
 export interface DismissEnv { learn(k: string): void; xcost(label: string, a: number): void; review(k: string): void; repAdj(x: number, who: string, why: string): void }
@@ -93,7 +97,7 @@ const onOt = (s: GameState, p: Employee) => (s.deals as { id: string; proj?: { o
 
 /** What the person brings up in a 1:1 (the first is logged). */
 export function concerns(s: GameState, p: Employee, money: (n: number) => string): string[] {
-  const ms = marketSalary(p), C = HR.concerns, out: string[] = [];
+  const ms = marketSalary(p, s.month), C = HR.concerns, out: string[] = [];
   if (p.m < 50) out.push(C.tired!);
   if (p.s < ms * 0.9) out.push(fill(C.pay!, { ms: money(ms) }));
   if (!p.as) out.push(C.bench!);
@@ -108,7 +112,7 @@ export function concerns(s: GameState, p: Employee, money: (n: number) => string
 
 /** The leadership styles on offer for this person: [key, label, hint]. */
 export function oneOnOneOptions(s: GameState, p: Employee, money: (n: number) => string): [string, string, string][] {
-  const ms = marketSalary(p), O = HR.oneOnOne, out: [string, string, string][] = [];
+  const ms = marketSalary(p, s.month), O = HR.oneOnOne, out: [string, string, string][] = [];
   if (p.s < ms * 0.95) out.push(['pay', O.pay!.l, fill(O.pay!.h, { gap: money(ms - p.s) })]);
   out.push(['chal', O.chal!.l, p.k >= 4 ? O.chal!.h : O.chal!.h2!]);
   out.push(['coach', O.coach!.l, p.k <= 3 ? O.coach!.h : O.coach!.h2!]);
@@ -119,7 +123,7 @@ export function oneOnOneOptions(s: GameState, p: Employee, money: (n: number) =>
 /** Apply a 1:1 response. dm = morale change, fit = how well the style fits this person (0-100). */
 export function oneOnOne(s: GameState, p: Employee, v: string, money: (n: number) => string, learn: (k: string) => void) {
   p.ooOpen = 0;
-  const ms = marketSalary(p), ot = onOt(s, p), O = HR.oneOnOne;
+  const ms = marketSalary(p, s.month), ot = onOt(s, p), O = HR.oneOnOne;
   let dm = 0, fit = 50, msg = '';
   if (v === 'pay') { p.s = ms; dm = 4; fit = p.m < 50 && p.s < ms * 0.9 ? 70 : 55; msg = fill(O.pay!.r, { name: p.n, ms: money(ms) }); learn('herzberg'); }
   if (v === 'chal') { const ok = p.k >= 4 || (!p.as && p.k >= 3); dm = ok ? 10 : -3; fit = ok ? 90 : 30; msg = fill(ok ? O.chal!.r : O.chal!.r2!, { name: p.n }); learn('drive'); }
@@ -136,7 +140,9 @@ export function annualPay(s: GameState, r: number, b: number, xcost: (label: str
   const pay = s.team.reduce((a, p) => a + p.s, 0);
   for (const p of s.team) {
     p.s = Math.round((p.s * (1 + r / 100)) / 100) * 100;
-    p.m = clamp(p.m + (HR.annual.raiseMorale[String(r)] || 0) + b * 6, 0, 100);
+    const m = clamp(p.m + (HR.annual.raiseMorale[String(r)] || 0), 0, 100);
+    p.m = clamp(m + b * 6, 0, 100);
+    if (b) p.bf = p.m - m; // only what the bonus really added fades again (audit 2026-12-24 PH-10)
   }
   if (b) { xcost(HR.annual.bonusLabel, pay * b); s.bonusFade = { m: s.month, a: b * 6 }; learn('herzberg'); }
   if (r === 0) s.poachM = -99;

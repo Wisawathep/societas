@@ -12,6 +12,7 @@
 // Fines: PND.1/3/53 200, PP.30 500, PND.50/51 2,000 baht once more than 7 days late.
 import { CFG } from './config';
 import { cal, mLab, yr } from './calendar';
+import { remember } from './reputation';
 import { personalIncomeTax, ssoCap } from './tax';
 import type { GameState } from './state';
 import formsJson from '../content/tax-forms.json';
@@ -101,7 +102,8 @@ export const taxCosts = (office: typeof officeRent, tools: typeof toolsBill) => 
 // ---------- what a late return costs ----------
 
 export interface Extra { surcharge: number; penalty: number; fine: number }
-const FINE: Record<FormKey, number> = { pnd1: 200, pnd3: 200, pnd53: 200, sso: 0, pp30: 500, pnd51: 2000, pnd50: 2000 };
+// PND.50 comes with the accounts: two offences of 2,000 each (rd.go.th/60363.html; audit 2026-12-24 TX-03)
+const FINE: Record<FormKey, number> = { pnd1: 200, pnd3: 200, pnd53: 200, sso: 0, pp30: 500, pnd51: 2000, pnd50: 4000 };
 const VAT_PENALTY = [0, 0.1, 0.2, 0.4];
 
 /** Surcharge, penalty and fine; `forced` = collected by the agency, without the reductions for coming forward. */
@@ -262,7 +264,7 @@ export function payReturn(s: GameState, id: string, p: Payment): PayError | null
   const tot = filingTotal(f);
   if (Math.round(p.amount * 100) !== Math.round(tot * 100)) return 'amount';
   const short = Math.ceil(Math.max(0, tot - s.cash));
-  if (short > (s.od ? CFG.OD_LIMIT - s.odUsed : 0)) return 'cash';
+  if (short > (s.od ? (num(s.odLim) || CFG.OD_LIMIT) - s.odUsed : 0)) return 'cash';
   s.odUsed += short; s.cash += short - tot;
   const extra = tot - f.amt;
   if (extra) ((s.pend as [string, number][] | undefined) ??= []).push([`เงินเพิ่มและค่าปรับยื่น ${TAX_FORMS[f.k].code} ช้า`, extra]);
@@ -290,7 +292,12 @@ export function closeFilings(s: GameState, c: Close) {
   };
   for (const f of openReturns(s).filter((f) => f.due <= s.month)) {
     if (d.by === 'office') { take(f, false); continue; }
-    if (++f.late >= COLLECT_AFTER) { take(f, true); continue; }
+    if (++f.late >= COLLECT_AFTER) { take(f, true); remember(s, -4, 'govs', 'หน่วยงานภาษีอายัดบัญชีบริษัทเพราะค้างแบบ'); continue; }
+    // money already taken from the staff's pay and not handed over (audit 2026-12-24 TX-03)
+    if (f.late === 2 && (f.k === 'pnd1' || f.k === 'sso')) {
+      for (const p of s.team) p.m = Math.max(0, p.m - 5);
+      c.lines.push([`ทีมรู้ว่าบริษัทหักเงินเดือนไปแล้วแต่ยังไม่นำส่ง ${TAX_FORMS[f.k].code} ขวัญกำลังใจลดลง`, 0]);
+    }
     c.lines.push([`ยังไม่ได้${f.st === 'filed' ? 'จ่าย' : 'ยื่น'} ${TAX_FORMS[f.k].code} ของ ${filingPeriod(f)}: เลยกำหนด เริ่มมีเงินเพิ่มและค่าปรับ`, 0]);
     c.learn.push('pnd');
   }

@@ -16,12 +16,15 @@ describe('MA and OD pop-ups match the v10 build', async () => {
   (L.ev('window') as any).__E = ENGINE;
   const NEW = L.ev<Side>(`(()=>{const ENGINE=window.__E,UI=window.__UI;${clashPrelude(Object.keys(ENGINE))}\n\n${NEW_SRC}\n;return {maOffer,maChoose,odOffer,odChoose}})()`);
   const OLD = L.ev<Side>('({maOffer,maChoose,odOffer,odChoose})');
+  // a fixed deposit covers its own amount only (audit 2026-12-24 FN-15; tests/engine/audit-law.test.ts)
+  const noFd = (h: string) => h.replace(/ได้วงเงิน[^<]*(เงินสดหายไปทันที)[^<]*/g, '$1');
+  const noLim = ({ odLim, log, ...S }: any) => { void odLim; return { ...S, log: (log ?? []).map((x: any) => (JSON.stringify(x).includes('เปิด OD') ? 'od' : x)) }; };
   const run = (side: Side, s: any, seed: number, f: (x: Side) => void) => {
     L.setS(JSON.parse(JSON.stringify(s))); sync();
     L.ev('document.getElementById("modal").classList.remove("open");document.getElementById("mbox").innerHTML=""');
     L.seed(seed); f(side);
     expect(errors).toEqual([]);
-    return { html: box(), S: JSON.parse(JSON.stringify(L.getS())) };
+    return { html: noFd(box()), S: noLim(JSON.parse(JSON.stringify(L.getS()))) };
   };
   const base = L.getS();
   const r = mulberry32(48);
