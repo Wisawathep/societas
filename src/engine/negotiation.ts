@@ -6,7 +6,7 @@ import { addCost, burn, outflow } from './finance';
 import { activeDeals, netPrice, projectV, testedV, segment, teamV, type Client, type Deal } from './projects';
 import { LIB, libStale } from './library';
 import { domainStart } from './domain';
-import { closeChance, weightedPipeline } from './sales';
+import { BIG_CLIENT, closeChance, weightedPipeline } from './sales';
 import type { Employee, GameState } from './state';
 import negJson from '../content/negotiation.json';
 import termsJson from '../content/legacy/TERMS.json';
@@ -42,8 +42,6 @@ export const negotiationAsk = (d: Deal, c: Client) => {
   return fill(d.id === 'startup' ? NEG.ask.startup : c.type === 'govs' ? NEG.ask.govs : NEG.ask.other, { pct });
 };
 
-/** Clients from this budget up never pay more than 30% before work starts (audit 2026-12-24 SG-01). */
-const BIG_CLIENT = 900_000;
 /** The payment terms a 5% discount can buy; null when the offer already has that deposit. */
 export function tradeTerm(d: Deal, c: Client): string | null {
   const t = c.budget >= BIG_CLIENT ? '30/40/30' : '50/50';

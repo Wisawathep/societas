@@ -18,7 +18,7 @@ export function HrTable() {
       <div className="scroll"><table className="fin"><tbody>
         <tr><td>พนักงาน</td><td>ทักษะ</td><td>ประสบการณ์</td><td>ขวัญ</td><td>เงินเดือน / ตลาด</td><td>ผลงาน</td><td>เสี่ยงลาออก</td></tr>
         {s.team.map((p) => {
-          const ms = marketSalary(p), f = flightLevel(flightRisk(s, p)), pf = performance(p);
+          const ms = marketSalary(p, s.month), f = flightLevel(flightRisk(s, p)), pf = performance(p);
           const oo = p.oo as number | undefined, ooOpen = p.ooOpen as number | undefined, ten = tenure(s, p);
           const known = (oo ?? -9) >= s.month - 3;
           return (

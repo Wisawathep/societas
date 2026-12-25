@@ -46,6 +46,7 @@ describe('proposal pop-ups match the v10 build', async () => {
   const run = async (side: Side, s: any, seed: number, f: (x: Side) => any) => {
     L.setS(JSON.parse(JSON.stringify(s))); realm.sync();
     L.ev('document.getElementById("modal").classList.remove("open");document.getElementById("mbox").innerHTML=""');
+    L.ev('window.__UI.dropDrafts("")'); // typed answers come back now (audit 2026-12-25 UI2-13)
     L.seed(seed); const out = await f(side);
     expect(realm.errors).toEqual([]);
     return { out, html: noTrade(realm.mbox()), S: JSON.parse(JSON.stringify(L.getS())) };
@@ -57,7 +58,10 @@ describe('proposal pop-ups match the v10 build', async () => {
   const states = Array.from({ length: 40 }, () => company(r, base, CLIENTS));
 
   // T&M bills added work now, and agencies do not offer it (audit 2026-12-24 SG-11)
-  const noRisk = (h: unknown) => typeof h === 'string' ? h.replace(/<option value="tm">[^<]*<\/option>/, '').replace(/<p class="warn" id="pRisk">[^<]*<\/p>/, '') : h;
+  const noRisk = (h: unknown) => typeof h === 'string' ? h.replace(/<option value="tm">[^<]*<\/option>/, '').replace(/<p class="warn" id="pRisk">[^<]*<\/p>/, '')
+    // audit 2026-12-25: 50% deposits only from small clients (BL2-07), WBS days add up (UI2-18), the real reasons for a loss (UI2-17)
+    .replace(/<option[^>]*value="50\/50"[^>]*>[^<]*<\/option>/, '').replace(/(<tr><td>[^<]*<\/td><td>)[\d.]+(<\/td><td>[^<]*฿)/g, '$1$2').replace(/(<b>รวม<\/b><\/td><td><b>)[\d.]+/, '$1')
+    .replace(/<p class="note">(สาเหตุที่เป็นไปได้|ข้อเสนอนี้ทำมาดีแล้ว)[^<]*<\/p>|<p class="note">สิ่งที่ฉุดข้อเสนอนี้:<\/p><ul class="note">.*?<\/ul>/, '') : h;
 
   it('the form, its live hint and WBS, then sending it', async () => {
     let sent = 0, risks = 0;
@@ -66,7 +70,7 @@ describe('proposal pop-ups match the v10 build', async () => {
       const opts = (c.options as any[]).filter((o) => !o.need || d.facts.includes(o.need));
       const o = pick(r, opts), price = String(Math.round(c.budget * (0.6 + r() * 0.9) / 10000) * 10000);
       const useRec = r() < 0.4, why = pick(r, ['', 'สั้น', 'ลูกค้าเสียรายได้เดือนละ 150,000 ราคานี้คืนทุนใน 5 เดือน']);
-      const term = pick(r, c.type === 'govs' ? ['0/50/50'] : ['30/40/30', '50/50', '0/50/50']), type = c.type === 'govs' ? 'fixed' : pick(r, ['fixed', 'tm']);
+      const term0 = pick(r, c.type === 'govs' ? ['0/50/50'] : ['30/40/30', '50/50', '0/50/50']), term = term0 === '50/50' && c.budget >= ENGINE.BIG_CLIENT ? '30/40/30' : term0, type = c.type === 'govs' ? 'fixed' : pick(r, ['fixed', 'tm']);
       const ip = c.type === 'govs' ? 'client' : pick(r, ['client', 'keep']);
       const f = async (x: Side) => {
         x.propose(id);
@@ -108,6 +112,7 @@ describe('proposal pop-ups match the v10 build', async () => {
       const f = (x: Side) => x.resolveProp(L.getS().deals.find((y: any) => y.id === id), ch);
       const a = await run(OLD, s, 300 + i, f), b = await run(NEW, s, 300 + i, f);
       if (d.price > c.budget) [a, b].forEach(noRep);
+      for (const x of [a, b]) x.html = noRisk(x.html) as string;
       expect(b, `decide ${id} ${ch}`).toEqual(a);
       if (a.html.includes('ดีลหลุด')) lost++; else neg++;
     }

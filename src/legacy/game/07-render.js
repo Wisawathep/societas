@@ -8,7 +8,7 @@ BRIDGE.provide({projName,commit:(t,c)=>{log(t);if(c)learn(c);render();save();sho
 function render(){
  sbarRender(); // HQ panels are React screens (src/ui/*.tsx), drawn at BRIDGE.publish below
  $('nCards').textContent=S.cards.length;syncV6();checkAch();watchCut();if(S.profile)$('nAch').textContent=Object.keys(S.ach||{}).length+'/'+ACH.length
- if(S.profile){const P=S.profile;$('coTitle').textContent=P.name;$('coTitle').style.boxShadow='8px 8px 0 '+COLORS[P.color];$('coname').textContent=`CEO ${CEO_BG[P.ceo].t} · ถนัด${FOCUS[P.focus].t} · ${OFFICE[P.office].t} · ทีม ${S.team.length} คน`+(S.equity?` · นักลงทุนถือหุ้น ${Math.round(S.equity*100)}%`:'')+(S.loan>0?` · หนี้ครอบครัว ${B(S.loan)}`:'')}
+ if(S.profile){const P=S.profile;$('coTitle').textContent=P.name;$('coTitle').style.boxShadow='8px 8px 0 '+COLORS[P.color];$('coname').textContent=`CEO ${CEO_BG[P.ceo].t} · ถนัด${FOCUS[P.focus].t} · ${OFFICE[P.office].t} · ทีม ${S.team.length} คน`+(S.equity?` · นักลงทุนถือหุ้น ${UI.share(S.equity)}`:'')+(S.loan>0?` · หนี้ครอบครัว ${B(S.loan)}`:'')}
  if($('noDb'))$('noDb').hidden=!(BOOTED&&!db&&S.profile); // review flows #18
  UI.actions(S);
  const act=actDeals();

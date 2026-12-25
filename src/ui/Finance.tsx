@@ -6,7 +6,7 @@ import { mLab } from '../engine/calendar';
 import { taxToDate, type Receivable } from '../engine/finance';
 import { Html } from './Html';
 import { TaxDesk } from './TaxDesk';
-import { baht } from './format';
+import { baht, share } from './format';
 
 export interface Hist { m: number; cash: number; rev: number; cin: number; cost: number }
 
@@ -59,19 +59,19 @@ export function Finance() {
           </tbody></table></div>
           <div><h3>ฐานะการเงินตอนนี้</h3><table><tbody>
             <tr><td>เงินสด</td><td>{baht(s.cash)}</td></tr>
-            <tr><td>เงินรอรับจากลูกค้า</td><td>{baht(recv.reduce((a, r) => a + r.a, 0))}</td></tr>
+            <tr><td>เงินรอรับจากลูกค้า <span className="note">รวม VAT</span></td><td>{baht(recv.reduce((a, r) => a + r.a + (r.v || 0), 0))}</td></tr>
             <tr><td>หลักประกันที่ถูกล็อก</td><td>{baht(s.bonds)}</td></tr>
             <tr><td>VAT ที่ต้องนำส่ง</td><td>{baht(-(((s.vatDue as number) || 0) + ((s.vatPrev as number) || 0)))}</td></tr>
             <tr><td>รายได้ MA ต่อเดือน</td><td>{baht(((s.ma as { fee: number }[]) || []).reduce((a, m) => a + m.fee, 0))}</td></tr>
             <tr><td>OD ที่ใช้</td><td>{baht(-s.odUsed)}</td></tr>
             <tr><td>หนี้ครอบครัว</td><td>{baht(-s.loan)}</td></tr>
-            <tr><td>คุณถือหุ้น</td><td>{Math.round((1 - s.equity) * 100)}%</td></tr>
+            <tr><td>คุณถือหุ้น</td><td>{share(1 - s.equity)}</td></tr>
           </tbody></table></div>
         </div>
         {hist.length ? <>
           <h3 style={{ marginTop: 12 }}>รายเดือน <span className="note">12 เดือนล่าสุด</span></h3>
           <div className="scroll"><table><tbody>
-            <tr><td>เดือน</td><td>รายได้ (งบกำไรขาดทุน)</td><td>เงินรับจริง</td><td>ค่าใช้จ่าย</td><td>เงินสดสิ้นเดือน</td></tr>
+            <tr><td>เดือน</td><td>รายได้ (งบกำไรขาดทุน)</td><td>เงินรับจริง (ไม่รวม VAT)</td><td>ค่าใช้จ่าย</td><td>เงินสดสิ้นเดือน</td></tr>
             {hist.slice(-12).map((h) => (
               <tr key={h.m}><td>{mLab(h.m)}</td><td>{baht(h.rev)}</td><td>{baht(h.cin)}</td><td>{baht(h.cost)}</td><td className={h.cash < 0 ? 'bad' : ''}>{baht(h.cash)}</td></tr>
             ))}
@@ -85,9 +85,9 @@ export function Finance() {
       <section className="pan">
         <h2><span className="ptitle">ลูกหนี้ (Accounts Receivable)</span></h2>
         {recv.length ? <div className="scroll"><table><tbody>
-          <tr><td>รายการ</td><td>ยอดรับสุทธิ (หลังหัก ณ ที่จ่าย)</td><td>สถานะ</td></tr>
+          <tr><td>รายการ</td><td>ยอดเข้าบัญชี (รวม VAT หลังหัก ณ ที่จ่าย)</td><td>สถานะ</td></tr>
           {recv.slice().sort((a, b) => a.m - b.m).map((r, i) => (
-            <tr key={i}><td>{r.l}</td><td>{baht(r.a)}</td><td>{r.m <= s.month ? <span className="warn">ครบกำหนดสิ้นเดือนนี้</span> : 'อีก ' + (r.m - s.month) + ' เดือน'}</td></tr>
+            <tr key={i}><td>{r.l}</td><td>{baht(r.a + (r.v || 0))}</td><td>{r.m <= s.month ? <span className="warn">ครบกำหนดสิ้นเดือนนี้</span> : 'อีก ' + (r.m - s.month) + ' เดือน'}</td></tr>
           ))}
         </tbody></table></div> : <p className="note">ไม่มี</p>}
       </section>

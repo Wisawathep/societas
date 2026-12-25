@@ -30,7 +30,7 @@ export function SoundSettings() {
         <span>เอฟเฟกต์</span>
         <input type="range" min={0} max={100} value={Math.round(sfx * 100)} aria-label="ระดับเสียงเอฟเฟกต์" onChange={(e) => sound.set({ sfx: Number(e.target.value) / 100 })} onPointerUp={() => sound.sfx('toast')} />
       </label>
-      {track ? <p className="sndnow">กำลังเล่น: {track}</p> : null}
+      {track ? <p className="sndnow">{on ? 'กำลังเล่น' : 'เพลงของหน้านี้ (ปิดเสียงอยู่)'}: {track}</p> : null}
       <details className="sndcred">
         <summary>เครดิตเพลง</summary>
         <ul>

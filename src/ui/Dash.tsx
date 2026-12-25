@@ -56,6 +56,7 @@ export function DashDecisions() {
   const s = useGame();
   const H = legacyHelpers();
   if (!s?.profile || !shown()) return null;
+  if (s.over) return <p className="note">เกมจบแล้ว ไม่มีเรื่องที่ต้องตัดสินใจ ดูผลงานได้ที่หน้าบริษัทและห้องประชุม</p>;
   const D = [...taxTodo(s), ...workTodo(s), ...careerTodo(s).map(([u, t, d]): ReturnType<typeof taxTodo>[number] => [u, t, d, 'go', 'team', 'ไปหน้าทีม']), ...H.decisions(), ...orgTodo(s)].sort((a, b) => b[0] - a[0]), row = ([u, t, d, a, id, l]: (typeof D)[number], i: number) => (
     <div className={`tip l${u >= 3 ? 3 : u === 2 ? 2 : 1}`} key={i}>
       <b>{t}</b><span>{d}</span>

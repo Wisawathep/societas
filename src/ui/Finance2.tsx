@@ -31,7 +31,7 @@ function ProfitLoss({ hist, month }: { hist: Hist[]; month: number }) {
   return (
     <>
       <div className="scroll"><table className="fin"><tbody>
-        <tr><td>รายการ</td>{H.map((h) => <td key={h.m}>{THM[cal(h.m) - 1]} ปี {yr(h.m)}</td>)}<td>รวมปีนี้</td></tr>
+        <tr><td>รายการ</td>{H.map((h) => <td key={h.m}>{THM[cal(h.m) - 1]} ปี {yr(h.m)}</td>)}<td>รวมปี {y}{Y.length ? '' : ' (ยังไม่มีเดือนที่ปิด)'}</td></tr>
         {LAB.map((l, i) => <tr key={l}><td>{bold(i) ? <b>{l}</b> : l}</td>{H.map((h) => cell(row(h)[i]!, i, h.m))}{cell(sum[i]!, i, 'y')}</tr>)}
       </tbody></table></div>
       <p className="note">ค่าใช้จ่ายดำเนินงาน = เงินเดือนคนที่ไม่ได้ลงโครงการ ออฟฟิศ เครื่องมือ ดอกเบี้ย ค่าปรับ และค่าใช้จ่ายอื่น · ยังไม่หักภาษีเงินได้นิติบุคคล</p>

@@ -35,6 +35,9 @@ describe('client meeting pop-ups match the v10 build', async () => {
     L.ev('M=null;sample=null;db=null;Date.now=()=>1767225600000;document.getElementById("modal").classList.remove("open");document.getElementById("mbox").innerHTML=""');
   };
 
+  // audit 2026-12-25 UI2-08: no question box without the AI, and no reproach when nothing was left to ask
+  const plain = (h: string) => h.replace(/<form.*?<\/form>/, '').replace(/<div class="note">(คำถามแนะนำ \(กดเพื่อใช้\)|ถามครบทุกเรื่องแล้ว[^<]*)<\/div>/, '').replace(/<p>(ยังไม่ได้ถามผลกระทบ|รู้ผลกระทบและมูลค่าจาก)[^<]*<\/p>/, '');
+
   it('offline: suggested questions until the end, then the summary', async () => {
     let ended = 0;
     for (let i = 0; i < 30; i++) {
@@ -53,7 +56,8 @@ describe('client meeting pop-ups match the v10 build', async () => {
         return { shown, S: JSON.parse(JSON.stringify(L.getS())) };
       };
       const a = await run(OLD), b = await run(NEW);
-      expect(b.shown, `meeting ${i} ${id}`).toEqual(a.shown);
+      expect(b.shown.every((h) => !h.includes('id="qin"'))).toBe(true);
+      expect(b.shown.map(plain), `meeting ${i} ${id}`).toEqual(a.shown.map(plain));
       expect(b.S, `state ${i}`).toEqual(a.S);
       if (a.shown.some((h) => h.includes('สรุปหลังประชุม'))) ended++;
     }

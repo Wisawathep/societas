@@ -291,7 +291,7 @@ export function runProjects(s: GameState, c: MonthClose, e: ProjectEnv): { act: 
     const qa = (mem.some((x) => x.r === 'QA Engineer') ? 15 : 0) + (mem.some((x) => x.r === 'DevOps Engineer') ? 10 : 0);
     let add = add0 * (cal(s.month) === 4 ? 0.85 : 1) * dirVel(e);
     add *= 1 - care;
-    if (!add0) lines.push([`ไม่มีใครทำงาน ${cl.name} เดือนนี้`, 0]);
+    if (!add0) lines.push([mem.length ? `${e.projName(d.id)}: มีแต่ ${[...new Set(mem.map((x) => x.r))].join(', ')} งานไม่เดินเดือนนี้` : `ไม่มีใครทำงาน ${cl.name} เดือนนี้`, 0]);
     if (mem.some((x) => newcomer(s, x, d))) {
       learn('brooks');
       lines.push([`${e.projName(d.id)}: มีคนเพิ่งย้ายเข้าโครงการที่เดินอยู่ ต้องเรียนรู้งานและคนเดิมต้องสอน เดือนนี้ช้าลง (Brooks's Law)`, 0]);
