@@ -46,7 +46,7 @@ function hire(id,o){
 function interview(id){if(!S.market.some(x=>x.id===id)||!spend(1))return;const c=ENGINE.interview(S,id);log(`สัมภาษณ์ ${c.n}: ทักษะจริง ${c.k}/5 (เรซูเม่บอก ${c.claim}/5) นิสัย: ${c.tr}`);learn('hiring');render();save();showQueue()}
 function fire(id){
  const p=S.team.find(x=>x.id===id);if(!p)return;const {ten,sev,tot}=ENGINE.severance(S,p);
- modal('',{k:'fire',name:p.n,ten,sev,tot});
+ modal('',{k:'fire',name:p.n,ten,sev,tot,has:ENGINE.funds(S)});
  $('fGo').onclick=()=>{ENGINE.dismiss(S,p,rnd,{learn,xcost:(l,a)=>xcost(l,a),review:k=>revAdd(k),repAdj:(x,s,w)=>repAdj(x,s,w)});log(`เลิกจ้าง ${p.n} จ่ายค่าชดเชยและค่าจ้างแทนการบอกกล่าวรวม ${B(tot)}`);learn('severance');close()};
 }
 // finance() is React now (src/ui/Finance.tsx); renderView still queues the forecast card

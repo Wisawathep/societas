@@ -8,9 +8,10 @@
 import { CFG } from './config';
 import { clamp, pick, placeOf, type Rng } from './rng';
 import { closeOut, costPerPoint, isMilestone, isTerminated, type Client, type Deal, type Ma } from './projects';
-import { addIncome, canFactor, factorInvoice, type Receivable } from './finance';
+import { addIncome, canFactor, factorInvoice, paidUpCapital, type HistRow, type Receivable } from './finance';
 import { balanceSheet } from './balance';
 import { noPath, titled } from './careers';
+import { marketSalary } from './people';
 import type { Employee, GameState } from './state';
 import eventsJson from '../content/events.json';
 import { whtRate } from './tax';
@@ -113,6 +114,15 @@ const wantsLead = (s: GameState) => s.team.find((p) => p.r === 'Senior Developer
 const hasLeave = (s: GameState) => s.team.filter((p) => served(s, p) >= 12);
 /** What a client has paid so far, before VAT. */
 const paidBy = (s: GameState, id: string) => ((s.inv as { id: string; st: string; base: number }[] | undefined) ?? []).filter((v) => v.id === id && v.st === 'paid').reduce((a, v) => a + v.base, 0);
+/**
+ * A project well behind its plan whose team was not asked, or paid, for overtime: they came in on
+ * Saturdays by themselves. A month of paid OT is settled already (audit 2026-12-25 EV2-02, PH2-13).
+ */
+const behindOf = (s: GameState) => activeProjects(s).find((d) => {
+  const p = d.proj!, gone = s.month - num(p.start);
+  return !d.paused && !p.ot && d.otM !== s.month - 1 && gone >= 2 && !!p.planM && p.done / p.effort < 0.8 * Math.min(1, gone / p.planM) && s.team.some((x) => x.as === d.id);
+});
+const crewPay = (s: GameState, id: string) => s.team.filter((p) => p.as === id).reduce((a, p) => a + p.s, 0);
 const idle = (s: GameState) => s.team.filter((p) => !p.as);
 const pctDone = (d: Deal) => Math.round((d.proj!.done / d.proj!.effort) * 100);
 
@@ -177,13 +187,14 @@ const XDEF: Record<string, Def> = {
     },
   },
   weekend: {
-    c: (s) => activeProjects(s).some((d) => d.proj!.ot || d.otM === s.month - 1),
+    c: (s) => !!behindOf(s), t: (s) => behindOf(s)!.id,
+    v: (s, ev, e) => ({ proj: e.projName(ev.t!) }),
     fx: {
-      pay: (s, ev, e) => { const a = Math.round(s.team.reduce((x, p) => x + p.s, 0) * 0.12); e.xcost(EVENTS.xev.weekend!.w!.pay!, a); return ['pay', { a: e.money(a) }]; },
-      comp: (s) => { activeProjects(s).forEach((d) => (d.proj!.done = Math.max(0, d.proj!.done - 1))); return 'comp'; },
+      pay: (s, ev, e) => { const a = Math.round(crewPay(s, ev.t!) * 0.12); e.xcost(EVENTS.xev.weekend!.w!.pay!, a); return ['pay', { a: e.money(a) }]; },
+      comp: (s, ev) => { const d = deal(s, ev.t!); if (d?.proj) d.proj.done = Math.max(0, d.proj.done - 1); return 'comp'; },
       none: (s, ev, e) => {
-        s.team.forEach((p) => mor(p, -10));
-        if (e.rng() < 0.35) { const a = Math.round(s.team.reduce((x, p) => x + p.s, 0) * 0.2); e.xcost(EVENTS.xev.weekend!.w!.caught!, a); return ['none.caught', { a: e.money(a) }]; }
+        s.team.filter((p) => p.as === ev.t).forEach((p) => mor(p, -10));
+        if (e.rng() < 0.35) { const a = Math.round(crewPay(s, ev.t!) * 0.2); e.xcost(EVENTS.xev.weekend!.w!.caught!, a); return ['none.caught', { a: e.money(a) }]; }
         return 'none';
       },
     },
@@ -229,12 +240,12 @@ const XDEF: Record<string, Def> = {
     },
   },
   resign: {
-    c: (s) => s.month >= 6 && s.team.length >= 3,
+    c: (s) => s.month >= 6 && s.team.length >= 1, // a team of two loses people too (audit 2026-12-25 PH2-07)
     t: (s, e) => { const lo = s.team.filter((p) => p.m < 65 || noPath(s, p)); return pick(e.rng, lo.length ? lo : s.team).id; },
     v: (s, ev) => ({ name: person(s, ev.t!).n }),
     fx: {
       kt: (s, ev) => { const p = person(s, ev.t!); p.leaving = s.month + 1; return ['kt', { name: p.n }]; },
-      counter: (s, ev, e) => { const p = person(s, ev.t!); if (e.rng() < clamp(0.2 + p.m / 160, 0.25, 0.8)) { p.s = Math.round(p.s * 1.2); mor(p, 10); return ['counter', { name: p.n }]; } p.leaving = s.month + 1; return ['counter.no', { name: p.n }]; },
+      counter: (s, ev, e) => { const p = person(s, ev.t!); if (e.rng() < counterChance(s, p)) { p.s = Math.round(p.s * 1.2); mor(p, 10); return ['counter', { name: p.n }]; } p.leaving = s.month + 1; return ['counter.no', { name: p.n }]; },
       let: (s, ev, e) => {
         const p = person(s, ev.t!), pd = deal(s, String(p.as));
         s.team = s.team.filter((x) => x.id !== p.id);
@@ -250,7 +261,7 @@ const XDEF: Record<string, Def> = {
     v: (s, ev, e) => ({ proj: e.projName(ev.t!) }),
     fx: {
       tell: (s, ev, e) => { const p = deal(s, ev.t!)!.proj!; p.effort = Math.round(p.effort * 1.1); p.planM = (p.planM || 1) + 1; e.rp(1); return 'tell'; },
-      absorb: (s, ev) => { const p = deal(s, ev.t!)!.proj!; p.effort = Math.round(p.effort * 1.2); p.ot = true; s.team.filter((x) => x.as === ev.t).forEach((x) => mor(x, -8)); return 'absorb'; },
+      absorb: (s, ev) => { const p = deal(s, ev.t!)!.proj!; const was = p.effort; p.effort = Math.round(was * 1.2); p.rework = num(p.rework) + p.effort - was; p.ot = true; s.team.filter((x) => x.as === ev.t).forEach((x) => mor(x, -8)); return 'absorb'; },
       cut: (s, ev) => { const p = deal(s, ev.t!)!.proj!; p.effort = Math.round(p.effort * 1.1); p.debt = num(p.debt) + 6; return 'cut'; },
     },
   },
@@ -395,14 +406,38 @@ export function xevTable(state: () => GameState, env: EventEnv): Record<string, 
 /** The team is worn out: needs a team, an empty company has no morale (review 2026-12-22 LG-26). Not again for 3 months (PH-01). */
 export const burnoutDue = (s: GameState): boolean => s.month - ((s.evSeen as Record<string, number> | undefined)?.burnout ?? -9) >= 3 && s.team.length > 0 && s.team.reduce((a, p) => a + p.m, 0) / s.team.length < 50;
 
+/** Chance that 20% more pay keeps someone who resigned: morale, and how close the new pay is to the market (audit 2026-12-25 PH2-01). */
+export const counterChance = (s: GameState, p: Employee): number => clamp(0.2 + p.m / 160, 0.25, 0.8) * Math.min(1, (p.s * 1.2) / marketSalary(p, s.month));
+
 /** Chance that a poached employee stays: a raise works more often than a talk, both depend on morale (M16). */
 export const stayChance = (v: 'counter' | 'talk', morale: number): number =>
   v === 'counter' ? clamp(0.5 + morale / 200, 0.55, 0.95) : clamp(0.3 + morale / 200, 0.35, 0.8);
 
+/** What the investor puts in per round, and the paid-up capital above which SME tax rates end. */
+export const INVEST = 1_000_000;
+const SME_CAPITAL = 5_000_000;
+/**
+ * More money from the investor depends on the last half year: a profit, or revenue up by a fifth on
+ * the half year before, and at most one round a year. The price follows what the company earns
+ * (audit 2026-12-25 FN2-01: it was 1M for 10% at every meeting, whatever the results).
+ */
+export function investorOffer(s: GameState, client: EventEnv['client']): { ok: boolean; why: 'weak' | 'recent'; pre: number; share: number } {
+  const H = s.hist as HistRow[], sum = (h: HistRow[], f: (x: HistRow) => number) => h.reduce((a, x) => a + f(x), 0);
+  const now = H.slice(-6), before = H.slice(-12, -6), rev = sum(now, (x) => x.rev), pf = rev - sum(now, (x) => x.cost), old = sum(before, (x) => x.rev);
+  const recent = s.month - (num(s.raiseM) || -99) < 12, year = 12 / Math.max(1, now.length);
+  const pre = Math.max(3_000_000, rev * year + Math.max(0, pf) * year * 4, balanceSheet(s, client).eq);
+  return { ok: !recent && rev > 0 && (pf > 0 || (before.length >= 6 && old > 0 && rev >= old * 1.2)), why: recent ? 'recent' : 'weak', pre, share: INVEST / (pre + INVEST) };
+}
+
 /** Headline and body of a base event (poach names the person being poached, burnout the most worn out one). */
-export function baseText(s: GameState, k: string): { h: string; b: string } | null {
+export function baseText(s: GameState, k: string, client?: EventEnv['client']): { h: string; b: string; o?: Opt[] } | null {
   const t = EVENTS.base[k];
   if (!t) return null;
+  if (k === 'investor' && client) {
+    const x = investorOffer(s, client), v = { pct: Math.round(x.share * 100), pre: Math.round(x.pre / 1e5) / 10 };
+    const hint = (o: Opt): Opt => (o[0] !== 'raise' ? o : [o[0], fill(o[1], v), o[2], o[3] + (paidUpCapital(s) + INVEST > SME_CAPITAL ? t.w!.cap! : '')]);
+    return { h: t.h!, b: x.ok ? fill(t.b!, v) : t.w![x.why]!, o: t.o.filter((o) => x.ok || o[0] !== 'raise').map(hint) };
+  }
   const p = k === 'burnout' ? s.team.reduce<Employee | undefined>((lo, x) => (!lo || x.m < lo.m ? x : lo), undefined) : s.team.find((x) => x.id === s.poachId);
   const name = p?.n ?? t.w?.anon ?? '';
   return { h: fill(t.h!, { name }), b: fill(t.b!, { name }) };
@@ -431,7 +466,12 @@ export function baseEvent(s: GameState, k: string, v: string, e: EventEnv): stri
     case 'investor':
       e.learn('dilution');
       if (v === 'honest') { e.repAdj(3, 'bank', w.honest!); if (!s.leads.length) return R('honest.no'); e.addLead(String(s.leads[0])); return R('honest'); }
-      if (v === 'raise') { s.cash += 1000000; s.capIn = num(s.capIn) + 1000000; s.equity = Math.min(0.9, s.equity + (1 - s.equity) * 0.1); return R('raise'); }
+      if (v === 'raise') {
+        const x = investorOffer(s, e.client);
+        if (!x.ok) return w[x.why]!;
+        s.cash += INVEST; s.capIn = num(s.capIn) + INVEST; s.raiseM = s.month; s.equity = Math.min(0.9, s.equity + (1 - s.equity) * x.share);
+        return R('raise', { pct: Math.round(x.share * 100) });
+      }
       e.repAdj(-8, 'bank', w.spin!); return R('spin');
     case 'pdpa':
       e.learn('pdpa');

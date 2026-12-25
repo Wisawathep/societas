@@ -4,8 +4,9 @@
 // the same order and with the same RNG draws. Text lives in src/content/hr.json.
 import { clamp, type Rng } from './rng';
 import { randInt } from './month';
+import { funds } from './finance';
 import { severanceMonths } from './tax';
-import { marketSalary, wageIndex } from './people';
+import { MONTH_XP, marketSalary, wageIndex } from './people';
 import { wantLine } from './careers';
 import { repSegment } from './reputation';
 import type { Employee, GameState } from './state';
@@ -139,7 +140,7 @@ export function oneOnOne(s: GameState, p: Employee, v: string, money: (n: number
   let dm = 0, fit = 50, msg = '';
   if (v === 'pay') { p.s = ms; dm = 4; fit = p.m < 50 && p.s < ms * 0.9 ? 70 : 55; msg = fill(O.pay!.r, { name: p.n, ms: money(ms) }); learn('herzberg'); }
   if (v === 'chal') { const ok = p.k >= 4 || (!p.as && p.k >= 3); dm = ok ? 10 : -3; fit = ok ? 90 : 30; msg = fill(ok ? O.chal!.r : O.chal!.r2!, { name: p.n }); learn('drive'); }
-  if (v === 'coach') { const ok = p.k <= 3; dm = ok ? 7 : 1; p.xp = (Number(p.xp) || 0) + (ok ? 3 : 1); fit = ok ? 90 : 40; msg = fill(ok ? O.coach!.r : O.coach!.r2!, { name: p.n }); }
+  if (v === 'coach') { const ok = p.k <= 3; dm = ok ? 7 : 1; p.xp = (Number(p.xp) || 0) + (ok ? MONTH_XP - 1 : 1); p.xpC = s.month; fit = ok ? 90 : 40; msg = fill(ok ? O.coach!.r : O.coach!.r2!, { name: p.n }); }
   if (v === 'support') { if (ot) ot.proj!.ot = false; const ok = !!ot || p.m < 50; dm = ok ? 8 : 2; fit = ok ? 85 : 45; msg = fill(ok ? O.support!.r : O.support!.r2!, { name: p.n }); }
   p.m = clamp(p.m + dm, 0, 100);
   return { dm, fit, msg };
@@ -150,6 +151,7 @@ export function oneOnOne(s: GameState, p: Employee, v: string, money: (n: number
 /** Raise r% (rounded to 100 baht) and a bonus of b months; morale from both; bonus fades over 3 months. */
 export function annualPay(s: GameState, r: number, b: number, xcost: (label: string, a: number) => void, learn: (k: string) => void) {
   const pay = s.team.reduce((a, p) => a + p.s, 0);
+  if (pay * b > funds(s)) b = 0; // a bonus the company cannot pay is not given (audit 2026-12-25 FN2-05)
   for (const p of s.team) {
     p.s = Math.round((p.s * (1 + r / 100)) / 100) * 100;
     const m = clamp(p.m + (HR.annual.raiseMorale[String(r)] || 0), 0, 100);

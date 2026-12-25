@@ -7,7 +7,7 @@ import { CARDS } from '../../src/content/cards';
 
 const seg = { govs: 'ภาครัฐ', sme: 'ธุรกิจ SME', corp: 'บริษัทขนาดกลาง-ใหญ่' };
 const co: QuizCompany = { gm: 40, costPt: 18000, seg };
-const s = (x: object = {}) => ({ month: 5, cash: 1_000_000, loan: 0, profile: { office: 'cowork' }, team: [{ id: 'a', n: 'ก', r: 'Junior Developer', k: 2, s: 40000, m: 70 }], mkt: { govs: 1, sme: 1.2, corp: 1 }, quiz: [], ...x }) as unknown as GameState;
+const s = (x: object = {}) => ({ month: 5, cash: 1_000_000, loan: 0, deals: [], profile: { office: 'cowork' }, team: [{ id: 'a', n: 'ก', r: 'Junior Developer', k: 2, s: 40000, m: 70 }], mkt: { govs: 1, sme: 1.2, corp: 1 }, quiz: [], ...x }) as unknown as GameState;
 const text = (k: string) => QUIZ.find((q) => q.k === k)!;
 
 describe('monthly quiz', () => {

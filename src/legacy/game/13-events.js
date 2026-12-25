@@ -2,7 +2,7 @@
 function runEvent(){
  if(S.over){S.event=null;S.evPend=null;return}const e=S.event;if(!e)return;S.event=null;
  if(XEV[e.k]){const X=XEV[e.k];let h,b;try{h=X.h(e);b=X.b(e)}catch(err){return showQueue()}S.evCur=e;S.evShown=e;modal('',{k:'event',ek:e.k,mail:evMail(e,h,b),h,b,opts:X.o,card:X.card[0]});return}
- const bt=ENGINE.baseText(S,e.k),E=bt&&{...ENGINE.EVENTS.base[e.k],...bt};
+ const bt=ENGINE.baseText(S,e.k,id=>CLIENTS[id]),E=bt&&{...ENGINE.EVENTS.base[e.k],...bt};
  if(!E)return;e.card=E.card;S.evShown=e;
  modal('',{k:'event',ek:e.k,mail:evMail(e,E.h,E.b),h:E.h,b:E.b,opts:E.o,card:E.card});
 }

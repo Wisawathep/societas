@@ -4,7 +4,7 @@
 // block is a no-op and the remaining differences can only come from the finance port.
 import { describe, expect, it } from 'vitest';
 import { legacy } from './oracle';
-import { closeFinance, forecast, burn, outflow, type HistRow } from '../../src/engine/finance';
+import { closeFinance, forecast, burn, monthlyCosts, outflow, type HistRow } from '../../src/engine/finance';
 import { fresh, type GameState } from '../../src/engine/state';
 import { mulberry32, type Rng } from '../../src/engine/rng';
 
@@ -113,7 +113,9 @@ describe('finance month close matches legacy endMonth', () => {
       s.ma = [{ id: 'clinic', fee: 20000, pts: 1, until: 16 }];
       L.setS(clone(s));
       expect(burn(s)).toBeCloseTo(L.burn(), 6);
-      expect(outflow(s)).toBeCloseTo(L.outflow(), 6);
+      // the runway also counts courses, investments, AI tools and OD interest now (audit 2026-12-25 FN2-03)
+      const extra = monthlyCosts(s).filter(([l]) => ['ค่าคอร์สฝึกอบรม', 'ดอกเบี้ย OD', 'ลงทุนสินค้า', 'สถาบันอบรม'].includes(l)).reduce((a, x) => a + x[1], 0);
+      expect(outflow(s)).toBeCloseTo(L.outflow() + extra, 6);
       // the forecast now also counts e-WHT, input VAT and known tax/audit/OD payments (review
       // logic.md L4), so it is checked in tests/engine/finance.test.ts instead of against legacy
     }

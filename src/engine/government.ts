@@ -16,7 +16,11 @@ export function moveBond(s: GameState, lines: Line[], amount: number, label: str
 
 /** Yearly fee of the state guarantee (TCG) behind the overdraft (review logic.md L1). */
 export function odGuaranteeFee(s: GameState, c: MonthClose) {
+  const fee = odGuarantee(s, s.month);
+  if (fee) expense(s, c, 'ค่าธรรมเนียม บสย. ค้ำประกัน OD รายปี', fee);
+}
+/** That fee in month m, 0 outside the anniversary. */
+export function odGuarantee(s: GameState, m: number): number {
   const from = num(s.tcgM);
-  if (from && s.od && s.month > from && (s.month - from) % 12 === 0)
-    expense(s, c, 'ค่าธรรมเนียม บสย. ค้ำประกัน OD รายปี', Math.round(CFG.OD_LIMIT * 0.0175));
+  return from && s.od && m > from && (m - from) % 12 === 0 ? Math.round(CFG.OD_LIMIT * 0.0175) : 0;
 }

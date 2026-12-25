@@ -31,6 +31,8 @@ export interface Project {
   wait?: number; cost?: number; debt?: number; rec?: number; ms?: number[]; msM?: Record<number, number>;
   /** Instalments that failed the client's acceptance test once: billed when the rework is done. */
   fix?: number[];
+  /** Work that only repairs our own mistakes: never billed on a T&M contract. */
+  rework?: number;
   hd?: number[]; bc?: number; ds?: number; [k: string]: unknown;
 }
 export interface Deal {
@@ -138,7 +140,7 @@ export function addReceivable(s: GameState, d: Deal, c: Client, pct: number, lab
 export const isMilestone = (r: Receivable) => r.l.includes(': งวดที่ ');
 
 /** Payment milestones after the deposit: [share of the work, share of the price]. */
-const milestones = (d: Deal, c: Client): [number, number][] => {
+export const milestones = (d: Deal, c: Client): [number, number][] => {
   const t = TERMS[d.term ?? ''] ?? { d: 0, m: 0.4, f: 0.3 };
   return c.type === 'gov' ? [[0.33, 0.3], [0.66, 0.4], [1, 0.3]] : [[0.5, t.m], [1, t.f]];
 };
@@ -202,7 +204,10 @@ function billTimeAndMaterial(s: GameState, d: Deal, cl: Client, lines: MonthClos
   const p = d.proj!, e0 = n(p.e0);
   if (d.type !== 'tm' || !e0 || p.tm || vatIncluded(cl)) return;
   p.tm = 1;
-  const crs = ((d.crs as { e?: number }[] | undefined) ?? []).reduce((a, x) => a + n(x.e), 0), share = Math.min(TM_CAP, (p.effort - e0 - crs) / e0);
+  // change requests have their own price (one put off added no work), and the client does not pay
+  // for our own mistakes (audit 2026-12-25 FN2-04)
+  const crs = ((d.crs as { e?: number; v?: string }[] | undefined) ?? []).reduce((a, x) => a + (x.v === 'later' ? 0 : n(x.e)), 0);
+  const share = Math.min(TM_CAP, (p.effort - e0 - crs - n(p.rework)) / e0);
   if (share <= 0.005) return;
   addReceivable(s, d, cl, share, 'งานเพิ่มตามเวลาจริง (T&M)', s.month + (cl.pay || 1));
   d.crV = n(d.crV) + d.price * share;
@@ -322,7 +327,8 @@ export function runProjects(s: GameState, c: MonthClose, e: ProjectEnv): { act: 
     if (p.done >= p.effort && misfit(d) && !p.redo) {
       p.redo = 1;
       if (e.rng() < 1 - d.fit!) {
-        p.effort = Math.round(p.effort * 1.4);
+        const was = p.effort;
+        p.effort = Math.round(was * 1.4); p.rework = n(p.rework) + p.effort - was;
         lines.push([`${e.projName(d.id)}: ลูกค้าทดลองใช้แล้วยังแก้ Pain จริงไม่ได้ ขอแก้งานก่อนตรวจรับ งานเพิ่ม 40% โดยไม่ได้เงินเพิ่ม`, 0]);
         learn('jtbd');
       }
@@ -339,7 +345,7 @@ export function runProjects(s: GameState, c: MonthClose, e: ProjectEnv): { act: 
         // a private client accepts, and is billed, once the rework is done (audit 2026-12-24 FN-11)
         if (fail && !gov) {
           const x = Math.max(1, Math.round(p.effort * PRIVATE.rework));
-          p.effort += x; (p.fix = p.fix || []).push(i);
+          p.effort += x; p.rework = n(p.rework) + x; (p.fix = p.fix || []).push(i);
           lines.push([`${e.projName(d.id)}: ตรวจรับงวด ${i + 1} ไม่ผ่าน ต้องแก้ก่อนวางบิล งานเพิ่ม ${x} แต้มโดยไม่ได้เงินเพิ่ม (เกณฑ์ตรวจรับใน Kick-off, UAT และ QA ช่วยลดโอกาสนี้)`, 0]);
           learn('uat');
           return;
@@ -397,6 +403,15 @@ export const carePoints = (effort: number): number => Math.round(clamp(effort * 
 /** The scope sold did not solve the client's real problem. */
 export const misfit = (d: Deal) => d.fit !== undefined && d.fit < FIT_OK;
 
+/**
+ * Bugs a client expects in a delivery (a tenth of the work points, at least 3). Past that every bug
+ * costs quality, reputation and repair time (audit 2026-12-25 PH2-02: 36 bugs still made a fan).
+ */
+export function bugHarm(effort: number, bug: number): { q: number; rep: number; pts: number } {
+  const over = Math.max(0, bug - Math.max(3, effort * 0.1));
+  return { q: over * 2, rep: Math.min(5, bug) + Math.min(10, over * 0.5), pts: Math.max(Math.min(3, 1 + bug / 4), bug * 0.25) };
+}
+
 /** Project finished: bond back, code library, actual GM, post-delivery bugs, warranty or MA offer, reputation, portfolio. */
 function deliver(s: GameState, c: MonthClose, e: ProjectEnv, d: Deal, cl: Client, p: Project) {
   const lines = c.lines, learn = learnOf(c, e);
@@ -425,10 +440,11 @@ function deliver(s: GameState, c: MonthClose, e: ProjectEnv, d: Deal, cl: Client
     ma.push({ id: d.id, fee: 0, pts: carePoints(p.effort), until: s.month + n(d.freeMa), w: true });
     lines.push([`${e.projName(d.id)}: เริ่มดูแลระบบฟรี ${d.freeMa} เดือนตามที่แถมไว้ (กันคน ${carePoints(p.effort)} แต้มงาน/เดือน)`, 0]);
   }
-  const bug = Math.round(p.debt || 0);
+  const bug = Math.round(p.debt || 0), harm = bugHarm(p.effort, bug);
   if (bug > 0) {
-    ma.push({ id: d.id, fee: 0, pts: Math.min(3, 1 + bug / 4), until: s.month + 2, w: true, bug: true });
-    e.repAdj(-Math.min(5, bug), d.id, 'พบบั๊กหลังส่งมอบ: ' + cl.name);
+    p.q = clamp(p.q - harm.q, 20, 100);
+    ma.push({ id: d.id, fee: 0, pts: harm.pts, until: s.month + 2, w: true, bug: true });
+    e.repAdj(-harm.rep, d.id, 'พบบั๊กหลังส่งมอบ: ' + cl.name);
     lines.push([`พบบั๊กหลังส่งมอบ ${bug} จุด (${p.raw ? 'มีงาน AI ที่ปล่อยโดยไม่ตรวจ' : p.ctl || p.ai ? 'การตรวจงานยังไม่พอ' : 'ทีมไม่มี QA ทดสอบ'}) ต้องแก้ฟรี 2 เดือน`, 0]);
   }
   if (cl.type.startsWith('gov')) {

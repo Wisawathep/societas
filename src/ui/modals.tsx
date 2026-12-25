@@ -178,8 +178,8 @@ export type ModalView =
   | { k: 'newClient'; ai: boolean; name: string; opening: string; type: string; budget: number; rules: string[] }
   | { k: 'oneOnOne'; id: string; name: string; month: string; concerns: string[]; flight: 1 | 2 | 3; opts: [v: string, l: string, h: string][] }
   | { k: 'ooResult'; msg: string; dm: number; fit: number }
-  | { k: 'fire'; name: string; ten: number; sev: number; tot: number }
-  | { k: 'annual'; y: number; pf: number; rows: [l: string, v: string, pv?: string | number | false | null][]; bsc: [string, string][]; planRev: number; avgRev: number; pay: number; raise: [number, string, string][]; bonus: [number, string, string][]; bonusDefault: number }
+  | { k: 'fire'; name: string; ten: number; sev: number; tot: number; has: number }
+  | { k: 'annual'; y: number; pf: number; rows: [l: string, v: string, pv?: string | number | false | null][]; bsc: [string, string][]; planRev: number; avgRev: number; pay: number; raise: [number, string, string][]; bonus: [number, string, string][]; bonusDefault: number; has: number }
   | { k: 'annualDone'; y: number; r: number; b: number; bonusAmt: number; newPay: number; lossBonus: boolean }
   | { k: 'proposal'; id: string; name: string; type: string; budget: number; cp: number; oh: number; tv: number; gm: number; opts: { id: string; name: string; effort: number; need?: boolean }[]; /** What the CEO knows, for the warnings (none in blind mode). */ tips?: { pain: boolean; value: boolean } | null }
   | { k: 'propLost'; who: string; known: number; total: number; rival: string; compWin: number; price: number }
@@ -500,6 +500,7 @@ export function View({ v }: { v: ModalView }) {
           <p>อายุงาน {v.ten} เดือน · ค่าชดเชยตามกฎหมาย {v.sev ? Math.round(v.sev * 30) + ' วัน' : 'ยังอยู่ในช่วงทดลองงาน ไม่ครบ 120 วัน ไม่ต้องจ่าย'} · ค่าจ้างเดือนนี้ 1 เดือน · ค่าจ้างแทนการบอกกล่าวล่วงหน้าอีก 1 งวด (ม.17: แจ้งเดือนนี้มีผลสิ้นเดือนหน้า)</p>
           <p className="big">{baht(v.tot)}</p>
           <p className="note">ทีมที่เหลือจะเสียขวัญกำลังใจ</p>
+          {v.tot > v.has ? <p className="warn">เงินสดกับวงเงิน OD รวมกันมีแค่ {baht(v.has)} ไม่พอจ่ายก้อนนี้ ถ้าเลิกจ้างตอนนี้ เงินสดจะติดลบ และถ้าสิ้นเดือนยังไม่พอ เกมจะจบ</p> : null}
           <div className="acts"><button className="pri" id="fGo">ยืนยันเลิกจ้าง</button><button data-act="close">ยกเลิก</button></div>
         </>
       );
@@ -522,7 +523,7 @@ export function View({ v }: { v: ModalView }) {
           <p className="note">เงินเดือนรวมตอนนี้ {baht(v.pay)}/เดือน · Mercer คาดค่าเฉลี่ยการขึ้นเงินเดือนในไทยปี 2569 ราว 5.2%</p>
           <div className="choices">{v.raise.map(([x, t, d]) => <label key={x}><input type="radio" name="aRaise" value={x} defaultChecked={x === 5} /><b>{t}</b><span>+{baht(v.pay * x / 100)}/เดือน · {d}</span></label>)}</div>
           <h3>โบนัสสิ้นปี</h3>
-          <div className="choices">{v.bonus.map(([x, t, d]) => <label key={x}><input type="radio" name="aBonus" value={x} defaultChecked={x === v.bonusDefault} /><b>{t}</b><span>{baht(v.pay * x)} · {d}</span></label>)}</div>
+          <div className="choices">{v.bonus.map(([x, t, d]) => <label key={x}><input type="radio" name="aBonus" value={x} defaultChecked={x === v.bonusDefault} disabled={v.pay * x > v.has} /><b>{t}</b><span>{baht(v.pay * x)} · {v.pay * x > v.has ? 'เงินที่มีไม่พอจ่าย' : d}</span></label>)}</div>
           <p className="note">โบนัสเป็นเงินออกครั้งเดียว ขวัญดีขึ้นชั่วคราวราว 3 เดือนแล้วจางไป ส่วนการขึ้นเงินเดือนเป็นต้นทุนถาวรทุกเดือนต่อจากนี้ เดือนนี้ปรับแผนกลยุทธ์ได้โดยไม่เสียแต้มเวลา</p>
           <button className="pri" data-act="annualdo">ยืนยันงบปีหน้า</button>
         </>

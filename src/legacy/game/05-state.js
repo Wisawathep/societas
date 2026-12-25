@@ -39,6 +39,6 @@ const odRate=()=>ENGINE.odRate(S);
 const avgM=()=>ENGINE.avgMorale(S);
 // A cost paid between month ends: cash leaves now, the expense joins this month's P&L and tax
 // base at endMonth (review logic.md H3). paid=1 when the cash was already handled by the caller.
-function xcost(label,a,paid){a=Math.round(a);if(!a)return;if(!paid)S.cash-=a;(S.pend=S.pend||[]).push([label,a])}
+const xcost=(l,a,p)=>ENGINE.payNow(S,l,a,p);
 const spend=n=>{if(S.over){toast('เกมจบแล้ว ดูผลได้ที่หน้าบริษัท');return false}if(S.ap<n){toast('แต้มเวลาไม่พอเดือนนี้');return false}S.ap-=n;return true};
 
