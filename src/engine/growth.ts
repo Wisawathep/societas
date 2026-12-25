@@ -5,10 +5,15 @@ import { expense, type MonthClose } from './finance';
 import type { Rng } from './rng';
 import type { GameState } from './state';
 
-export interface Growth { k: string; m: number; seg?: string | null; mrr?: number }
+export interface Growth { k: string; m: number; seg?: string | null; mrr?: number; fit?: number }
 
-/** Own SaaS product: monthly investment before launch, months of it, share of income that goes to cloud and support. */
-export const SAAS = { invest: 80_000, months: 6, cloud: 0.2 };
+/**
+ * Own SaaS product: monthly investment before launch, months of it, chance nobody buys it at launch,
+ * first month's income, share of income that goes to cloud and support. New customers and churn per
+ * month are ranges [from, width], and so is how well the product fits, known only by its growth; a weak market brings fewer customers but churn stays (audit
+ * 2026-12-25 FN2-06: it never lost money. Estimates, no market source).
+ */
+export const SAAS = { invest: 80_000, months: 6, fail: 0.3, start: 20_000, cloud: 0.35, gain: [0.03, 0.11], churn: [0.03, 0.05], fit: [0.5, 0.8] } as const;
 /** Training school: set-up cost for 3 months, then monthly fixed cost, share of income paid to trainers, chance to fail. */
 export const SCHOOL = { setup: 70_000, months: 3, fixed: 30_000, trainers: 0.2, start: 45_000, max: 160_000, fail: 0.03 };
 
@@ -25,9 +30,14 @@ export function growthMonth(s: GameState, c: MonthClose, rng: Rng) {
   const age = s.month - g.m;
   if (g.k === 'pdev') {
     if (age < SAAS.months) { expense(s, c, `ลงทุนพัฒนาสินค้า SaaS (เดือนที่ ${age + 1}/${SAAS.months})`, SAAS.invest); return; }
-    if (!g.mrr) { g.mrr = 15_000; c.lines.push(['เปิดตัวสินค้า SaaS ได้ลูกค้ากลุ่มแรก', 0]); c.learn.push('mrr'); }
-    else {
-      const up = ((s.mkt as Record<string, number> | undefined)?.sme || 1) * (0.06 + rng() * 0.12) - (0.03 + rng() * 0.03);
+    if (!g.mrr) {
+      if (rng() < SAAS.fail) {
+        c.lines.push(['เปิดตัวสินค้า SaaS แล้วแทบไม่มีคนจ่ายเงิน ต้องปิดโครงการ เงินที่ลงไปแล้วเป็น Sunk cost', 0]);
+        c.learn.push('sunk'); s.growth = null; return;
+      }
+      g.mrr = SAAS.start; g.fit = SAAS.fit[0] + rng() * SAAS.fit[1]; c.lines.push(['เปิดตัวสินค้า SaaS ได้ลูกค้ากลุ่มแรก', 0]); c.learn.push('mrr');
+    } else {
+      const up = ((s.mkt as Record<string, number> | undefined)?.sme || 1) * (g.fit ?? 1) * (SAAS.gain[0] + rng() * SAAS.gain[1]) - (SAAS.churn[0] + rng() * SAAS.churn[1]);
       g.mrr = Math.max(0, Math.min(400_000, g.mrr * (1 + up)));
     }
     const r = Math.round(g.mrr);

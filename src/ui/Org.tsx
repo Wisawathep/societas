@@ -111,7 +111,7 @@ export function OrgLevel() {
         {next.map((x) => <span key={x.t}>{x.ok ? '✓' : '○'} {x.t}</span>)}
       </div>
       <h3>ระบบงานของบริษัท</h3>
-      <p className="note">ทุกระบบต้องมีเจ้าของ คนหนึ่งดูแลได้ {MAX_OWNED} ระบบ เดือนไหนทำตามจะติดมากขึ้น เดือนไหนไม่ทำจะถอย แต่ละระบบใช้เวลาทีม {s.team.length <= SMALL_TEAM ? `2% เพราะทีมไม่เกิน ${SMALL_TEAM} คน` : '1%'}{n ? ` ตอนนี้รวม ${pct(processOverhead(s))}` : ''}</p>
+      <p className="note">ทุกระบบต้องมีเจ้าของ คนหนึ่งดูแลได้ {MAX_OWNED} ระบบ เดือนไหนทำตามจะติดมากขึ้น เดือนไหนไม่ทำจะถอย แต่ละระบบใช้เวลาทีม {s.team.length <= SMALL_TEAM ? `2% เพราะทีมไม่เกิน ${SMALL_TEAM} คน` : '1%'} ในช่วงแรก และเหลือหนึ่งในห้าเมื่อติดเป็นนิสัย{n ? ` ตอนนี้รวม ${pct(processOverhead(s))}` : ''}</p>
       <div className="ogrid">{PROCESSES.map((k) => <ProcessRow key={k} s={s} k={k} />)}</div>
       <div className="acts"><button className="sm" data-act="card" data-id="cmmi">หลักคิด</button></div>
     </section>

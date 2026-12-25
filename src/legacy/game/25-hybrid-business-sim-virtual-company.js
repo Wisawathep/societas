@@ -142,7 +142,7 @@ function fiveDo(){const seg=$('ffSeg').value,r=FF.map(([k])=>+$('ff-'+k).value);
  modal('',{k:'five',seg:SEGN[seg],sc,attr,rows:FF.map(([k,l],i)=>[l,A[k][1],LV[r[i]],LV[A[k][0]],A[k][0]===r[i]])})}
 const GROWTH={pen:['เจาะตลาดเดิม (Market Penetration)','ขายลูกค้ากลุ่มเดิมให้มากขึ้น โอกาสลูกค้าติดต่อเข้ามา +8% โตช้าเมื่อตลาดอิ่มตัว','ต่ำ'],
  mdev:['ขยายตลาดใหม่ (Market Development)','เลือกลูกค้ากลุ่มใหม่ 1 กลุ่ม กลุ่มนั้นติดต่อมาบ่อยขึ้นมาก แต่ 6 เดือนแรกยังไม่มีผลงานอ้างอิง โอกาสปิดดีล −5%','กลาง'],
- pdev:['พัฒนาสินค้าของตัวเอง (Product Development)','ลงทุนสร้าง SaaS เดือนละ 80,000 บาท 6 เดือน จากนั้นมีรายได้รายเดือน (MRR) ที่โตหรือหดตามตลาด SME','สูง'],
+ pdev:['พัฒนาสินค้าของตัวเอง (Product Development)','ลงทุนสร้าง SaaS เดือนละ 80,000 บาท 6 เดือน ราว 3 ใน 10 เปิดตัวแล้วไม่มีคนซื้อ ที่เหลือมีรายได้รายเดือน (MRR) โตหรือหดตามตลาด SME','สูง'],
  div:['กระจายธุรกิจ (Diversification)','เปิดสถาบันอบรมไอที ลงทุนเดือนละ 70,000 บาท 3 เดือน จากนั้นรายได้ขึ้นลงตามคนสมัคร มีค่าสถานที่และผู้สอนทุกเดือน และอาจต้องปิดตัว แต้มเวลาเหลือ 9 ทุกเดือน','สูง']};
 function growthDo(){const k=document.querySelector('input[name=gw]:checked')?.value,tg=$('gwSeg')?.value,why=($('gwWhy')?.value||'').trim();if(!k)return toast('เลือกทิศทางก่อน');if(S.growth&&S.growth.k===k&&(k!=='mdev'||S.growth.seg===tg))return toast('ทิศทางนี้คือแผนปัจจุบันอยู่แล้ว');if(!spend(2))return;
  if(S.growth&&S.growth.k==='pdev'&&k!=='pdev')log('หยุดพัฒนาสินค้า SaaS เงินที่ลงไปแล้วคือ Sunk cost');

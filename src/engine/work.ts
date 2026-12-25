@@ -3,7 +3,7 @@
 // A project where the player never chose anything works exactly as before: no AI, and a colleague
 // checks everything ("standard"), which is the 1.0 all numbers here are relative to.
 import { clamp } from './rng';
-import { projectV, qaCapacity, type Client, type Deal, type Project } from './projects';
+import { projectV, testedV, type Client, type Deal, type Project } from './projects';
 import type { Employee, GameState } from './state';
 import workJson from '../content/work.json';
 
@@ -31,8 +31,8 @@ export const AI_WORK = {
   boost: [0, 0.25, 0.6], share: [0, 0.35, 0.7],
   /** Tools per person and month: a ~$20 seat, or a ~$125 seat (list prices, November 2026). */
   fee: [0, 700, 4_000],
-  /** Defects per point of AI output: read by its author only, by a colleague, by an independent tester, or shipped without review (audit 2026-12-25 PH2-02). */
-  leak: [0.1, 0.03, 0.008], raw: 0.22,
+  /** Defects per point of AI output: read by its author only, by a colleague, by an independent tester, or shipped without review (audit 2026-12-25 PH2-02). Of what ships unreviewed only `rawYield` counts as progress: the rest is written again later (BL2-02). */
+  leak: [0.1, 0.03, 0.008], raw: 0.4, rawYield: 0.4,
   /** Points reviewed per month and skill level, by role. */
   review: {
     'Senior Developer': 0.6, 'QA Engineer': 0.5, 'System Analyst (SA)': 0.4, 'Business Analyst (BA)': 0.2, 'DevOps Engineer': 0.2, 'Junior Developer': 0.1, 'UX/UI Designer': 0.1,
@@ -76,6 +76,9 @@ export const planNeed = (plan: Plan, level: number) => mixSum(level, (i) => CHEC
 export const reviewCapacity = (s: GameState, d: Deal) =>
   members(s, d).reduce((a, p: Employee) => a + p.k * (0.6 + p.m / 250) * 1.6 * (p.h === s.month ? 0.5 : 1) * (AI_WORK.review[p.r] ?? 0), 0);
 
+/** An assistant helps beginners most and experts least (audit 2026-12-25 BL2-08; an estimate). */
+const helpShare = (s: GameState, d: Deal) => { const m = members(s, d); return m.length ? m.reduce((a, p) => a + (p.k <= 2 ? 1 : p.k === 3 ? 0.7 : 0.4), 0) / m.length : 1; };
+
 export interface AiMonth {
   /** Points finished: written by people, plus AI output that was reviewed or let through. */
   out: number;
@@ -92,25 +95,24 @@ export function aiMonth(s: GameState, d: Deal, level: number, v: number): AiMont
   const p = d.proj!, use = aiOf(d), queue = n(p.aiq);
   if (!use && !queue) return { out: v, made: 0, cap: 0, reviewed: 0, raw: 0, wait: 0 };
   const boost = AI_WORK.boost[use]! * (p.aiS === s.month ? 0.5 : 1); // the first month goes to learning the tools
-  const want = v * (1 + boost), left = Math.max(0, p.effort - p.done - n(p.wait) - queue), total = Math.min(want, left);
+  const want = v * (1 + boost * (use === 1 ? helpShare(s, d) : 1)), left = Math.max(0, p.effort - p.done - n(p.wait) - queue), total = Math.min(want, left);
   const made = total * AI_WORK.share[use]!;
   // time not spent making more goes to reviewing, so the queue always empties at the end
   const spare = want > 0 ? 1 - total / want : 0;
   const cap = v > 0 ? Math.max(1, reviewCapacity(s, d) * (1 + spare)) / planNeed(effectivePlan(s, d), level) : 0;
   const all = queue + made, reviewed = Math.min(all, cap), rest = all - reviewed;
   const raw = p.ship && v > 0 ? rest : 0;
-  return { out: total - made + reviewed + raw, made, cap, reviewed, raw, wait: rest - raw };
+  return { out: total - made + reviewed + raw * AI_WORK.rawYield, made, cap, reviewed, raw, wait: rest - raw };
 }
 
 /** Work points the project is expected to finish this month, with AI and its reviews. */
 export const deliveryV = (s: GameState, d: Deal, c: Client) => {
-  const v = aiMonth(s, d, projectRisk(d, c).level, projectV(s, d)).out;
   // with a QA on the team, work is only done once it is tested (audit 2026-12-24 PH-08)
-  return s.team.some((x) => x.as === d.id && x.r === 'QA Engineer') ? Math.min(v, qaCapacity(s, d)) : v;
+  return testedV(s, d, aiMonth(s, d, projectRisk(d, c).level, projectV(s, d)).out);
 };
 
 /** The project's speed with AI and its reviews in an ordinary month, however little work is left. */
-export const fullV = (s: GameState, d: Deal, c: Client) => aiMonth(s, { ...d, proj: { ...d.proj!, effort: 1e9 } }, projectRisk(d, c).level, projectV(s, d)).out;
+export const fullV = (s: GameState, d: Deal, c: Client) => testedV(s, d, aiMonth(s, { ...d, proj: { ...d.proj!, effort: 1e9 } }, projectRisk(d, c).level, projectV(s, d)).out);
 
 /** Points taken off (or added to) the quality an acceptance test looks at: weak or strong checks, and unreviewed AI output. */
 export function acceptanceShift(s: GameState, d: Deal, level: number): number {
@@ -118,10 +120,12 @@ export function acceptanceShift(s: GameState, d: Deal, level: number): number {
   return (p.ctl ? clamp((1 - planLeak(effectivePlan(s, d), level)) * 12, -12, 12) : 0) - Math.min(20, (n(p.raw) / p.effort) * 40);
 }
 
+/** Defects per point of people's own work for every 100% of extra leak (audit 2026-12-25 BL2-08: at 0.04 not checking paid better than checking). */
+const OWN_LEAK = 0.08;
 /** Defects added this month by weak checks and by AI output (people's own untested work is counted in runProjects). */
 export function newDefects(s: GameState, d: Deal, level: number, done: number, ai: AiMonth, tested: boolean): number {
   const leak = planLeak(effectivePlan(s, d), level);
-  return (done * 0.04 * Math.max(0, leak - 1) + ai.reviewed * aiLeak(effectivePlan(s, d), level) + ai.raw * AI_WORK.raw) * CHECK.severity[level]! * (tested ? 0.5 : 1);
+  return (done * OWN_LEAK * Math.max(0, leak - 1) + ai.reviewed * aiLeak(effectivePlan(s, d), level) + ai.raw * AI_WORK.raw) * CHECK.severity[level]! * (tested ? 0.5 : 1);
 }
 
 /** Monthly tool bill of a project. */

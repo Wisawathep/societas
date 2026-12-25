@@ -43,7 +43,7 @@ export function WorkControl({ d }: { d: Deal }) {
             }}>
               {WORK.ship.map((t, i) => <option key={i} value={i}>{t}</option>)}
             </select>
-            <span className="note">{p.ship ? 'เร็วขึ้น แต่ข้อผิดพลาดหลุดถึงลูกค้าได้ และตรวจรับยากขึ้น' : 'ปลอดภัยกว่า แต่งานกองอยู่ที่คนตรวจ'}</span>
+            <span className="note">{p.ship ? 'เร็วขึ้นเล็กน้อย เพราะงานที่ไม่ตรวจราว 6 ใน 10 ต้องเขียนใหม่ ข้อผิดพลาดหลุดถึงลูกค้าได้ และตรวจรับยากขึ้น' : 'ปลอดภัยกว่า แต่งานกองอยู่ที่คนตรวจ'}</span>
           </div>
           <div className="kv">
             <div><span>เดือนนี้ AI ผลิต</span><b>{m.made.toFixed(1)} แต้ม</b></div>

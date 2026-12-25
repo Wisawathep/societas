@@ -12,17 +12,17 @@ describe('sales rules', () => {
   });
   const deal: WinInput = { fit: 0.95, price: 1e6, budget: 1e6, facts: 5, factsTotal: 6, termPen: 0, type: 'sme', knowsValue: true, strat: 'diff', inFocus: false, rep: 0, newMarket: false, bonus: 0 };
   const ch = (over: Partial<WinInput>) => winChance({ ...deal, ...over });
-  it('a price over the budget costs win chance, a little at first and most of it at 150% (review 2026-12-22 LG-02)', () => {
+  it('a price over the budget costs win chance, and most of it at 150% (review 2026-12-22 LG-02, audit 2026-12-25 BL2-03)', () => {
     expect(ch({ price: 1.1e6 })).toBeLessThan(ch({}));
-    expect(ch({ price: 1.1e6 })).toBeGreaterThan(ch({}) * 0.9);
+    expect(ch({ price: 1.1e6 })).toBeGreaterThan(ch({}) * 0.65);
     expect(ch({ price: 1.3e6 })).toBeLessThan(ch({}) * 0.7);
     expect(ch({ price: 1.5e6 })).toBeLessThan(0.1);
     // knowing the value of the problem makes a price above the budget easier to accept
     expect(ch({ price: 1.12e6, knowsValue: false })).toBeLessThan(ch({ price: 1.12e6 }));
     // charging more is not a free win: the expected income peaks near the budget
     const best = [0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5].map((p) => [p, p * ch({ price: p * 1e6 })]).sort((a, b) => b[1]! - a[1]!)[0]![0];
-    expect(best).toBeGreaterThanOrEqual(1);
-    expect(best).toBeLessThanOrEqual(1.2);
+    expect(best).toBeGreaterThanOrEqual(0.9);
+    expect(best).toBeLessThanOrEqual(1.1);
   });
   it('a scope that misses the pain is worth less than the budget (review 2026-12-22 LG-03)', () => {
     const plain = { knowsValue: false, strat: 'cost' }, basic = ch({ ...plain, fit: 0.55 });

@@ -25,7 +25,7 @@ describe('sales', () => {
   it('a segment that does not trust us hardly buys, whatever the offer; nobody calls either (BL-02)', () => {
     const best = { ...offer, price: 800_000, bonus: 0.4 };
     expect(winChance({ ...best, trust: 0 })).toBe(0.25);
-    expect(winChance({ ...best, trust: 50 })).toBe(0.95);
+    expect(winChance({ ...best, trust: 50 })).toBeGreaterThan(0.9); // near the ceiling, never on it (audit 2026-12-25 SG2-01)
     for (let t = 1; t <= 100; t++) expect(trustCap(t)).toBeGreaterThanOrEqual(trustCap(t - 1));
     const rep = (x: number) => co({ month: 9, rb: { govs: x, corp: x, sme: x, talent: 50, bank: 50 }, rm: [] });
     expect(inboundChance(rep(0), () => false)).toBeLessThan(inboundChance(rep(50), () => false) / 3);

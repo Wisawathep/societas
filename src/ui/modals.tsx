@@ -167,7 +167,7 @@ const REFLECT = ['ทางนี้เสี่ยงหรือแก้ป�
 export type ModalView =
   | { k: 'card'; id: string }
   | { k: 'unlock'; id: string; more: number }
-  | { k: 'maOffer'; name: string; q: number; price: number }
+  | { k: 'maOffer'; name: string; q: number; price: number; /** Payroll cost per work point, and points a month of the plain contract and of the SLA. */ pt: number; pts: number[] }
   | { k: 'maWon'; fee: number }
   | { k: 'maLost' }
   | { k: 'odOffer'; early: boolean }
@@ -376,8 +376,8 @@ export function View({ v }: { v: ModalView }) {
           <h2><span className="ptitle">เสนอสัญญาดูแลระบบ (MA)</span></h2>
           <p>{v.name} ใช้ระบบจริงแล้ว คุณภาพงานตอนส่งมอบ {Math.round(v.q)}/100</p>
           <Options k="ma" opts={[
-            ['basic', 'MA มาตรฐาน 15% ต่อปี (แก้บั๊กในเวลาทำการ)', 'ต่ำ', 'ได้ ' + baht(v.price * .15 / 12) + '/เดือน กันคน 1 แต้มงาน/เดือน'],
-            ['sla', 'MA พร้อม SLA 20% ต่อปี (ตอบภายใน 4 ชม.)', 'กลาง', 'ได้ ' + baht(v.price * .2 / 12) + '/เดือน กันคน 2 แต้มงาน ถ้าระบบล่มแล้วแก้ไม่ทันโดนหักเงิน (มี DevOps ช่วยได้)'],
+            ['basic', 'MA มาตรฐาน 15% ต่อปี (แก้บั๊กในเวลาทำการ)', 'ต่ำ', 'ได้ ' + baht(v.price * .15 / 12) + '/เดือน กันคน ' + v.pts[0] + ' แต้มงาน/เดือน ค่าแรงราว ' + baht(v.pts[0]! * v.pt) + ' ถ้าไม่มีคนว่าง'],
+            ['sla', 'MA พร้อม SLA 20% ต่อปี (ตอบภายใน 4 ชม.)', 'กลาง', 'ได้ ' + baht(v.price * .2 / 12) + '/เดือน กันคน ' + v.pts[1] + ' แต้มงาน/เดือน ค่าแรงราว ' + baht(v.pts[1]! * v.pt) + ' ถ้าไม่มีคนว่าง และถ้าระบบล่มแล้วแก้ไม่ทันโดนหักเงิน (มี DevOps ช่วยได้)'],
             ['none', 'ไม่เสนอ ปล่อยให้ลูกค้าดูแลเอง', 'ต่ำ', 'ไม่มีรายได้ประจำ ทีมว่างไปทำงานใหม่ได้เต็มที่'],
           ]} />
           <Advisor card="ma" />

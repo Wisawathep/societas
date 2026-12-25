@@ -94,7 +94,9 @@ export const newcomer = (s: GameState, p: Employee, d: Deal) => {
 };
 /** QA testing capacity on a project (legacy `qaCap`). */
 export const qaCapacity = (s: GameState, d: Deal) =>
-  s.team.filter((x) => x.as === d.id && x.r === 'QA Engineer').reduce((a, x) => a + x.k * (0.6 + x.m / 250) * 1.6 * (x.h === s.month ? 0.5 : 1), 0) * 3;
+  s.team.filter((x) => x.as === d.id && x.r === 'QA Engineer').reduce((a, x) => a + x.k * (0.6 + x.m / 250) * 1.6 * (x.h === s.month ? 0.5 : 1), 0) * 3 * (d.proj?.ot ? 1.25 : 1); // testers do overtime too (audit 2026-12-25 PH2-08)
+/** Of `v` points of work, what is really finished: with a QA on the project it has to be tested first. */
+export const testedV = (s: GameState, d: Deal, v: number) => (s.team.some((x) => x.as === d.id && x.r === 'QA Engineer') ? Math.min(v, qaCapacity(s, d)) : v);
 
 /**
  * Work points a project gets this month (legacy `projV`), including the speed of its checks when the
@@ -117,7 +119,7 @@ export function projectV(s: GameState, d: Deal): number {
  * Share of the project teams' full speed that signed work needs to finish on time (1 = all of it),
  * before the quarter's split slows anything down; null without running projects.
  */
-export function contractNeed(s: GameState, speed: (d: Deal) => number = (d) => projectV(s, d)): number | null {
+export function contractNeed(s: GameState, speed: (d: Deal) => number = (d) => testedV(s, d, projectV(s, d))): number | null {
   const act = activeDeals(s).filter((d) => !d.paused);
   if (!act.length) return null;
   const left = (d: Deal) => Math.max(1, d.due ? d.due - s.month : (d.proj!.planM ?? 3) - (s.month - (d.proj!.start ?? s.month)));
@@ -304,7 +306,7 @@ export function runProjects(s: GameState, c: MonthClose, e: ProjectEnv): { act: 
       const fee = aiFee(s, d);
       if (fee) { expense(s, c, `ค่าเครื่องมือ AI (${e.projName(d.id)})`, fee); p.cost = (p.cost || 0) + fee; c.dc += fee; }
       if (ai.wait > 0.5) lines.push([`${e.projName(d.id)}: งานที่ AI ทำรอคนตรวจ ${Math.round(ai.wait)} แต้ม ทีมตรวจได้เดือนละ ${Math.round(ai.cap)} แต้ม (คอขวดย้ายมาที่การตรวจ)`, 0]);
-      if (ai.raw > 0.5) lines.push([`${e.projName(d.id)}: ปล่อยงาน AI ที่ยังไม่ได้ตรวจ ${Math.round(ai.raw)} แต้ม อาจมีข้อผิดพลาดหลุดถึงลูกค้า`, 0]);
+      if (ai.raw > 0.5) lines.push([`${e.projName(d.id)}: ปล่อยงาน AI ที่ยังไม่ได้ตรวจ ${Math.round(ai.raw)} แต้ม ส่วนใหญ่ใช้ไม่ได้ต้องเขียนใหม่ และอาจมีข้อผิดพลาดหลุดถึงลูกค้า`, 0]);
       if (ai.wait > 0.5 || ai.raw > 0.5) learn('aireview');
     }
     if (mem.some((x) => x.r === 'QA Engineer')) {
@@ -399,6 +401,8 @@ export const PRIVATE = { accept: -15, rework: 0.2, late: 0.4 };
  * for any size, so the warranty of a small job cost more than the job; audit 2026-12-24 PH-07, BL-03).
  */
 export const carePoints = (effort: number): number => Math.round(clamp(effort * 0.015, 0.2, 1) * 10) / 10;
+/** A maintenance contract sold: the same care, half as much again for an SLA (audit 2026-12-25 PH2-05, BL2-05: it took 1 or 2 points whatever the size, a loss on every small system). */
+export const maPoints = (effort: number, sla: boolean): number => Math.round(carePoints(effort) * (sla ? 1.5 : 1) * 10) / 10;
 
 /** The scope sold did not solve the client's real problem. */
 export const misfit = (d: Deal) => d.fit !== undefined && d.fit < FIT_OK;

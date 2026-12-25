@@ -3,7 +3,7 @@
 // negotiate / win, in the same order and with the same RNG draws. Text: src/content/negotiation.json.
 import { clamp, type Rng } from './rng';
 import { addCost, burn, outflow } from './finance';
-import { activeDeals, netPrice, projectV, segment, teamV, type Client, type Deal } from './projects';
+import { activeDeals, netPrice, projectV, testedV, segment, teamV, type Client, type Deal } from './projects';
 import { LIB, libStale } from './library';
 import { domainStart } from './domain';
 import { closeChance, weightedPipeline } from './sales';
@@ -49,8 +49,12 @@ export function tradeTerm(d: Deal, c: Client): string | null {
   const t = c.budget >= BIG_CLIENT ? '30/40/30' : '50/50';
   return (TERMS[String(d.term)]?.d ?? 0) < TERMS[t]!.d ? t : null;
 }
-/** Chance the client takes a trade; a refusal costs a 10% discount and brings nothing back. */
-export const TRADE_CHANCE = 0.75;
+/**
+ * Chance the client takes a trade. After a refusal the client gets the discount it asked for and we
+ * get nothing, or it leaves (audit 2026-12-25 SG2-02: a refusal cost 10% at most, so a trade always
+ * beat giving the discount).
+ */
+export const TRADE_CHANCE = 0.75, TRADE_LOST = 0.4;
 
 /** The CEO's options [key, label, risk, hint]; government buyers cannot trade a discount for a deposit. */
 export function negotiationOptions(s: GameState, d: Deal, c: Client, b: Batna): Opt[] {
@@ -76,7 +80,10 @@ export function negotiate(s: GameState, d: Deal, c: Client, v: string, rng: Rng,
   if (v === 'equity') { d.equity = d.price * 0.3; d.price *= 0.7; msg = R.equity!; }
   const dep = tradeTerm(d, c);
   if ((v === 'trade' && !isGov(c)) || v === 'scope') {
-    if (rng() >= clamp(TRADE_CHANCE + b().adj, 0.1, 0.95)) { d.price *= 0.9; msg = R['trade.no']!; }
+    if (rng() >= clamp(TRADE_CHANCE + b().adj, 0.1, 0.95)) {
+      if (rng() < TRADE_LOST) { d.stage = 'lost'; return { out: 'lost' }; }
+      const cut = Number(d.ask) || 0.15; d.price *= 1 - cut; msg = fill(R['trade.no']!, { pct: Math.round(cut * 100) });
+    }
     else if (v === 'scope') { d.price *= 0.9; d.scopeCut = 0.1; msg = R.scope!; }
     else { d.price *= 0.95; if (dep) d.term = dep; msg = fill(R.trade!, { dep: TERMS[String(d.term)]!.d * 100 }); }
   }
@@ -145,7 +152,7 @@ export function startContract(s: GameState, d: Deal, c: Client & { options?: { i
   if (t.d && !isGov(c)) e.addRecv(d, t.d, T.deposit, s.month + 1);
   const bench = s.team.filter((p) => !p.as && p.r !== 'Account Manager' && p.r !== 'Business Analyst (BA)');
   bench.forEach((p) => (p.as = d.id));
-  const v = projectV(s, d) || teamV(s) * 0.5;
+  const v = testedV(s, d, projectV(s, d)) || teamV(s) * 0.5; // what QA can test counts too (audit 2026-12-25 PH2-03)
   // the date we promise leaves room for the work already signed: a missed date can now end the contract (audit 2026-12-24 PH-02)
   const queue = activeDeals(s).filter((x) => x.id !== d.id).reduce((a, x) => a + x.proj!.effort - x.proj!.done, 0);
   const months = Math.max(d.proj.effort / Math.max(1, v), (queue + d.proj.effort) / Math.max(1, teamV(s)));

@@ -19,12 +19,14 @@ describe('MA and OD pop-ups match the v10 build', async () => {
   // a fixed deposit covers its own amount only (audit 2026-12-24 FN-15; tests/engine/audit-law.test.ts)
   const noFd = (h: string) => h.replace(/ได้วงเงิน[^<]*(เงินสดหายไปทันที)[^<]*/g, '$1');
   const noLim = ({ odLim, log, ...S }: any) => { void odLim; return { ...S, log: (log ?? []).map((x: any) => (JSON.stringify(x).includes('เปิด OD') ? 'od' : x)) }; };
+  // care follows the size of the system now, and the offer shows what it costs (audit 2026-12-25 PH2-05; tests/engine/audit2-balance.test.ts)
+  const noPts = (h: string) => h.replace(/กันคน [\d.]+ แต้มงาน.*?(?=<|มี DevOps)/g, 'กันคน ');
   const run = (side: Side, s: any, seed: number, f: (x: Side) => void) => {
     L.setS(JSON.parse(JSON.stringify(s))); sync();
     L.ev('document.getElementById("modal").classList.remove("open");document.getElementById("mbox").innerHTML=""');
     L.seed(seed); f(side);
     expect(errors).toEqual([]);
-    return { html: noFd(box()), S: noLim(JSON.parse(JSON.stringify(L.getS()))) };
+    return { html: noPts(noFd(box())), S: noLim(JSON.parse(JSON.stringify(L.getS()))) };
   };
   const base = L.getS();
   const r = mulberry32(48);
@@ -53,6 +55,7 @@ describe('MA and OD pop-ups match the v10 build', async () => {
         const a = run(NEW, s, i, (x) => x[f](v)), b = run(OLD, s, i, (x) => x[f](v));
         // 12 payments as sold, v10 paid 13 (audit 2026-12-24 FN-03)
         for (const d of b.S.ma ?? []) if (d.until === s.month + 12) d.until--;
+        for (const x of [a, b]) for (const d of x.S.ma ?? []) delete d.pts;
         expect(a, `${f} ${v} #${i}`).toEqual(b);
         if (a.html.includes('ptitle')) n++;
       }
