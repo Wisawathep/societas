@@ -29,8 +29,10 @@ describe('project-sim screens match the v10 build', async () => {
   const check = (what: string) => {
     L.ev('ssRender()');
     const old = L.ev<string>('document.getElementById("v-side").innerHTML');
+    // audit 2026-12-25 SS2-06, SS2-07: the last week's report and the ending without LINE reminders are new
     // audit 2026-12-24 SS-10: two score lines now say how they are counted
     const now = oneWord(norm(renderToStaticMarkup(createElement(SideBody, { S: snap() }))))
+      .replace(/<section class="pan"><h2><span class="ptitle">รายงานสัปดาห์ที่ \d+<\/span><\/h2>.*?<\/section>/, '').replace(SIMS.ba_p1!.tx.endCore!.t, SIMS.ba_p1!.tx.end[2]!)
       .replace('ค้นพบภายในสัปดาห์ 3 ได้เต็ม สัปดาห์ 4-5 ได้ครึ่ง และใช้หลายเทคนิค', 'ค้นพบก่อนสัปดาห์ 6 และใช้หลายเทคนิค').replace('และทุกคนยังไว้ใจคุณตอนจบ', 'ไม่มีใครต่อต้าน');
     expect(now, what).toBe(norm(old));
   };

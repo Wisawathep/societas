@@ -8,10 +8,14 @@ import { placeOf } from './rng';
 export type Delta = Record<string, number>;
 export interface Branch { d?: Delta; m?: Delta; r?: string; k?: string }
 export interface SceneOption extends Branch { l: string; show?: string; need?: string; /** What choosing it gets done: later scenes can `need` or `show` it like a probed fact. */ gets?: string; y?: Branch; n?: Branch }
-/** Another opening line for a scene, used when one of `opts` (indexes in the content) was chosen in the earlier scene. */
-export interface AltSay { after: [scene: number, opts: number[]]; say: string }
+/** An earlier choice: one of `opts` (indexes in the content) in that scene. */
+export type After = [scene: number, opts: number[]];
+/** Another opening line for a scene, used when the earlier choice (or every one of a list) was made; `known` as in EndIf. */
+export interface AltSay { after: After | After[]; known?: boolean; say: string }
 /** A sentence added to a chapter's ending when every condition holds; `known` also asks if the last choice was made knowing its `need` fact. */
-export interface EndIf { after: [scene: number, opts: number[]][]; known?: boolean; t: string }
+export interface EndIf { after: After[]; known?: boolean; t: string }
+/** Another main sentence for the outcome bands in `at` (0 bad, 1 mid, 2 good) when the usual one would contradict the choices; the first that holds is used. */
+export interface EndAlt extends EndIf { at: number[] }
 export interface Scene { say?: string; alt?: AltSay[]; o: SceneOption[]; [k: string]: unknown }
 export interface Probe { id: string; c: number; [k: string]: unknown }
 /** The client's work flow today (AS-IS), drawn by the player before writing requirements. */
@@ -23,7 +27,7 @@ export interface FlowMap {
   /** Meters and process points for a map that is right the first time (later: half). */
   m: Delta; d: Delta;
 }
-export interface Chapter { map?: FlowMap; role: string; time: number; m: [string, string, number][]; dims: [string, string][]; probes: Probe[]; sc: Scene[]; end?: string[]; endIf?: EndIf[]; cards: Record<string, unknown>; [k: string]: unknown }
+export interface Chapter { map?: FlowMap; role: string; time: number; m: [string, string, number][]; dims: [string, string][]; probes: Probe[]; sc: Scene[]; end?: string[]; endAlt?: EndAlt[]; endIf?: EndIf[]; cards: Record<string, unknown>; [k: string]: unknown }
 
 export interface Pick { i: number; l: string; r?: string; used: string | null }
 export interface Last { l: string; r?: string; dm: Delta; k: string | null; kn: boolean | null; sh: boolean }
@@ -80,22 +84,30 @@ export function drawMap(R: Run, C: Chapter, order: number[], weak: number): 'ok'
 /** The choice made in scene s, if it was one of `opts` (indexes in the content). */
 const chose = (C: Chapter, R: Run, s: number, opts: number[]): Pick | undefined => R.picks.find((p) => p.i === s && opts.some((o) => C.sc[s]!.o[o]?.l === p.l));
 
+/** Were all these earlier choices made (and the last one with or without its `need` fact)? */
+const held = (C: Chapter, R: Run, after: After[], known?: boolean): boolean => {
+  const ps = after.map(([s, opts]) => chose(C, R, s, opts));
+  return ps.every(Boolean) && (known === undefined || known === !!ps[ps.length - 1]!.used);
+};
+
 /**
  * The ending of a finished run: the overall outcome, then what the player's own choices left behind
- * (audit 2026-12-24 SS-01: the ending used to tell things the player had not done).
+ * (audit 2026-12-24 SS-01: the ending used to tell things the player had not done; audit 2026-12-25
+ * SS2-01/02: the outcome's sentence could contradict a choice, so `endAlt` replaces it there).
  */
 export function endText(C: Chapter, R: Run): string {
-  const out = R.sc!.out, told = (C.endIf ?? []).filter(({ after, known }) => {
-    const ps = after.map(([s, opts]) => chose(C, R, s, opts));
-    return ps.every(Boolean) && (known === undefined || known === !!ps[ps.length - 1]!.used);
-  });
-  return [C.end![out < 45 ? 0 : out < 65 ? 1 : 2]!, ...told.map((e) => e.t)].join(' ');
+  const out = R.sc!.out, at = out < 45 ? 0 : out < 65 ? 1 : 2;
+  const main = C.endAlt?.find((e) => e.at.includes(at) && held(C, R, e.after, e.known))?.t ?? C.end![at]!;
+  return [main, ...(C.endIf ?? []).filter((e) => held(C, R, e.after, e.known)).map((e) => e.t)].join(' ');
 }
+
+/** The conditions of an opening line as a list. */
+export const afters = ({ after }: AltSay): After[] => (Array.isArray(after[0]) ? after as After[] : [after as After]);
 
 /** The scene's opening line, following what the player chose earlier (review finding S5). */
 export function sceneSay(C: Chapter, R: Run): string {
   const S0 = C.sc[R.i]!;
-  const hit = S0.alt?.find(({ after: [s, opts] }) => chose(C, R, s, opts));
+  const hit = S0.alt?.find((a) => held(C, R, afters(a), a.known));
   return hit?.say ?? S0.say ?? '';
 }
 

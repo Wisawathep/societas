@@ -95,6 +95,14 @@ test('Side Story progress is kept when its save cannot be read (F3)', async ({ p
   expect(await p.evaluate(() => { const s = JSON.parse((window as any).__docs['saves/side'].state); return [s.best.qa1.g, s.cards]; })).toEqual(['S', ['x1']]);
 });
 
+test('a half-played chapter that no longer fits is dropped once, also in the save (SS2-08)', async ({ page }) => {
+  const state = JSON.stringify({ v: 1, best: { qa1: { g: 'S', proc: 95, out: 90 } }, cards: [], cur: { ch: 'qa1', i: 9, ph: 'scene' }, runs: 3 });
+  const p = await reopen(page, { docs: { 'saves/side': { state, at: 1 } } });
+  await p.locator('#tmenu [data-ss="open"]').click();
+  await expect(p.locator('#ssToast')).toContainText('ถูกปรับใหม่');
+  await expect.poll(() => p.evaluate(() => { const s = JSON.parse((window as any).__docs['saves/side'].state); return [s.cur, s.best.qa1.g, s.runs]; })).toEqual([null, 'S', 3]);
+});
+
 test('switching slots waits for a save that has not gone through (F4)', async ({ page }) => {
   const docs = await companies(page, 'Alpha', 'Beta');
   const p = await reopen(page, { docs });
