@@ -1,12 +1,12 @@
-// ===== Side Story engine: isolated from the CEO game (own state SS, own save doc saves/side, own overlay) =====
+// ===== Side Story engine: isolated from the CEO game (own state SS and save doc saves/side) =====
 let SS={v:1,best:{},cards:[],cur:null,runs:0},SSL=false,SSON=false,SSV={v:'home',r:null},SSOV=null;
 const SR=ENGINE.side; // Side Story chapter rules live in src/engine/side.ts
-let SSRDY=false,SSERR=false,SIMOK=0; // SIMOK: end-week warning shown; the next click ends the week (until the screen redraws)
+let SSRDY=false,SSERR=false,SIMOK=0; // SIMOK: end-week warning shown; the next click ends the week
 const ssPut=SAVES.queued(async()=>db.doc('saves/side').set({state:JSON.stringify(SS),at:Date.now()}),UI.sideSaved);
 function ssSave(){if(db&&SSRDY)ssPut()}
 async function ssLoad(){if(!db){SSRDY=true;return}if(SSL)return;SSL=true;SSERR=false;
  // a failed read is not an empty save: stay read-only until it works (F3)
- try{const s=await SAVES.readDoc(db,'saves/side');if(s==='err')throw s;if(s.exists){const o=SR.openSave(JSON.parse(s.data().state),SSCH,SIMS);if(o)SS=o.SS;if(o?.dropped)UI.sideDropped()}}catch(e){SSL=false;SSERR=true;if(SSON)ssRender();return}SSRDY=true;if(SSON)ssRender()}
+ try{const s=await SAVES.readDoc(db,'saves/side');if(s==='err')throw s;if(s.exists){const o=SR.openSave(JSON.parse(s.data().state),SSCH,SIMS);if(o)SS=o.SS;if(o?.dropped){UI.sideDropped();SSRDY=true;ssSave()}}}catch(e){SSL=false;SSERR=true;if(SSON)ssRender();return}SSRDY=true;if(SSON)ssRender()}
 function openSide(){$('modal').classList.remove('open');UI.advClose();SSON=true;$('v-title').hidden=true;$('game').hidden=true;$('v-side').hidden=false;SSV={v:'home',r:null};ssLoad();ssRender();scrollTo(0,0)}
 function exitSide(){SSON=false;SSOV=null;$('v-side').hidden=true;go('title')}
 function ssStart(id){const C=SSCH[id];

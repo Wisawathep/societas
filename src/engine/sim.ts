@@ -31,7 +31,7 @@ export interface SimText {
     qMail: { from: string; subj: string; bodyAc: string; body: string; opts: SimOpt[] };
   };
   mails: Record<'cr' | 'fear' | 'n8' | 'n9' | 'status', MailTx>;
-  dims: Record<string, string>; end: [string, string, string];
+  dims: Record<string, string>; end: [string, string, string]; endCore?: { id: string; t: string };
 }
 export interface SimDef {
   role: string; id: string; t: string; client: string; weeks: number; ap: number; cap: number; devStart: number; brief: string;
@@ -291,6 +291,16 @@ export function endWeek(S: SimState, D: SimDef): { res: SimResult; finished: boo
   if (S.w >= D.weeks) return { res, finished: true };
   S.w = w; S.ap = D.ap;
   return { res, finished: false };
+}
+
+/**
+ * The ending of a finished project. A good one claims fewer missed appointments, so it needs the
+ * story that brings that (`tx.endCore`: LINE reminders) to be built and delivered (audit SS2-07).
+ */
+export function endText(S: SimState, D: SimDef): string {
+  const out = S.end!.out, core = D.tx.endCore;
+  if (out >= 65 && core && !S.items[core.id]?.built) return core.t;
+  return D.tx.end[out < 45 ? 0 : out < 65 ? 1 : 2]!;
 }
 
 /** Process (elicit, stake, scope, spec) and outcome (value, trust, quality) scores. */

@@ -142,7 +142,7 @@ describe('Side Story content matches legacy', () => {
     // the work flow map and the raw material of the BA chapters are new (tests/engine/domain.test.ts)
     delete Y.ba1.map; delete Y.ba1.mat;
     // audit 2026-12-24: endings and openings that follow the player's choices (SS-01, SS-02: tests/engine/side-audit.test.ts)
-    for (const id of Object.keys(X)) { delete Y[id].endIf; Y[id].sc.forEach((s: { alt?: unknown }, i: number) => { if (!X[id].sc[i].alt) delete s.alt; }); }
+    for (const id of Object.keys(X)) { delete Y[id].endIf; delete Y[id].endAlt; Y[id].sc.forEach((s: { alt?: unknown }, i: number) => { if (!X[id].sc[i].alt) delete s.alt; }); }
     for (const k of ['SSR', 'SSORDER', 'SSCH', 'SIMS', 'SACT'] as const) {
       const v = k === 'SIMS' ? noTx(c[k] as Record<string, object>) : k === 'SSCH' ? legacyOnly(c[k]) : c[k];
       if (k === 'SSCH') expect(noText(plain(v))).toEqual(noText(plain(L[k]))); else expect(plain(v)).toEqual(plain(L[k]));

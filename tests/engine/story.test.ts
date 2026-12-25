@@ -179,15 +179,14 @@ describe('Side Story chapters follow what the player did', () => {
       const bad = play(id, (s, i) => (i === sc - 1 ? opt : free(s))), usual = C0.sc[later - 1]!.say;
       expect(bad.says[later - 1], id).not.toBe(usual);
       expect(C0.sc[later - 1]!.alt!.map((a) => a.say), id).toContain(bad.says[later - 1]);
-      const good = play(id, (s, i) => (i === sc - 1 ? s.o.findIndex((o, j) => !o.show && !C0.sc[later - 1]!.alt!.some((a) => a.after[0] === i && a.after[1].includes(j))) : free(s)));
-      if (!C0.sc[later - 1]!.alt!.some((a) => a.after[0] !== sc - 1)) expect(good.says[later - 1], id).toBe(usual);
+      const good = play(id, (s, i) => (i === sc - 1 ? s.o.findIndex((o, j) => !o.show && !C0.sc[later - 1]!.alt!.some((a) => SD.afters(a).some(([k, os]) => k === i && os.includes(j)))) : free(s)));
+      if (!C0.sc[later - 1]!.alt!.some((a) => SD.afters(a).some(([k]) => k !== sc - 1))) expect(good.says[later - 1], id).toBe(usual);
     }
   });
   it('alternative openings point at an earlier scene and options that exist', () => {
-    for (const [id, c] of Object.entries(C.SSCH)) c.sc.forEach((s, i) => s.alt?.forEach(({ after: [k, opts], say }) => {
-      expect(k, id).toBeLessThan(i);
-      for (const o of opts) expect(c.sc[k]!.o[o], `${id} ${i + 1}`).toBeTruthy();
-      expect(say).toMatch(/^(".+"|\(.+\))$/s);
+    for (const [id, c] of Object.entries(C.SSCH)) c.sc.forEach((s, i) => s.alt?.forEach((a) => {
+      for (const [k, opts] of SD.afters(a)) { expect(k, id).toBeLessThan(i); for (const o of opts) expect(c.sc[k]!.o[o], `${id} ${i + 1}`).toBeTruthy(); }
+      expect(a.say).toMatch(/^(".+"|\(.+\))$/s);
     }));
   });
   it('evidence the player never looked for does not give full points (review finding S7)', () => {

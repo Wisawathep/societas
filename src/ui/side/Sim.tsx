@@ -1,7 +1,7 @@
 // Side Story project-sim screens (legacy simView/simBrief/simEnd, file 31): top bar, result box,
 // tabs (overview, stakeholders, backlog, mail, log), brief and the delivery debrief. Rules live
 // in src/engine/sim.ts; legacy owns the state and the [data-ss] clicks and publishes it here.
-import { effort, name, queue, simGrade, SIM_CARDS, type SimAction, type SimDef, type SimResult, type SimState } from '../../engine/sim';
+import { effort, endText as simEndText, name, queue, simGrade, SIM_CARDS, type SimAction, type SimDef, type SimResult, type SimState } from '../../engine/sim';
 import { SsPor, type Role } from './SideStory';
 
 export interface SimSnap { S: SimState | null; tab: string; res: SimResult | null; acts: Record<string, SimAction> }
@@ -165,10 +165,11 @@ export function SimBrief({ id, D }: { id: string; D: SimDef }) {
 
 /** Delivery debrief (legacy simEnd): grade, process and outcome bars, every hidden need revealed. */
 export function SimEnd({ R, D, RL, card }: { R: SimState; D: SimDef; RL: Role; card: (k: string) => { t: string } | null }) {
-  const sc = R.end!, g = simGrade(sc), I = R.items, ei = sc.out < 45 ? 0 : sc.out < 65 ? 1 : 2;
+  const sc = R.end!, g = simGrade(sc), I = R.items, last = R.wr.at(-1);
   return (
     <>
-      <section className="pan ssendh"><div className="ssbig">{g}</div><div><p className="note">{RL.n} · ส่งมอบและ UAT สัปดาห์ที่ {D.weeks}</p><h2><span className="ptitle">{D.t}</span></h2><p>{D.tx.end[ei]}</p></div></section>
+      <section className="pan ssendh"><div className="ssbig">{g}</div><div><p className="note">{RL.n} · ส่งมอบและ UAT สัปดาห์ที่ {D.weeks}</p><h2><span className="ptitle">{D.t}</span></h2><p>{simEndText(R, D)}</p></div></section>
+      {last?.rep.length ? <section className="pan"><h2><span className="ptitle">รายงานสัปดาห์ที่ {last.w}</span></h2><div className="sspick">{last.rep.map((t, i) => <span key={i}>{t}</span>)}</div></section> : null}
       <div className="grid2">
         <section className="pan"><h2><span className="ptitle">คะแนนกระบวนการ {sc.proc}</span></h2>{sc.ds.map(([k, v]) => <SimBar key={k} l={D.tx.dims[k]!} v={v} />)}</section>
         <section className="pan"><h2><span className="ptitle">ผลลัพธ์ {sc.out}</span></h2>
