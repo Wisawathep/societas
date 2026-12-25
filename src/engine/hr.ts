@@ -138,7 +138,7 @@ export function oneOnOne(s: GameState, p: Employee, v: string, money: (n: number
   p.ooOpen = 0;
   const ms = marketSalary(p, s.month), ot = onOt(s, p), O = HR.oneOnOne;
   let dm = 0, fit = 50, msg = '';
-  if (v === 'pay') { p.s = ms; dm = 4; fit = p.m < 50 && p.s < ms * 0.9 ? 70 : 55; msg = fill(O.pay!.r, { name: p.n, ms: money(ms) }); learn('herzberg'); }
+  if (v === 'pay') { fit = p.m < 50 && p.s < ms * 0.9 ? 70 : 55; p.s = ms; dm = 4; msg = fill(O.pay!.r, { name: p.n, ms: money(ms) }); learn('herzberg'); }
   if (v === 'chal') { const ok = p.k >= 4 || (!p.as && p.k >= 3); dm = ok ? 10 : -3; fit = ok ? 90 : 30; msg = fill(ok ? O.chal!.r : O.chal!.r2!, { name: p.n }); learn('drive'); }
   if (v === 'coach') { const ok = p.k <= 3; dm = ok ? 7 : 1; p.xp = (Number(p.xp) || 0) + (ok ? MONTH_XP - 1 : 1); p.xpC = s.month; fit = ok ? 90 : 40; msg = fill(ok ? O.coach!.r : O.coach!.r2!, { name: p.n }); }
   if (v === 'support') { if (ot) ot.proj!.ot = false; const ok = !!ot || p.m < 50; dm = ok ? 8 : 2; fit = ok ? 85 : 45; msg = fill(ok ? O.support!.r : O.support!.r2!, { name: p.n }); }

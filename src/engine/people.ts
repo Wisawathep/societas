@@ -1,7 +1,7 @@
 // People metrics on the HR screen and in 1:1s: market salary, flight risk, performance.
 import { clamp } from './rng';
 import type { Employee, GameState } from './state';
-import { noPath } from './careers';
+import { noPath, toSenior } from './careers';
 import { priceIndex } from './market';
 import { yr } from './calendar';
 import rolesJson from '../content/legacy/ROLES.json';
@@ -26,7 +26,7 @@ export const flightRisk = (s: GameState, p: Employee): number =>
   (p.m < 45 ? 2 : p.m < 60 ? 1 : 0) + (p.s < marketSalary(p, s.month) * 0.7 ? 2 : p.s < marketSalary(p, s.month) * 0.9 ? 1 : 0) + (p.tr === 'ย้ายงานบ่อย' ? 1 : 0) + (p.k >= 4 ? 1 : 0) + (!p.as && s.month - ((p.h as number) || 0) > 2 ? 1 : 0) + (noPath(s, p) ? 1 : 0);
 
 /** Highest skill a person can reach in the role; a Junior who gets to 4 is a Senior (audit 2026-12-24 PH-03). */
-const PROMOTE = 4;
+export const PROMOTE = 4;
 /** Most experience one month gives, whatever is combined: work, coaching and the quarter's investment (audit 2026-12-25 PH2-01). */
 export const MONTH_XP = 3;
 /** One more skill point. Returns what happened, or null at the top of the scale. */
@@ -35,7 +35,7 @@ export function growSkill(s: GameState, p: Employee): { senior: boolean } | null
   p.k++;
   if (p.k >= 5) s.grown = 1;
   const senior = p.r === 'Junior Developer' && p.k >= PROMOTE;
-  if (senior) p.r = 'Senior Developer';
+  if (senior) toSenior(p);
   return { senior };
 }
 /** Chance per month that a person hands in their notice, by flight-risk level (PH-04). */

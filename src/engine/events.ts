@@ -8,6 +8,7 @@
 import { CFG } from './config';
 import { clamp, pick, placeOf, type Rng } from './rng';
 import { closeOut, costPerPoint, isMilestone, isTerminated, type Client, type Deal, type Ma } from './projects';
+import { repInit } from './reputation';
 import { addIncome, canFactor, factorInvoice, paidUpCapital, type HistRow, type Receivable } from './finance';
 import { balanceSheet } from './balance';
 import { noPath, titled } from './careers';
@@ -110,8 +111,8 @@ function billExtra(s: GameState, d: Deal, a: number, e: EventEnv, after: number)
 /** Months in the company; founders count from month 1. */
 const served = (s: GameState, p: Employee) => s.month - Math.max(1, num(p.h));
 /** A senior who has been here half a year asks to lead; the yearly leave starts after one year (audit 2026-12-24 EV-20). */
-const wantsLead = (s: GameState) => s.team.find((p) => p.r === 'Senior Developer' && p.k >= 4 && !p.lead && served(s, p) >= 6);
-const hasLeave = (s: GameState) => s.team.filter((p) => served(s, p) >= 12);
+const wantsLead = (s: GameState) => s.team.find((p) => p.r === 'Senior Developer' && p.k >= 4 && !p.lead && !p.leaving && served(s, p) >= 6);
+const hasLeave = (s: GameState) => s.team.filter((p) => !p.leaving && served(s, p) >= 12);
 /** What a client has paid so far, before VAT. */
 const paidBy = (s: GameState, id: string) => ((s.inv as { id: string; st: string; base: number }[] | undefined) ?? []).filter((v) => v.id === id && v.st === 'paid').reduce((a, v) => a + v.base, 0);
 /**
@@ -124,9 +125,14 @@ const behindOf = (s: GameState) => activeProjects(s).find((d) => {
 });
 const crewPay = (s: GameState, id: string) => s.team.filter((p) => p.as === id).reduce((a, p) => a + p.s, 0);
 const idle = (s: GameState) => s.team.filter((p) => !p.as);
+/** The integrator asks for developers, not for a PM or a designer (audit 2026-12-25 EV2-03). */
+const idleDevs = (s: GameState) => idle(s).filter((p) => p.r === 'Senior Developer' || p.r === 'Junior Developer');
 const pctDone = (d: Deal) => Math.round((d.proj!.done / d.proj!.effort) * 100);
 
 const delay = (s: GameState, ev: Ev, e: EventEnv, m: number) => { const r = uatInvoice(s, e, ev.t); if (r) r.m += m; };
+
+/** Who recommends us: a private client. A fee to a government officer would be a bribe (audit 2026-12-25 EV2-04). */
+const happyClient = (s: GameState, e: EventEnv) => deliveredProjects(s).find((d) => d.proj!.q >= 75 && !e.client(d.id)?.type.startsWith('gov'));
 
 const XDEF: Record<string, Def> = {
   outage: {
@@ -219,19 +225,22 @@ const XDEF: Record<string, Def> = {
     },
   },
   subcon: {
-    c: (s) => idle(s).length >= 2,
+    c: (s) => idleDevs(s).length >= 2,
     fx: {
       accept: (s, ev, e) => {
-        const ps = idle(s).slice(0, 2);
+        const ps = idleDevs(s).slice(0, 2);
         const sub = { until: s.month + 2, fee: Math.round(ps.reduce((a, p) => a + p.s, 0) * 1.2), ids: ps.map((p) => p.id) };
         s.sub = sub; ps.forEach((p) => { p.as = 'sales'; mor(p, -3); });
         return ['accept', { a: e.money(sub.fee) }];
       },
       nego: (s, ev, e) => {
         if (e.rng() < 0.6) {
-          const ps = idle(s).slice(0, 2);
+          const ps = idleDevs(s).slice(0, 2);
           const sub = { until: s.month + 2, fee: Math.round(ps.reduce((a, p) => a + p.s, 0) * 1.4), ids: ps.map((p) => p.id) };
           s.sub = sub; ps.forEach((p) => (p.as = 'sales')); e.rp(2);
+          // the name in the portfolio; a tender does not accept subcontract work as a reference (EV2-03)
+          repInit(s);
+          (s.port as unknown[]).push({ id: 'sub', n: EVENTS.xev.subcon!.w!.ref!, who: EVENTS.xev.subcon!.w!.who!, seg: 'corp', v: sub.fee * 3, m: s.month, q: 70, ok: true, late: false, sat: 'ok', trust: false, wom: 0 });
           return ['nego', { a: e.money(sub.fee) }];
         }
         return 'nego.no';
@@ -298,8 +307,7 @@ const XDEF: Record<string, Def> = {
     },
   },
   referral: {
-    c: (s, e) => e.repAll() >= 55 && deliveredProjects(s).some((d) => d.proj!.q >= 75),
-    t: (s) => deliveredProjects(s).find((d) => d.proj!.q >= 75)!.id,
+    c: (s, e) => e.repAll() >= 55 && !!happyClient(s, e), t: (s, e) => happyClient(s, e)!.id,
     v: (s, ev, e) => ({ who: who(e, ev.t) }),
     fx: {
       ask: (s, ev, e) => { e.rp(3); e.genClient(true); return 'ask'; },

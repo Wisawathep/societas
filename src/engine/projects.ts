@@ -43,7 +43,7 @@ export interface Deal {
   fit?: number;
   [k: string]: unknown;
 }
-export interface Ma { id: string; fee: number; pts: number; until: number; w?: boolean; rn?: number; bug?: boolean; sla?: boolean; /** Share of this month's care nobody did, and the sum of it. */ miss?: number; bad?: number }
+export interface Ma { id: string; fee: number; pts: number; until: number; /** First month, when it waits for a free period to end. */ from?: number; w?: boolean; rn?: number; bug?: boolean; sla?: boolean; /** Share of this month's care nobody did, and the sum of it. */ miss?: number; bad?: number }
 
 export interface ProjectEnv {
   rng: Rng;
@@ -81,12 +81,14 @@ export const avgMorale = (s: GameState) => (s.team.length ? s.team.reduce((a, p)
 export const costPerPoint = (s: GameState) => burn(s) / Math.max(1, teamV(s) * CFG.UTIL_T);
 /** Won projects still in progress (legacy `actDeals`). */
 export const activeDeals = (s: GameState) => deals(s).filter((d) => d.stage === 'won' && d.proj && d.proj.done < d.proj.effort);
+/** Those the team works on now: a paused project takes nobody's attention (audit 2026-12-25 PH2-14). */
+export const runningDeals = (s: GameState) => activeDeals(s).filter((d) => !d.paused);
 /** Projects a team can run at once: 2 + one per PM (legacy `wipLim`). */
 export const wipLimit = (s: GameState) => 2 + s.team.filter((p) => p.r === 'Project Manager (PM)').length + orgEffects(s).wip;
 /** The CEO sees this project's true numbers: a PM on it, an audit this month, or a company run by numbers (legacy `knownP`). */
 export const projectKnown = (s: GameState, d: Deal) => d.audit === s.month || s.team.some((x) => x.as === d.id && x.r === 'Project Manager (PM)') || orgEffects(s).known;
 /** Little's Law slowdown when running more projects than the limit (legacy `wipF`). */
-export const wipFactor = (s: GameState) => { const k = activeDeals(s).length, l = wipLimit(s); return k > l ? Math.max(0.75, 1 - 0.07 * (k - l)) : 1; };
+export const wipFactor = (s: GameState) => { const k = runningDeals(s).length, l = wipLimit(s); return k > l ? Math.max(0.75, 1 - 0.07 * (k - l)) : 1; };
 /** Moved into a running project this month (Brooks's law, legacy `nc`). */
 export const newcomer = (s: GameState, p: Employee, d: Deal) => {
   const snap = s.asSnap as Record<string, string> | undefined;
@@ -276,7 +278,7 @@ export function runProjects(s: GameState, c: MonthClose, e: ProjectEnv): { act: 
     }
   }
   s.ma = ma.filter((m) => m.until >= s.month);
-  let load = (s.ma as Ma[]).reduce((a, m) => a + m.pts, 0) * (has(s, 'DevOps Engineer') ? 0.6 : 1);
+  let load = careLoad(s);
   const load0 = load, fx = orgEffects(s);
   // people without a project look after delivered systems first (audit 2026-12-24 PH-07)
   load = Math.max(0, load - s.team.filter((p) => !p.as).reduce((a, p) => a + personV(s, p), 0));
@@ -298,7 +300,7 @@ export function runProjects(s: GameState, c: MonthClose, e: ProjectEnv): { act: 
     }
     if (wipFactor(s) < 1 && d === act[0]) {
       learn('littles');
-      lines.push([`ทำ ${activeDeals(s).length} โครงการพร้อมกัน เกินที่ทีมบริหารได้ (${wipLimit(s)}) ทุกโครงการช้าลง ${Math.round((1 - wipFactor(s)) * 100)}% (Little's Law)`, 0]);
+      lines.push([`ทำ ${act.length} โครงการพร้อมกัน เกินที่ทีมบริหารได้ (${wipLimit(s)}) ทุกโครงการช้าลง ${Math.round((1 - wipFactor(s)) * 100)}% (Little's Law)`, 0]);
     }
     const level = projectRisk(d, cl).level, ai = aiMonth(s, d, level, add);
     if (aiOf(d) || p.aiq) {
@@ -384,7 +386,7 @@ export function runProjects(s: GameState, c: MonthClose, e: ProjectEnv): { act: 
     }
   }
   if (load0 > 0) lines.push([`ดูแลระบบหลังส่งมอบ (MA/รับประกัน) ใช้แรงทีม ${(load0 - load).toFixed(1)} แต้มงาน${load > 0.05 ? ` ขาดอีก ${load.toFixed(1)} แต้มที่ไม่มีคนทำ` : ''}`, 0]);
-  for (const m of s.ma as Ma[]) { m.miss = load0 > 0 && load > 0.05 ? load / load0 : 0; if (m.miss) m.bad = n(m.bad) + m.miss; else delete m.miss; }
+  for (const m of runningMa(s)) { m.miss = load0 > 0 && load > 0.05 ? load / load0 : 0; if (m.miss) m.bad = n(m.bad) + m.miss; else delete m.miss; }
   return { act, activeProjects: act.length, otCost };
 }
 
@@ -403,6 +405,19 @@ export const PRIVATE = { accept: -15, rework: 0.2, late: 0.4 };
 export const carePoints = (effort: number): number => Math.round(clamp(effort * 0.015, 0.2, 1) * 10) / 10;
 /** A maintenance contract sold: the same care, half as much again for an SLA (audit 2026-12-25 PH2-05, BL2-05: it took 1 or 2 points whatever the size, a loss on every small system). */
 export const maPoints = (effort: number, sla: boolean): number => Math.round(carePoints(effort) * (sla ? 1.5 : 1) * 10) / 10;
+
+/** Contracts that run this month: a paid one waits for the free months given away (audit 2026-12-25 PH2-14). */
+export const runningMa = (s: GameState, month = s.month) => ((s.ma as Ma[] | undefined) ?? []).filter((m) => !(m.from && m.from > month));
+/** Work points of care owed this month; DevOps automates part of it. */
+export const careLoad = (s: GameState) => runningMa(s).reduce((a, m) => a + m.pts, 0) * (has(s, 'DevOps Engineer') ? 0.6 : 1);
+/** The client signs a maintenance contract for 12 months: 15% of the price a year, 20% with an SLA. */
+export function signMa(s: GameState, d: Deal, sla: boolean): Ma {
+  const ma = ((s.ma as Ma[] | undefined) ??= []), free = d.freeMa ? ma.filter((m) => m.id === d.id && m.w && !m.bug).reduce((a, m) => Math.max(a, m.until), 0) : 0;
+  const from = Math.max(s.month, free + 1);
+  const m: Ma = { id: d.id, fee: (d.price * (sla ? 0.2 : 0.15)) / 12, pts: maPoints(d.proj!.effort, sla), sla, until: from + 11, ...(from > s.month ? { from } : {}) };
+  ma.push(m);
+  return m;
+}
 
 /** The scope sold did not solve the client's real problem. */
 export const misfit = (d: Deal) => d.fit !== undefined && d.fit < FIT_OK;

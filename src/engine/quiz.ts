@@ -41,7 +41,8 @@ function liveAnswer(s: GameState, k: string, co: QuizCompany): { a: string; w: s
     // gross margin already pays the people on projects, so only the rest is fixed cost (audit 2026-12-24 EV-06)
     const on = new Set(((s.deals ?? []) as { id: string; stage: string }[]).filter((d) => d.stage === 'won').map((d) => d.id));
     const f = burn(s) - s.team.filter((p) => on.has(p.as ?? '')).reduce((a, p) => a + p.s + employerSso(p, s.month), 0);
-    return { a: money(f / gm), w: [1, 1 + gm, gm, 2 + gm].map((x) => money(f * x)), v: { ...v, fixed: baht(f) } };
+    // a wrong answer within 10% of the right one cannot be told apart (audit 2026-12-25 EV2-05)
+    return { a: money(f / gm), w: [1, 1 + gm, gm, 2 + gm, 2 / gm].filter((x) => Math.abs(x * gm - 1) >= 0.1).slice(0, 4).map((x) => money(f * x)), v: { ...v, fixed: baht(f) } };
   }
   const keys = Object.keys(co.seg), top = topSegment(s.mkt as Record<string, unknown> | undefined, keys);
   if (!top) return null;

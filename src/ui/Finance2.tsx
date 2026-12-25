@@ -7,6 +7,7 @@ import { THM, cal, mLab, yr } from '../engine/calendar';
 import { personalIncomeTax, ssoCap } from '../engine/tax';
 import { baht } from './format';
 import { Html } from './Html';
+import { invoiceLeft } from '../engine/finance';
 import { balanceSheet } from '../engine/balance';
 import { BalanceSheet } from './KnowledgePanels';
 
@@ -39,9 +40,10 @@ function ProfitLoss({ hist, month }: { hist: Hist[]; month: number }) {
   );
 }
 
-function invStatus(v: Inv, month: number): ReactNode {
+function invStatus(v: Inv, month: number, sold: boolean): ReactNode {
   if (v.st === 'paid') return <span className="ok">รับเงินแล้ว</span>;
   if (v.st === 'bad') return <span className="bad">หนี้สูญ</span>;
+  if (sold) return <span className="note">ขายให้ Factoring แล้ว</span>;
   if (month > v.due) return <span className="bad">เกินกำหนด {month - v.due} ด.</span>;
   if (v.due === month) return <span className="warn">ครบกำหนดเดือนนี้</span>;
   return 'รอครบกำหนด';
@@ -56,7 +58,7 @@ export function Finance2() {
   const T = (k: 's' | 'se' | 'tx' | 'net' | 'er') => P.reduce((a, x) => a + (k === 's' ? x.p.s : x[k]), 0);
   const I = (s.inv as Inv[]) || [], open = I.filter((v) => v.st === 'open');
   const bk: [string, Inv[]][] = [['ยังไม่ครบกำหนด', open.filter((v) => v.due > s.month)], ['ครบกำหนดเดือนนี้', open.filter((v) => v.due === s.month)], ['เกินกำหนด 1 เดือน', open.filter((v) => s.month - v.due === 1)], ['เกินกำหนด 2 เดือนขึ้นไป', open.filter((v) => s.month - v.due >= 2)]];
-  const ar = open.reduce((a, v) => a + v.net, 0), dso = balanceSheet(s, H.client as never).ccc?.dso ?? null; // one DSO for both panels (audit 2026-12-24 FN-06)
+  const ar = open.reduce((a, v) => a + invoiceLeft(s, v).a, 0), dso = balanceSheet(s, H.client as never).ccc?.dso ?? null; // one DSO for both panels (audit 2026-12-24 FN-06)
   return (
     <>
       <section className="pan">
@@ -84,7 +86,7 @@ export function Finance2() {
                 <td>INV-{String(v.no).padStart(4, '0')}</td>
                 <td>{v.l}<br /><span className="note">ออก {mLab(v.im)} · ครบกำหนด {mLab(v.due)}</span></td>
                 <td>{baht(v.base)}</td><td>{baht(v.vat)}</td><td>{baht(-v.wht)}</td><td>{baht(v.net + v.vat)}</td>
-                <td>{invStatus(v, s.month)}</td>
+                <td>{invStatus(v, s.month, invoiceLeft(s, v).sold)}</td>
                 <td><button className="sm" data-act="doc" data-k="inv" data-id={v.no}>ดู</button></td>
               </tr>
             ))}
@@ -96,7 +98,7 @@ export function Finance2() {
         <h2><span className="ptitle">AR Aging</span> <span className="note">ลูกหนี้ค้างนานแค่ไหน</span></h2>
         <table><tbody>
           <tr><td>อายุลูกหนี้</td><td>จำนวน</td><td>ยอดรับสุทธิ</td></tr>
-          {bk.map(([l, a], i) => <tr key={l}><td className={i >= 2 && a.length ? 'bad' : ''}>{l}</td><td>{a.length}</td><td>{baht(a.reduce((x, v) => x + v.net, 0))}</td></tr>)}
+          {bk.map(([l, a], i) => <tr key={l}><td className={i >= 2 && a.length ? 'bad' : ''}>{l}</td><td>{a.length}</td><td>{baht(a.reduce((x, v) => x + invoiceLeft(s, v).a, 0))}</td></tr>)}
         </tbody></table>
         <p className="note">ลูกหนี้รวม {baht(ar)}{dso != null ? ` · DSO ≈ ${dso} วัน (ลูกหนี้ ÷ รายได้เฉลี่ยต่อวันของ 3 เดือนล่าสุด)` : ''}</p>
         <button className="sm" data-act="card" data-id="aging">หลักคิด</button>

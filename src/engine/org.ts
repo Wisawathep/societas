@@ -11,7 +11,7 @@
 import { cal, yr } from './calendar';
 import { clamp, type Rng } from './rng';
 import type { MonthClose } from './finance';
-import type { Deal } from './projects';
+import { careLoad, personV, type Deal } from './projects';
 import { aiOf, effectivePlan } from './work';
 import type { Employee, GameState } from './state';
 import textJson from '../content/org.json';
@@ -163,11 +163,12 @@ export function setSplit(s: GameState, x: Split): boolean {
   return true;
 }
 
-/** People with nothing to do take the non-contract work first; only the rest slows projects down. */
+/** People with nothing to do take the non-contract work first; only the rest slows projects down. Time they already give to delivered systems is gone (audit 2026-12-25 PH2-14). */
 export function splitPace(s: GameState, x: Pick<Split, 'i' | 'e'> | undefined = prioOf(s)): number {
   if (!x || !s.team.length) return 1;
   const sub = (s.sub as { ids?: string[] } | null | undefined)?.ids ?? [];
-  const idle = s.team.filter((p) => !p.as && !sub.includes(p.id)).length / s.team.length;
+  const free = s.team.filter((p) => !p.as && !sub.includes(p.id)), v = free.reduce((a, p) => a + personV(s, p), 0);
+  const idle = (free.length / s.team.length) * (v ? Math.max(0, 1 - careLoad(s) / v) : 1);
   return 1 - Math.max(0, (x.i + x.e) / 100 - idle);
 }
 /** Multiplier on every project's speed: the split, the overhead of processes, the level. */

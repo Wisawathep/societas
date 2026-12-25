@@ -14,6 +14,7 @@ import { shownChoices } from '../engine/events';
 import { OD_DEPOSIT, outflow } from '../engine/finance';
 import { TAX_FORMS, returnsDue } from '../engine/taxfile';
 import { bidQuality, standing } from '../engine/bid';
+import { mLab } from '../engine/calendar';
 import { activeDeals, netPrice, teamV, vatIncluded, type Deal } from '../engine/projects';
 import { BID_OVER, BIG_CLIENT, JV_SHARE, jvShare } from '../engine/sales';
 import type { GameState } from '../engine/state';
@@ -171,7 +172,7 @@ export type ModalView =
   | { k: 'card'; id: string }
   | { k: 'unlock'; id: string; more: number }
   | { k: 'maOffer'; name: string; q: number; price: number; /** Payroll cost per work point, and points a month of the plain contract and of the SLA. */ pt: number; pts: number[] }
-  | { k: 'maWon'; fee: number }
+  | { k: 'maWon'; fee: number; from?: number }
   | { k: 'maLost' }
   | { k: 'odOffer'; early: boolean }
   | { k: 'odWon'; rate: number }
@@ -392,7 +393,7 @@ export function View({ v }: { v: ModalView }) {
       return (
         <>
           <h2><span className="ptitle">ได้สัญญา MA</span></h2>
-          <p>รายได้ประจำ {baht(v.fee)} ต่อเดือน เป็นเวลา 12 เดือน</p>
+          <p>รายได้ประจำ {baht(v.fee)} ต่อเดือน เป็นเวลา 12 เดือน{v.from ? ` เริ่ม${mLab(v.from)} หลังครบช่วงดูแลฟรีที่แถมไว้` : ''}</p>
           <p className="note">บริษัทซอฟต์แวร์ที่อยู่รอดระยะยาวมักมีรายได้ประจำแบบนี้รองรับเงินเดือนส่วนหนึ่ง</p>
           <button className="pri" data-act="close">ต่อ</button>
         </>

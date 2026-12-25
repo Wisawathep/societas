@@ -62,7 +62,7 @@ describe('sales parity with legacy v9.1', () => {
       const sme = L.smeGov(price);
       L.seed(77 + k);
       L.govResult(d);
-      const q0 = govQuality({ qual: qualLvl, facts, govFocus: gov, sa: false, pm: false, ux: false, hasReference: false });
+      const q0 = govQuality({ qual: qualLvl, facts, govFocus: gov, sa: false, pm: false, ux: false, hasReference: false }) + (qualLvl ? 0 : 6); // no extra effort on the proposal: 6 points less now (audit 2026-12-25 SG2-06)
       const mine = evaluateBids({ price, budget, nComp, w, q0, cheat: false, sme }, mulberry32(77 + k));
       expect(mine.won, `tender ${k}`).toBe(d.stage === 'won');
       if (mine.won) wins++;
