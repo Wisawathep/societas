@@ -31,8 +31,8 @@ export const AI_WORK = {
   boost: [0, 0.25, 0.6], share: [0, 0.35, 0.7],
   /** Tools per person and month: a ~$20 seat, or a ~$125 seat (list prices, November 2026). */
   fee: [0, 700, 4_000],
-  /** Defects per point of AI output: reviewed, or shipped without review. */
-  leak: 0.03, raw: 0.15,
+  /** Defects per point of AI output: read by its author only, by a colleague, by an independent tester, or shipped without review (audit 2026-12-25 PH2-02). */
+  leak: [0.1, 0.03, 0.008], raw: 0.22,
   /** Points reviewed per month and skill level, by role. */
   review: {
     'Senior Developer': 0.6, 'QA Engineer': 0.5, 'System Analyst (SA)': 0.4, 'Business Analyst (BA)': 0.2, 'DevOps Engineer': 0.2, 'Junior Developer': 0.1, 'UX/UI Designer': 0.1,
@@ -67,6 +67,8 @@ const mixSum = (level: number, f: (tier: number) => number) => CHECK.mix[level]!
 export const planSpeed = (plan: Plan, level: number) => (1 - mixSum(level, (i) => CHECK.time[plan[i]!]!)) / (1 - CHECK.time[1]!);
 /** Harm that slips through under a plan, 1 = standard checks. */
 export const planLeak = (plan: Plan, level: number) => mixSum(level, (i) => CHECK.harm[i]! * CHECK.miss[plan[i]!]!) / mixSum(level, (i) => CHECK.harm[i]! * CHECK.miss[1]!);
+/** Defects per reviewed point of AI output under a plan, weighted by the harm they do. */
+export const aiLeak = (plan: Plan, level: number) => mixSum(level, (i) => CHECK.harm[i]! * AI_WORK.leak[plan[i]!]!) / mixSum(level, (i) => CHECK.harm[i]!);
 /** Review work per point of AI output under a plan. */
 export const planNeed = (plan: Plan, level: number) => mixSum(level, (i) => CHECK.need[plan[i]!]!);
 
@@ -119,7 +121,7 @@ export function acceptanceShift(s: GameState, d: Deal, level: number): number {
 /** Defects added this month by weak checks and by AI output (people's own untested work is counted in runProjects). */
 export function newDefects(s: GameState, d: Deal, level: number, done: number, ai: AiMonth, tested: boolean): number {
   const leak = planLeak(effectivePlan(s, d), level);
-  return (done * 0.04 * Math.max(0, leak - 1) + ai.reviewed * AI_WORK.leak * leak + ai.raw * AI_WORK.raw) * CHECK.severity[level]! * (tested ? 0.5 : 1);
+  return (done * 0.04 * Math.max(0, leak - 1) + ai.reviewed * aiLeak(effectivePlan(s, d), level) + ai.raw * AI_WORK.raw) * CHECK.severity[level]! * (tested ? 0.5 : 1);
 }
 
 /** Monthly tool bill of a project. */

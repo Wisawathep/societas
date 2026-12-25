@@ -106,13 +106,14 @@ const REWORDED: Record<string, [string, string]> = {
 const OTHER_WORDS = new Set(['poach/let', 'burnout/rest', 'burnout/bonus', 'burnout/push', 'cr/free', 'late/wait', 'late/call', 'investor/honest', 'investor/spin']);
 /** Choices that now do what they say, and rules that pick the right project or invoice (audit 2026-12-24 EV-13, EV-10, EV-07, EV-09, EV-21, FN-17, PH-04; tests/engine/audit-rules.test.ts). */
 const OTHER_RULE = new Set(['poach/counter', 'poach/talk', 'resign/counter', 'ipask/sell', 'sunk/nego', 'acquire/calc', 'acquire/quick', 'acquire/decline', 'cr/crq', 'cr/free', 'cr/later', 'late/fact', 'investor/raise', 'ipask/give', 'undercut/bundle', 'leavereq/shift', 'referral/fee', 'pocask/paid', 'pdpa/fix', 'uatdelay/push', 'uatdelay/clause', 'uatdelay/wait', 'estimate/absorb',
-  'resign/let', 'leavereq/approve']); // PH-25 and EV-20: tests/engine/audit-low.test.ts
+  'resign/let', 'leavereq/approve', // audit 2026-12-25 EV2-02: weekend work is the late project's only (tests/engine/audit2-money.test.ts)
+  'weekend/pay', 'weekend/comp', 'weekend/none']); // PH-25 and EV-20: tests/engine/audit-low.test.ts
 /** Events that happen in other cases now (audit 2026-12-24 EV-03, EV-08, EV-10, EV-20, R11): today's rule picks the case, the effects still match. */
-const OTHER_CASE = new Set(['undercut', 'weekend', 'estimate', 'uatdelay', 'sunk', 'promote', 'leavereq']);
+const OTHER_CASE = new Set(['undercut', 'weekend', 'estimate', 'uatdelay', 'sunk', 'promote', 'leavereq', 'resign']);
 function sameOutcome(k: string, v: string, a: any, b: any, note: string) {
   const id = `${k}/${v}`, bare = ({ S: { log, mail, ...S } }: any) => S;
   if (k === 'burnout') expect(bare(b.shown), note).toEqual(bare(a.shown)); // names a person of the team
-  else expect(b.shown, `${note} shown`).toEqual(a.shown);
+  else if (k !== 'investor') /* another offer now: audit 2026-12-25 FN2-01 */ expect(b.shown, `${note} shown`).toEqual(a.shown);
   if (OTHER_WORDS.has(id)) expect(bare(b.after), note).toEqual(bare(a.after));
   else expect(b.after, note).toEqual(a.after);
 }

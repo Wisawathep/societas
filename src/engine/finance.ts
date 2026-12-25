@@ -12,6 +12,9 @@ import { cal, yr } from './calendar';
 import { cit, ewhtOn, smeEligible, ssoCap } from './tax';
 import { OFFICE_FEE, closeFilings, filingCash, heldTotal, taxCosts, taxDesk, withheld } from './taxfile';
 import { growSkill } from './people';
+import { COURSE_FEE, idpOf } from './careers';
+import { activeDeals } from './projects';
+import { aiFee } from './work';
 import { remember } from './reputation';
 import type { Employee, GameState } from './state';
 import officeJson from '../content/legacy/OFFICE.json';
@@ -90,19 +93,35 @@ export function monthlyCosts(s: GameState): [string, number][] {
     ['เงินเดือน', s.team.reduce((a, p) => a + p.s, 0)], ['ประกันสังคม', s.team.reduce((a, p) => a + employerSso(p, s.month), 0)], ['กองทุนสงเคราะห์ลูกจ้าง', welfareFund(s)],
     ['ออฟฟิศ', officeCost(s)], ['เครื่องมือ/Cloud', toolsCost(s)], ['สำนักงานบัญชี', taxDesk(s)?.by === 'office' ? OFFICE_FEE : 0],
     ['ค่าคอร์สฝึกอบรม', s.team.filter((p) => p.as === 'train').length * COURSE],
+    ['คอร์สตามแผนพัฒนา', s.team.filter((p) => idpOf(p)?.course && !idpOf(p)!.done).length * COURSE_FEE],
+    ['เครื่องมือ AI', activeDeals(s).reduce((a, d) => a + (d.paused ? 0 : aiFee(s, d)), 0)],
     ['ผ่อนเงินยืม', Math.min(Math.max(0, s.loan), LOAN_PAY)], ['ดอกเบี้ย OD', s.odUsed * odRate(s)],
     ['ลงทุนสินค้า', g?.k === 'pdev' && age < SAAS.months ? SAAS.invest : 0], ['สถาบันอบรม', g?.k === 'div' ? (age < SCHOOL.months && !g.mrr ? SCHOOL.setup : SCHOOL.fixed) : 0],
   ] as [string, number][]).filter((x) => x[1] > 0);
 }
 /** Training course, per person and month. */
 const COURSE = 8000;
-/** Burn plus the family-loan instalment. */
-export const outflow = (s: GameState): number => burn(s) + Math.min(Math.max(0, s.loan), LOAN_PAY);
+/** What really leaves the company in a normal month: the sum of the lines above (audit 2026-12-25 FN2-03: the runway left out investments, OD interest, courses and AI tools). */
+export const outflow = (s: GameState): number => monthlyCosts(s).reduce((a, x) => a + x[1], 0);
 
 /** The OD of this company: what the fixed deposit covers, or the limit with a state guarantee (audit 2026-12-24 FN-15; lines opened earlier keep theirs). */
 export const odLimit = (s: GameState): number => num(s.odLim) || CFG.OD_LIMIT;
 /** What the company can pay right now: its cash and what is left of the OD. */
 export const funds = (s: GameState): number => Math.max(0, s.cash) + (s.od ? Math.max(0, odLimit(s) - s.odUsed) : 0);
+/**
+ * Pay something between month ends (legacy xcost): out of the cash, then the OD for what is short
+ * (audit 2026-12-25 FN2-05: the cash went below zero while the OD stood unused). It joins the
+ * month's P&L at the close; `paid` = no cash moves.
+ */
+export function payNow(s: GameState, label: string, amount: number, paid?: unknown) {
+  const a = Math.round(amount);
+  if (!paid && a) {
+    s.cash -= a;
+    const draw = a > 0 && s.od && s.cash < 0 ? Math.min(Math.ceil(-s.cash), Math.max(0, odLimit(s) - s.odUsed)) : 0;
+    if (draw) { s.odUsed += draw; s.cash += draw; s.odEver = 1; }
+  }
+  addCost(s, label, a);
+}
 /** Lock money away (bid bond), drawing the OD for what cash does not cover. False = not enough, nothing changed (audit 2026-12-24 FN-05). */
 export function lockCash(s: GameState, a: number): boolean {
   if (a <= 0) return true;
@@ -355,7 +374,7 @@ export function debtService(s: GameState, c: MonthClose) {
     s.odUsed += need; s.cash += need; if (need) s.odEver = 1;
     if (need) c.lines.push(['เบิก OD มาจ่ายเงินเดือน', need]);
   } else if (s.odUsed > 0) {
-    const r = Math.min(s.odUsed, Math.max(0, Math.round(s.cash - outflow(s))));
+    const r = Math.min(s.odUsed, Math.max(0, Math.round(s.cash - burn(s) - Math.min(Math.max(0, s.loan), LOAN_PAY))));
     if (r > 0) {
       s.odUsed -= r; s.cash -= r;
       c.lines.push([s.odUsed > 0 ? 'คืนเงิน OD บางส่วน (เก็บเงินสดไว้เท่ารายจ่าย 1 เดือน)' : 'คืนเงิน OD ครบแล้ว ไม่เสียดอกเบี้ยอีก', -r]);
@@ -558,8 +577,8 @@ export function forecast(s: GameState, n = 6, est: Inflow[] = [], plan: Inflow[]
   const rows: ForecastRow[] = [];
   const recv = s.recv as Receivable[];
   const due = (k: string, m: number) => { const x = s[k] as Due | null | undefined; return x && (x.m === m || (m === s.month && x.m < m)) && x.a > 0 ? x.a : 0; };
-  let cash = s.cash, vatNext = num(s.vatPrev), loan = Math.max(0, s.loan);
-  const fixed = outflow(s) - Math.min(loan, LOAN_PAY);
+  let cash = s.cash, vatNext = num(s.vatPrev), credit = num(s.vatIn), loan = Math.max(0, s.loan);
+  const fixed = burn(s); // the other monthly costs come from `plan`, month by month
   for (let i = 0; i < n; i++) {
     const m = s.month + i;
     const inMonth = recv.filter((r) => (i === 0 ? r.m <= m : r.m === m));
@@ -576,7 +595,7 @@ export function forecast(s: GameState, n = 6, est: Inflow[] = [], plan: Inflow[]
     const pay = Math.min(loan, LOAN_PAY); loan -= pay;
     const planned = (f: (a: number) => boolean) => plan.reduce((a, x) => a + (x.m === m && f(x.a) ? Math.abs(x.a) : 0), 0);
     const out = fixed + pay + vatNext + vin + known + (i === 0 ? filingCash(s) : 0) + planned((a) => a > 0);
-    vatNext = Math.max(0, vatOut - vin);
+    vatNext = Math.max(0, vatOut - vin - credit); credit = Math.max(0, vin + credit - vatOut);
     const back = planned((a) => a < 0) + due('citRef', m) + bondsDue(s, m).reduce((a, d) => a + d.pbond!, 0);
     cash += rin + ein + mai + back - out;
     rows.push({ m, rin: rin + mai + back, ein, out, end: cash });

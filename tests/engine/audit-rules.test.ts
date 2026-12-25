@@ -30,11 +30,12 @@ describe('events', () => {
     expect([eventAudience('conflict', 'team', ''), eventAudience('govcr', 'gov', 'gov'), eventAudience('acquire', 'inv', ''), eventAudience('cr', 'client', 'clinic')]).toEqual(['talent', 'govs', 'bank', 'clinic']);
   });
 
-  it('weekend work is asked about after a month of OT, and a rival while the client still decides (EV-03)', () => {
+  it('weekend work is asked about only without OT, and a rival while the client still decides (EV-03)', () => {
     const d = won('clinic', { proj: { ot: true } as never }), s = co({ deals: [d] }), x = xevTable(() => s, env());
+    s.team[0]!.as = 'clinic'; expect(!!x.weekend!.c()).toBe(false); // late, but this month's OT is paid
     releaseFinished(s, [d]); s.month++;
-    expect([d.proj!.ot, !!x.weekend!.c()]).toEqual([false, true]);
-    s.month++; expect(!!x.weekend!.c()).toBe(false);
+    expect([d.proj!.ot, !!x.weekend!.c()]).toEqual([false, false]); // paid at the close
+    s.month++; expect(x.weekend!.c() && x.weekend!.t!()).toBe('clinic'); // still late, nobody asked for OT (audit 2026-12-25 EV2-02)
     const p = { id: 'factory', stage: 'proposed', decide: 6, price: 900000, facts: [] } as unknown as Deal, t = co({ deals: [p] }), y = xevTable(() => t, env());
     expect([!!y.undercut!.c(), y.undercut!.t!()]).toEqual([true, 'factory']);
     // the client answers only after our reply

@@ -15,7 +15,7 @@ import { outflow, type MonthClose, type Receivable, type YearRow } from './finan
 import { burnoutDue, lateInvoice } from './events';
 import { investXp } from './org';
 import { activeDeals, avgMorale, closeOut, misfit, type Client, type Deal, type Ma } from './projects';
-import { growSkill, pickLeaver } from './people';
+import { MONTH_XP, growSkill, pickLeaver } from './people';
 import { repSegment } from './reputation';
 import type { Employee, GameState } from './state';
 import officeJson from '../content/legacy/OFFICE.json';
@@ -101,7 +101,8 @@ export function releaseFinished(s: GameState, act: readonly Deal[]) {
 /** Work experience: each month on a won deal, the month of delivery too (audit 2026-12-24 PH-13), is 1 XP, plus the quarter's investment in the team; 10 XP = +1 skill (max 5). */
 export function gainExperience(s: GameState, e: Pick<MonthEnv, 'log'>) {
   for (const p of s.team) {
-    const got = (p.wk === s.month || deals(s).some((d) => d.id === p.as && d.stage === 'won') ? 1 : 0) + investXp(s);
+    const all = (p.wk === s.month || deals(s).some((d) => d.id === p.as && d.stage === 'won') ? 1 : 0) + investXp(s);
+    const got = Math.min(all, p.xpC === s.month ? 1 : MONTH_XP); // coaching gave this month's other points (PH2-01)
     if (!got) continue;
     p.xp = num(p.xp) + got;
     if (num(p.xp) >= 10 && p.k < 5) {
@@ -246,12 +247,15 @@ export function resetMonth(s: GameState) {
 
 // ---------- events ----------
 
+/** The investor looks at the results in month 7 and then every half year (audit 2026-12-25 FN2-01: months 6 and 7 both had a meeting). */
+export const investorDue = (month: number): boolean => month === 7 || (month >= 12 && month % 6 === 0);
+
 export interface ExtraEvent { c(): unknown; t?(): unknown }
 export interface EventPick { k: string; t?: unknown }
 
 /**
  * The month's event (legacy end of endMonth): a forced government-term event, the investor
- * meeting (months 7 and 12 with equity), a worn-out team (at most every 3 months; it used to hide
+ * meeting (month 7, then every half year from month 12, with equity), a worn-out team (at most every 3 months; it used to hide
  * everything else, audit 2026-12-24 PH-01), or a 75% draw from every event whose condition holds.
  * Events seen in the last 10 months are skipped. Sets s.event and the flags the event needs.
  */
@@ -274,7 +278,7 @@ export function drawEvent(s: GameState, e: Pick<MonthEnv, 'rng' | 'client'>, xev
   }
   let leaver: Employee | null = null;
   if (xev.govterm?.c()) { const ev: EventPick = { k: 'govterm' }; s.event = ev; ev.t = xev.govterm.t?.(); }
-  else if (s.equity && s.month >= 6 && (s.month === 7 || s.month % 6 === 0)) s.event = { k: 'investor' };
+  else if (s.equity && investorDue(s.month)) s.event = { k: 'investor' };
   else if (xev.resign?.c() && (seen.resign ?? -9) < s.month - 1 && (leaver = pickLeaver(s, e.rng))) { s.event = { k: 'resign', t: leaver.id }; s.evSeen = { ...seen, resign: s.month }; }
   else if (burnoutDue(s)) { s.event = { k: 'burnout' }; s.evSeen = { ...seen, burnout: s.month }; }
   else if (pool.length && e.rng() < 0.75) {

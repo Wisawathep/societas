@@ -26,7 +26,7 @@ function mentor(){if(S.mentorM===S.month)return toast('เดือนนี้�
  advPush({r:'her',t:g[1],k});save();if(UI.advIsOpen())BRIDGE.publish(S);else openAdv()}
 function annualReview(){const Y=(S.years||[]).slice(-1)[0];if(!Y)return afterMonth();S.annualShown=true;const P=(S.years||[]).slice(-2,-1)[0],pay=S.team.reduce((a,p)=>a+p.s,0);learn('budget');learn('comp');
  modal('',{k:'annual',y:Y.y,pf:Y.pf,rows:[['รายได้ (ตามงานที่ทำเสร็จ)',B(Y.rev),P&&B(P.rev)],['ค่าใช้จ่าย',B(Y.cost),P&&B(P.cost)],['กำไรก่อนภาษี',B(Y.pf),P&&B(P.pf)],['ภาษีเงินได้นิติบุคคลประมาณ',B(Y.tax),P&&B(P.tax)],['เงินสดสิ้นปี',B(Y.cash),P&&B(P.cash)],['ทีม',Y.team+' คน',P&&P.team+' คน'],['ชื่อเสียง',String(Y.rep),P&&P.rep],['การ์ดความรู้',Y.cards+' ใบ',P&&P.cards+' ใบ']],
-  bsc:bscRows(Y),planRev:plan().rev,avgRev:Y.rev/12,pay,raise:ENGINE.HR.annual.raise,bonus:ENGINE.HR.annual.bonus,bonusDefault:Y.pf>0?.5:0})}
+  bsc:bscRows(Y),planRev:plan().rev,avgRev:Y.rev/12,pay,raise:ENGINE.HR.annual.raise,bonus:ENGINE.HR.annual.bonus,bonusDefault:Y.pf>0&&ENGINE.funds(S)>=pay/2?.5:0,has:ENGINE.funds(S)})}
 function annualDo(){S.annualShown=false;S.annualPend=false;const r=+document.querySelector('input[name=aRaise]:checked').value,b=+document.querySelector('input[name=aBonus]:checked').value,pay=S.team.reduce((a,p)=>a+p.s,0),Y=S.years[S.years.length-1];
  ENGINE.annualPay(S,r,b,(l,a)=>xcost(l,a),learn);S.freeReplan=S.month;Y.raise=r;Y.bonus=b;
  comp('people',r>=3&&r<=8?80:35);comp('fin',b&&(Y.pf<=0||S.cash<outflow()*3)?30:70);

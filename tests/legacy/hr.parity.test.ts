@@ -118,7 +118,8 @@ describe('HR matches the build before the port (legacy/index.v10.html)', () => {
       for (const p of s.team) if (/\((PM|BA)\)/.test(p.r)) p.r = 'QA Engineer'; // PM and BA earn more now (PH-24)
       const p = pick(r, s.team as { id: string }[]);
       both(L, OLD, NEW, s, n, (x) => x.oneone!(p.id));
-      for (const v of ['pay', 'chal', 'coach', 'support']) both(L, OLD, NEW, s, n, (x) => { x.oneone!(p.id); x.ooDo!({ dataset: { v } }, p.id); });
+      for (const v of ['pay', 'chal', 'coach', 'support']) both(L, OLD, NEW, s, n, (x) => { x.oneone!(p.id); x.ooDo!({ dataset: { v } }, p.id); },
+        (o) => { for (const q of o.S.team) { delete q.xp; delete q.xpC; } }); // coaching counts inside the monthly limit (audit 2026-12-25 PH2-01; tests/engine/audit2-money.test.ts)
     }
   }, 120_000);
 
@@ -127,6 +128,7 @@ describe('HR matches the build before the port (legacy/index.v10.html)', () => {
     const r = mulberry32(6), base = L.getS();
     for (let n = 0; n < 24; n++) {
       const s = company(r, base);
+      s.cash += 5_000_000; // a bonus the company cannot pay is not offered (audit 2026-12-25 FN2-05)
       both(L, OLD, NEW, s, n, (x) => x.annualReview!()); // the review pop-up itself
       for (const raise of [0, 3, 5, 8]) for (const bonus of [0, 0.5, 1, 2]) {
         both(L, OLD, NEW, s, n, (x) => {

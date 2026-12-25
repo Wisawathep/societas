@@ -110,7 +110,7 @@ describe('people', () => {
   });
 
   it('unhappy people resign, happy ones do not (PH-04)', () => {
-    const team = [person('ok', { k: 3 }), person('sad', { k: 3, m: 20, s: 30000 }), person('ok2', { k: 3 })].map((p) => ({ ...p, as: 'clinic' }));
+    const team = [person('ok', { k: 3 }), person('sad', { k: 3, m: 20, s: 65000 }), person('ok2', { k: 3 })].map((p) => ({ ...p, as: 'clinic' }));
     const s = co({ team, deals: [won('clinic')] }), n: Record<string, number> = {}, r = mulberry32(3);
     for (let i = 0; i < 3000; i++) { const p = pickLeaver(s, r); if (p) n[p.id] = (n[p.id] ?? 0) + 1; }
     expect(n.sad! / 3000).toBeGreaterThan(0.05); expect(n.sad! / 3000).toBeLessThan(0.11);

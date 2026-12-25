@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addIncome, bankruptcyCheck, closePending, lossCarried, calendarItems, closeVat, forecast, inputVat, debtService, newClose, outflow, paidUpCapital, payOperating, runway, smeFor, taxToDate, taxYear, collectReceivables } from '../../src/engine/finance';
+import { addIncome, bankruptcyCheck, burn, closePending, lossCarried, calendarItems, closeVat, forecast, inputVat, debtService, newClose, outflow, paidUpCapital, payOperating, runway, smeFor, taxToDate, taxYear, collectReceivables } from '../../src/engine/finance';
 import { cit } from '../../src/engine/tax';
 import { fresh, type GameState } from '../../src/engine/state';
 
@@ -35,12 +35,12 @@ describe('finance rules', () => {
     const s = co({ od: true, cash: -120000 });
     debtService(s, newClose(s));
     expect([s.cash, s.odUsed]).toEqual([0, 120000]);
-    s.cash = outflow(s) + 50000;
+    const reserve = burn(s) + Math.min(s.loan, 30000); s.cash = reserve + 50000;
     const c = newClose(s);
     debtService(s, c);
     // interest is charged first, then whatever is above one month of outflow pays the OD down
     expect(s.odUsed).toBeGreaterThan(70000);
-    expect(s.cash).toBeCloseTo(outflow(s), -1);
+    expect(s.cash).toBeCloseTo(reserve, -1);
     expect(runway(s)).toBeCloseTo(1, 1);
   });
 

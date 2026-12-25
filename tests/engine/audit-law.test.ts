@@ -139,7 +139,7 @@ describe('events and forecasts', () => {
 
   it('the investor looks at the results every half year (FN-17)', () => {
     const at = (month: number) => { const s = co({ month, equity: 0.2, team: [] }); drawEvent(s, { rng: () => 0.99, client: () => undefined } as never, {}); return (s.event as { k: string } | null)?.k === 'investor'; };
-    expect([5, 7, 12, 18, 24, 25].map(at)).toEqual([false, true, true, true, true, false]);
+    expect([5, 6, 7, 12, 18, 24, 25].map(at)).toEqual([false, false, true, true, true, true, false]); // not in month 6 and 7 both (audit 2026-12-25 FN2-01)
   });
 
   it('the finish date knows that QA has to test the work (PH-08)', () => {
