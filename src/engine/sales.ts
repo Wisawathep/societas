@@ -59,16 +59,24 @@ export const trustCap = (trust: number): number => (trust >= 25 ? 0.95 : 0.25 + 
 /** Cheaper than the budget helps up to 20% below it; under 60% the client doubts we can deliver (SG-02). */
 export const priceAppeal = (p: number): number => (p >= 1 ? 0 : 0.1 * Math.min(1, (1 - p) / 0.2)) - Math.max(0, 0.6 - p);
 
+/** Bonuses add up to this much at most, each one worth less than the one before (audit 2026-12-25 SG2-01). */
+export const BONUS_MAX = 0.25;
+export const softBonus = (b: number): number => (b <= 0 ? b : BONUS_MAX * (1 - Math.exp(-b / BONUS_MAX)));
+/** Above 75% the rest of the way to the ceiling gets harder and harder, so price and people keep mattering (SG2-01). */
+export const nearCertain = (ch: number): number => (ch <= 0.75 ? ch : 0.75 + 0.2 * (1 - Math.exp(-(ch - 0.75) / 0.2)));
+/** Chance lost per share of the price above the budget, while the client still accepts it (BL2-03: it was half of that share, so asking more always paid). */
+export const OVER_BUDGET = 3;
+
 /** Chance the client accepts a proposal, worked out once when it is sent (legacy sendProp). */
 export function winChance(x: WinInput): number {
   const p = x.price / x.budget, tol = priceTolerance(x.fit, x.knowsValue, x.strat), over = Math.max(0, p - tol);
   // a perfect offer at the budget is about 70-75% before bonuses, so reputation, people and price still count (SG-02)
-  let ch = -0.12 + 0.45 * x.fit + 0.3 * Math.max(0, 1 - over * 3) + (0.2 * x.facts) / x.factsTotal - x.termPen + x.bonus + priceAppeal(p) + x.rep;
+  let ch = -0.12 + 0.45 * x.fit + 0.3 * Math.max(0, 1 - over * 3) + (0.2 * x.facts) / x.factsTotal - x.termPen + softBonus(x.bonus + x.rep) + priceAppeal(p);
   if (x.strat === 'cost' && p <= 0.9) ch += 0.08;
   if (x.strat === 'focus') ch += x.inFocus ? 0.08 : -0.05;
-  ch = clamp(ch, 0.05, 0.95);
+  ch = nearCertain(Math.max(0.05, ch));
   if (x.newMarket) ch -= 0.05;
-  if (p > 1) ch *= 1 - 0.5 * Math.max(0, Math.min(p, tol) - 1); // asking above the budget always costs a little
+  if (p > 1) ch *= 1 - OVER_BUDGET * Math.max(0, Math.min(p, tol) - 1); // asking above the budget has its price
   if (over > 0) ch *= Math.max(0.06, 1 - over * 3);
   if (x.type === 'govs' && p > 1) ch = 0.02;
   return clamp(ch, 0.02, trustCap(x.trust ?? 50));

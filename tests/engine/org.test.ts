@@ -139,7 +139,7 @@ describe('processes', () => {
     expect([P.kickoff!.a, P.numbers!.a]).toEqual([50 + adoptionGain(0, 3), 50 - ADOPTION_LOSS]);
     expect(c.lines[0]![0]).toContain(ORG_TEXT.processes.numbers.t);
     P.kickoff!.a = 50; setSplit(s, { i: 20, e: 0, seg: 'sme' });
-    orgMonth(s, newClose(s), act(s), env()); expect(P.kickoff!.a).toBeCloseTo(68);
+    orgMonth(s, newClose(s), act(s), env()); expect(P.kickoff!.a).toBeCloseTo(70);
     P.kickoff!.a = 50; orgMonth(s, newClose(s), [], env()); expect(P.kickoff!.a).toBe(50);
     P.kickoff!.own = 'gone'; orgMonth(s, newClose(s), act(s), env()); expect(P.kickoff!.a).toBe(40);
   });
@@ -179,7 +179,7 @@ describe('levels', () => {
     expect([1, 2, 3].map((l) => orgEffects(at(l)).q)).toEqual([0, 1, 2]);
     expect([projectKnown(at(3), project()), projectKnown(at(4), project())]).toEqual([false, true]);
     expect(wipLimit(at(4))).toBe(wipLimit(at(3)) + 1);
-    expect(orgPace(at(5))).toBeCloseTo(1.05);
+    expect(orgPace(at(5))).toBeCloseTo(1.12); // audit 2026-12-25 BL2-06
     const moved = (lv: number) => { const s = at(lv); s.asSnap = { p1: '', p2: 'a', p3: 'a', p4: 'a' }; return projectV(s, act(s)[0]!); };
     expect(moved(3)).toBeGreaterThan(moved(2));
   });

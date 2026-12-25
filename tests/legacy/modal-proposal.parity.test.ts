@@ -50,6 +50,8 @@ describe('proposal pop-ups match the v10 build', async () => {
     expect(realm.errors).toEqual([]);
     return { out, html: noTrade(realm.mbox()), S: JSON.parse(JSON.stringify(L.getS())) };
   };
+  // losing with a price above the budget costs more trust now (audit 2026-12-25 BL2-03)
+  const noRep = (x: { S: any }) => { for (const k of ['rep', 'rb', 'rm']) delete x.S[k]; };
   const CLIENTS = L.ev<Record<string, any>>('CLIENTS'), base = L.getS();
   const r = mulberry32(53);
   const states = Array.from({ length: 40 }, () => company(r, base, CLIENTS));
@@ -88,6 +90,7 @@ describe('proposal pop-ups match the v10 build', async () => {
       expect(b.out, `form ${id}`).toEqual(a.out);
       // the review of an agency's price leaves VAT out, like the form (audit 2026-12-24 SG-10)
       if (c.type === 'govs') for (const o of [a, b]) { if (o.html.includes('สะท้อนการตัดสินใจ')) o.html = ''; delete o.S.comp; delete o.S.dlog; }
+      if (price0 > c.budget) [a, b].forEach(noRep);
       expect(b, `sent ${id}`).toEqual(a);
       if (a.out.length > 1) sent++;
     }
@@ -104,6 +107,7 @@ describe('proposal pop-ups match the v10 build', async () => {
       const ch = pick(r, [undefined, 0.02, 0.5, 0.95]);
       const f = (x: Side) => x.resolveProp(L.getS().deals.find((y: any) => y.id === id), ch);
       const a = await run(OLD, s, 300 + i, f), b = await run(NEW, s, 300 + i, f);
+      if (d.price > c.budget) [a, b].forEach(noRep);
       expect(b, `decide ${id} ${ch}`).toEqual(a);
       if (a.html.includes('ดีลหลุด')) lost++; else neg++;
     }

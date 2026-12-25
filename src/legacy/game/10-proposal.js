@@ -28,7 +28,7 @@ function resolveProp(d,ch){
  const c=CLIENTS[d.id];
  if(ch===undefined)ch=d.ch;
  if(ch===undefined){/* sent before d.ch existed */const o=c.options.find(x=>x.id===d.opt);ch=ENGINE.proposalChance({fit:o.fit,price:d.price,budget:c.budget,facts:d.facts.length,factsTotal:Object.keys(c.facts).length,termPen:TERMS[d.term].pen})}
- if(rnd()>clamp(ch+(d.vc||0),.02,.97)){d.stage='lost';repAdj(-1,d.id,'แพ้การเสนอราคา: '+c.who);log(`${c.who} ปฏิเสธข้อเสนอ`);const cw=Math.round(c.budget*(.72+rnd()*.2)/10000)*10000;d.compWin=cw;
+ if(rnd()>clamp(ch+(d.vc||0),.02,.97)){d.stage='lost';repAdj(d.price>c.budget?-2:-1,d.id,'แพ้การเสนอราคา: '+c.who);log(`${c.who} ปฏิเสธข้อเสนอ`);const cw=Math.round(c.budget*(.72+rnd()*.2)/10000)*10000;d.compWin=cw;
   modal('',{k:'propLost',who:c.who,known:d.facts.length,total:Object.keys(c.facts).length,rival:rival(mseg(c)).n,compWin:d.compWin,price:d.price});return}
  negModal(d)}
 function negModal(d){const c=CLIENTS[d.id];S.negCur=d.id;d.negP=false;d.negS=true;if(d.ask==null){d.ask=negAsk(c);sigPush('ask',d.ask)}const aP=Math.round(d.ask*100);

@@ -36,7 +36,7 @@ describe('project velocity matches legacy', () => {
       const LS = L.getS();
       for (const [i, d] of s.deals.entries()) {
         if (!d.proj) continue;
-        expect(qaCapacity(s, d)).toBe(L.qaCap(LS.deals[i]));
+        expect(qaCapacity(s, d)).toBe(L.qaCap(LS.deals[i]) * (d.proj.ot ? 1.25 : 1)); // testers do overtime too (audit 2026-12-25 PH2-08)
         for (const [j, p] of s.team.entries()) expect(newcomer(s, p, d)).toBe(L.nc(LS.team[j], LS.deals[i]));
         if (d.stage === 'won' && d.proj.done < d.proj.effort) expect(projectV(s, d)).toBe(L.projV(LS.deals[i]));
       }

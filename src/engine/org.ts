@@ -61,15 +61,15 @@ export function orgEffects(s: GameState): OrgEffects {
   const lv = orgLevel(s);
   return {
     accept: 5 * (lv - 1), q: lv >= 3 ? 2 : lv - 1, newcomer: lv >= 3 ? 0.7 : 0.5, teaching: lv >= 3 ? 0.95 : 0.9,
-    known: lv >= 4, wip: lv >= 4 ? 1 : 0, speed: lv >= 5 ? 1.05 : 1, gov: lv >= 3 ? 4 : 0,
+    known: lv >= 4, wip: lv >= 4 ? 1 : 0, speed: 1 + 0.03 * (lv - 1), gov: lv >= 3 ? 4 : 0,
   };
 }
 
 // ---------- processes ----------
 
-/** Speed lost to forms and meetings per process; double in a team this small. */
+/** Speed lost to forms and meetings per new process, down to a fifth once it is a habit; double in a team this small (audit 2026-12-25 BL2-06). */
 export const OVERHEAD = 0.01, SMALL_TEAM = 3;
-export const processOverhead = (s: GameState) => used(s).length * OVERHEAD * (s.team.length <= SMALL_TEAM ? 2 : 1);
+export const processOverhead = (s: GameState) => used(s).reduce((a, [, p]) => a + OVERHEAD * (1 - 0.8 * Math.min(100, p.a) / 100), 0) * (s.team.length <= SMALL_TEAM ? 2 : 1);
 /** Processes one person can own. */
 export const MAX_OWNED = 2;
 const owned = (s: GameState, id: string, except?: ProcessId) => used(s).filter(([k, p]) => p.own === id && k !== except).length;
@@ -108,14 +108,14 @@ export function followed(s: GameState, k: ProcessId, act: readonly Deal[], dirOn
     case 'kickoff': return each((d) => !!d.ko);
     case 'quality': return each((d) => !(aiOf(d) && d.proj!.ship) // shipping AI output unreviewed is the opposite of this process
       && (on(d, 'QA Engineer') || (!!d.uat && s.month - d.uat <= 2) || dirOn('review') || effectivePlan(s, d)[2] === 2));
-    case 'numbers': return each((d) => on(d, 'Project Manager (PM)') || d.audit === s.month);
+    case 'numbers': return each((d) => on(d, 'Project Manager (PM)') || d.audit === s.month || orgEffects(s).known); // from level 4 the numbers come by themselves (audit 2026-12-25 BL2-06)
     case 'people': return s.team.length ? s.team.filter((p) => num(p.oo) > 0 && s.month - num(p.oo) < 3).length * 2 >= s.team.length : null;
     case 'goals': return (s.okr as { q?: string } | null | undefined)?.q === quarterId(s.month);
   }
 }
 
 /** Adoption gained in a month the process was followed: the split's investment and the owner's skill speed it up. */
-export const adoptionGain = (invest: number, ownerSkill: number) => (6 + 0.6 * invest) * (0.7 + 0.1 * ownerSkill);
+export const adoptionGain = (invest: number, ownerSkill: number) => (10 + 0.5 * invest) * (0.7 + 0.1 * ownerSkill);
 export const ADOPTION_LOSS = 10;
 
 // ---------- levels ----------
