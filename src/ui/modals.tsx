@@ -8,17 +8,18 @@ import { createRoot, type Root } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import { CARDS } from '../content/cards';
 import { legacyHelpers, useLegacy } from '../store/bridge';
-import { baht } from './format';
+import { baht, shareOut } from './format';
 import { CFG } from '../engine/config';
 import { shownChoices } from '../engine/events';
 import { OD_DEPOSIT, outflow } from '../engine/finance';
 import { TAX_FORMS, returnsDue } from '../engine/taxfile';
 import { bidQuality, standing } from '../engine/bid';
 import { activeDeals, netPrice, teamV, vatIncluded, type Deal } from '../engine/projects';
-import { BID_OVER, JV_SHARE, jvShare } from '../engine/sales';
+import { BID_OVER, BIG_CLIENT, JV_SHARE, jvShare } from '../engine/sales';
 import type { GameState } from '../engine/state';
 import { useRef, useState } from 'react';
 import TAGS from '../content/tags.json';
+import { useDraft } from './drafts';
 import { GovResults, type GovResult } from './GovResult';
 import { Html } from './Html';
 import { DocPaper, type DocBlock } from './DocPaper';
@@ -29,6 +30,8 @@ import { MeetScene, type MeetSceneData } from './Portraits';
 export { watchCut, cutReset } from './CutIn';
 export { logToast, achToast, achToastReset } from './Toasts';
 export { advOpen, advClose, advIsOpen, advBusy, advIsBusy } from './Advisor';
+export { share } from './format';
+export { dropDrafts } from './drafts';
 export { sideDropped, sidePublish, sideToast } from './side/SideStory';
 export { actions } from './actions';
 export { mailBadge } from './Chrome';
@@ -182,7 +185,7 @@ export type ModalView =
   | { k: 'annual'; y: number; pf: number; rows: [l: string, v: string, pv?: string | number | false | null][]; bsc: [string, string][]; planRev: number; avgRev: number; pay: number; raise: [number, string, string][]; bonus: [number, string, string][]; bonusDefault: number; has: number }
   | { k: 'annualDone'; y: number; r: number; b: number; bonusAmt: number; newPay: number; lossBonus: boolean }
   | { k: 'proposal'; id: string; name: string; type: string; budget: number; cp: number; oh: number; tv: number; gm: number; opts: { id: string; name: string; effort: number; need?: boolean }[]; /** What the CEO knows, for the warnings (none in blind mode). */ tips?: { pain: boolean; value: boolean } | null }
-  | { k: 'propLost'; who: string; known: number; total: number; rival: string; compWin: number; price: number }
+  | { k: 'propLost'; who: string; /** From lossReasons: empty when the offer was good. */ why: string[]; rival: string; compWin: number; price: number }
   | { k: 'neg'; who: string; disc: string; price: number; term: string; batna: Batna | null; opts: Opt[] }
   | { k: 'negWalk'; lv: string; others: number; rw: number }
   | { k: 'negLost' }
@@ -236,6 +239,7 @@ function Proposal({ v }: { v: Extract<ModalView, { k: 'proposal' }> }) {
   const [oid, setOid] = useState(v.opts[0]?.id ?? '');
   const [price, setPrice] = useState(String(v.budget));
   const priceEl = useRef<HTMLInputElement>(null);
+  useDraft(`prop:${(useLegacy((x) => x.s) as GameState).run ?? 0}:${v.id}`);
   const c = { type: v.type }, gov = v.type === 'govs', o = v.opts.find((x) => x.id === oid);
   let hint = '', wbs = null, margin = null;
   const over = Math.round((+price / v.budget - 1) * 100), warn: string[] = [];
@@ -244,7 +248,7 @@ function Proposal({ v }: { v: Extract<ModalView, { k: 'proposal' }> }) {
   if (o) {
     const cost = o.effort * v.cp, p = netPrice(+price || 0, c), tv = Math.max(1, v.tv);
     hint = `ต้นทุนตรง ${baht(cost)} · กำไรขั้นต้น ${baht(p - cost)} (${p ? Math.round((p - cost) / p * 100) : 0}%) · หลังหักค่าใช้จ่ายส่วนกลาง ${p ? Math.round((p - cost - o.effort * v.oh) / p * 100) : 0}% · ระยะเวลา ≈ ${(o.effort / tv).toFixed(1)} เดือนถ้าลงทั้งทีม · ${(o.effort / Math.max(1, v.tv / 2)).toFixed(1)} เดือนถ้าลงครึ่งทีม`;
-    const md = o.effort * 5, cpd = v.cp / 5, gm = v.gm / 100;
+    const md = Math.round(o.effort * 5), days = shareOut(md, WBS.map(([, f]) => f)), cpd = v.cp / 5, gm = v.gm / 100;
     const rec = Math.ceil(cost / (1 - gm) * (vatIncluded(c) ? 1 + CFG.VAT : 1) / 10000) * 10000;
     const useRec = () => { if (priceEl.current) priceEl.current.value = String(rec); setPrice(String(rec)); };
     if (guided()) margin = <MarginBox id="pGm" net={p} cost={cost} target={v.gm} rec={rec} onRec={useRec} />;
@@ -252,7 +256,7 @@ function Proposal({ v }: { v: Extract<ModalView, { k: 'proposal' }> }) {
       <>
         <table><tbody>
           <tr><td>งาน (WBS)</td><td>Man-day</td><td>ต้นทุน</td></tr>
-          {WBS.map(([n, f]) => <tr key={n}><td>{n}</td><td>{Math.round(md * f)}</td><td>{baht(md * f * cpd)}</td></tr>)}
+          {WBS.map(([n, f], i) => <tr key={n}><td>{n}</td><td>{days[i]}</td><td>{baht(md * f * cpd)}</td></tr>)}
           <tr><td><b>รวม</b></td><td><b>{md}</b></td><td><b>{baht(cost)}</b></td></tr>
         </tbody></table>
         <p className="note">ต้นทุนตรงต่อ Man-day ≈ {baht(cpd)} (เงินเดือนและประกันสังคมของทีม ÷ กำลังทีม × Utilization เป้า {Math.round(CFG.UTIL_T * 100)}% เพราะไม่มีใครทำงานเก็บเงินได้ 100%) · ค่าใช้จ่ายส่วนกลาง (ออฟฟิศ เครื่องมือ) อีก ≈ {baht(v.oh / 5)}/Man-day · ราคา = ต้นทุนตรง ÷ (1 − GM เป้า {v.gm}%) = <b>{baht(rec)}</b> · หักส่วนกลางแล้วเหลือกำไร ≈ {rec ? Math.round((rec - cost - o.effort * v.oh) / rec * 100) : 0}% <button className="sm" type="button" id="pRec" onClick={useRec}>ใช้ราคานี้</button></p>
@@ -268,7 +272,7 @@ function Proposal({ v }: { v: Extract<ModalView, { k: 'proposal' }> }) {
         <div><label htmlFor="pPrice">ราคา (บาท {vatIncluded(c) ? 'รวม VAT ตามระเบียบรัฐ' : 'ไม่รวม VAT'})</label><input id="pPrice" ref={priceEl} type="number" inputMode="numeric" step={10000} defaultValue={v.budget} onChange={(e) => setPrice(e.target.value)} /></div>
         <div><label htmlFor="pTerm">งวดเงิน</label><select id="pTerm">{gov
           ? <option value="0/50/50">ไม่มีมัดจำ: จ่ายหลังตรวจรับ 2 งวด (ตามระเบียบรัฐ)</option>
-          : <><option value="30/40/30">มัดจำ 30 / ครึ่งทาง 40 / ส่งมอบ 30</option><option value="50/50">มัดจำ 50 / ส่งมอบ 50</option><option value="0/50/50">ไม่มีมัดจำ / ครึ่งทาง 50 / ส่งมอบ 50</option></>}</select></div>
+          : <><option value="30/40/30">มัดจำ 30 / ครึ่งทาง 40 / ส่งมอบ 30</option><option value="50/50" disabled={v.budget >= BIG_CLIENT}>มัดจำ 50 / ส่งมอบ 50{v.budget >= BIG_CLIENT ? ` (ลูกค้างบ ${BIG_CLIENT.toLocaleString('en')} บาทขึ้นไปไม่จ่ายมัดจำเกิน 30%)` : ''}</option><option value="0/50/50">ไม่มีมัดจำ / ครึ่งทาง 50 / ส่งมอบ 50</option></>}</select></div>
       </div>
       {margin}
       <div style={{ marginTop: 10 }}><label htmlFor="pType">รูปแบบสัญญา</label><select id="pType"><option value="fixed">Fixed Price</option>{gov ? null : <option value="tm">Time &amp; Material (งานที่เพิ่มเก็บเงินได้ไม่เกิน 15% ของราคา แต่ลูกค้าตอบรับยากขึ้น)</option>}</select></div>
@@ -516,7 +520,7 @@ export function View({ v }: { v: ModalView }) {
             ))}
           </tbody></table>
           <h3>Balanced Scorecard ปีที่ {v.y}</h3>
-          <table><tbody><tr><td>มุมมอง</td><td>ผลลัพธ์</td></tr>{v.bsc.map(([a, b]) => <tr key={a}><td>{a}</td><td>{b}</td></tr>)}</tbody></table>
+          <table className="kvt"><tbody><tr><td>มุมมอง</td><td>ผลลัพธ์</td></tr>{v.bsc.map(([a, b]) => <tr key={a}><td>{a}</td><td>{b}</td></tr>)}</tbody></table>
           <p className="note">Kaplan & Norton: ตัวเลขการเงินบอกผลของอดีต อีก 3 มุมบอกว่าปีหน้าจะไปได้ดีแค่ไหน</p>
           <p className="note">แผนปัจจุบันตั้งเป้ารายได้ {baht(v.planRev)}/เดือน · ทำได้จริงเฉลี่ย {baht(v.avgRev)}/เดือน</p>
           <h3>ขึ้นเงินเดือนประจำปี</h3>
@@ -638,9 +642,9 @@ export function View({ v }: { v: ModalView }) {
             <>
               {v.deep?.length ? <><div className="note ok">คำถามเจาะลึกจากการศึกษาธุรกิจ (ได้ข้อมูลถึง 2 เรื่องต่อคำถาม)</div>
                 <div className="chips deep">{v.deep.map((q) => <button key={q} className="sm" data-act="chip" data-q={q}>{q}</button>)}</div></> : null}
-              <div className="note">คำถามแนะนำ (กดเพื่อใช้)</div>
+              <div className="note">{v.chips.length || v.deep?.length ? 'คำถามแนะนำ (กดเพื่อใช้)' : 'ถามครบทุกเรื่องแล้ว จบการประชุมได้เลย'}</div>
               <div className="chips">{v.chips.map((q, i) => <button key={i} className="sm" data-act="chip" data-q={q}>{q}</button>)}</div>
-              <form id="qf" className="row"><input id="qin" placeholder="พิมพ์คำถามถึงลูกค้า..." autoComplete="off" readOnly={!v.ai} disabled={v.busy} /><button className="pri" style={{ flex: 'none' }} disabled={v.busy}>ถาม</button></form>
+              {v.ai ? <form id="qf" className="row"><input id="qin" placeholder="พิมพ์คำถามถึงลูกค้า..." autoComplete="off" disabled={v.busy} /><button className="pri" style={{ flex: 'none' }} disabled={v.busy}>ถาม</button></form> : null}
             </>
           ) : null}
           <div className="acts" style={{ marginTop: 12 }}><button data-act="endmeet">จบการประชุม</button></div>
@@ -652,7 +656,7 @@ export function View({ v }: { v: ModalView }) {
         <>
           <h2><span className="ptitle">สรุปหลังประชุม</span></h2>
           <p>คำถามของคุณตามกรอบ SPIN: S {S} · P {P} · I {I} · N {N} · อื่นๆ {X}</p>
-          <p>{I + N === 0 ? 'ยังไม่ได้ถามผลกระทบ (I) และมูลค่า (N) ลูกค้าจึงยังไม่เห็นว่าทำไมต้องจ่ายแพง' : 'ดีมาก คุณถามถึงผลกระทบหรือมูลค่า ซึ่งช่วยให้ตั้งราคาตามมูลค่าได้'}</p>
+          <p>{I + N === 0 && v.missN ? 'ยังไม่ได้ถามผลกระทบ (I) และมูลค่า (N) ลูกค้าจึงยังไม่เห็นว่าทำไมต้องจ่ายแพง' : I + N ? 'ดีมาก คุณถามถึงผลกระทบหรือมูลค่า ซึ่งช่วยให้ตั้งราคาตามมูลค่าได้' : 'รู้ผลกระทบและมูลค่าจากการสืบธุรกิจแล้ว ใช้ตั้งราคาตามมูลค่าได้'}</p>
           {v.missN ? <p className="note">ยังไม่รู้ {v.missN} เรื่อง เช่น: {v.miss.join(', ')} (นัดประชุมเพิ่มได้)</p> : <p className="ok">ได้ข้อมูลครบทุกเรื่องแล้ว</p>}
           <button className="pri" data-act="close">กลับไปที่บริษัท</button>
         </>
@@ -762,7 +766,7 @@ export function View({ v }: { v: ModalView }) {
         <>
           <h2><span className="ptitle">ดีลหลุด</span></h2>
           <p>{v.who} ตัดสินใจไม่จ้าง</p>
-          <p className="note">สาเหตุที่เป็นไปได้: ขอบเขตไม่ตรง Pain จริง ราคาเกินงบโดยลูกค้ายังไม่เห็นมูลค่า หรือรู้ข้อมูลลูกค้าน้อยเกินไป (รู้ {v.known}/{v.total} เรื่อง)</p>
+          {v.why.length ? <><p className="note">สิ่งที่ฉุดข้อเสนอนี้:</p><ul className="note">{v.why.map((x) => <li key={x}>{x}</li>)}</ul></> : <p className="note">ข้อเสนอนี้ทำมาดีแล้ว แต่ลูกค้าเลือกรายอื่น ไม่มีข้อเสนอไหนชนะแน่นอน 100%</p>}
           <p>ข้อมูลภายหลัง: คู่แข่งที่ได้งาน ({v.rival}) เสนอราว {baht(v.compWin)}{v.price > v.compWin * 1.2 ? ' ต่ำกว่าคุณมาก ลูกค้ายังไม่เห็นว่าทำไมของคุณคุ้มกว่า' : v.price < v.compWin ? ' แพงกว่าคุณ แสดงว่าลูกค้าเลือกจากความมั่นใจหรือความเข้าใจปัญหา ไม่ใช่ราคา' : ''}</p>
           <button className="pri" data-act="close">รับทราบ</button>
         </>

@@ -10,7 +10,7 @@ import { Reputation } from './Reputation';
 import { ClientAvatar } from './Portraits';
 import { AchCard } from './Achievements';
 import { GameOver } from './GameOver';
-import { baht } from './format';
+import { baht, share } from './format';
 import rolesJson from '../content/legacy/ROLES.json';
 import ceoJson from '../content/legacy/CEO_BG.json';
 import fundJson from '../content/legacy/FUND.json';
@@ -30,7 +30,7 @@ export function Company() {
   if (!s || !P || H.view() !== 'company') return null;
   const rank = RANKS.filter((r) => repOverall(s) >= r[0]).pop()![1];
   const deals = s.deals as any[];
-  const won = deals.filter((d) => d.stage === 'won').length, lost = deals.filter((d) => d.stage === 'lost').length;
+  const won = deals.filter((d) => d.stage === 'won').length, lost = deals.filter((d) => d.stage === 'lost' && !d.nogo).length;
   const roles = ROLES.map((r) => [r.r, s.team.filter((p) => p.r === r.r).length] as const).filter((x) => x[1]);
   const ach = (s.ach as Record<string, number> | undefined) || {};
   const got = H.achs().filter((a) => ach[a.id]).sort((x, y) => ach[y.id]! - ach[x.id]!).slice(0, 4);
@@ -47,7 +47,7 @@ export function Company() {
             <tr><td>กลุ่มลูกค้าที่เน้น</td><td>{H.focus(P.focus).t}</td></tr>
             <tr><td>เงินทุนเริ่มต้น</td><td>{(fundJson as Labels)[P.fund]!.t}</td></tr>
             <tr><td>ที่ทำงาน</td><td>{(officeJson as Labels)[P.office]!.t}</td></tr>
-            <tr><td>คุณถือหุ้น</td><td>{Math.round((1 - s.equity) * 100)}%</td></tr>
+            <tr><td>คุณถือหุ้น</td><td>{share(1 - s.equity)}</td></tr>
             <tr><td>หนังสือรับรองผลงาน</td><td>{portfolioCount(s)} ฉบับ</td></tr>
           </tbody></table>
         </section>

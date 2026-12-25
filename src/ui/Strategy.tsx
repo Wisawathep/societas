@@ -74,11 +74,11 @@ export function Strategy() {
       <div>
         <section className="pan">
           <h2><span className="ptitle">แผนเทียบผลจริง</span> <span className="note">Variance Analysis</span></h2>
-          <table><tbody>
+          <div className="scroll"><table><tbody>
             <tr><td></td><td>แผนตั้งต้น</td><td>แผนปัจจุบัน v{cur.v}</td><td>ผลจริง{plans.length > 1 ? 'ทั้งเกม' : ''}</td>{plans.length > 1 ? <td>ผลจริงตั้งแต่ {mLab(cur.m)}</td> : null}<td>ต่างจากแผนปัจจุบัน</td></tr>
             {row('รายได้เฉลี่ยต่อเดือน', B0.rev, cur.rev, avg, avg1, baht)}
             {row('กำไรขั้นต้น', B0.gm, cur.gm, gm, gm1, pct)}
-          </tbody></table>
+          </tbody></table></div>
           <p className="note">รายได้ = รายได้ตามงานที่ทำเสร็จ · กำไรขั้นต้น = รายได้ลบต้นทุนตรง (เงินเดือนคนที่ลงโครงการ OT ฟรีแลนซ์ และคนที่ไปรับงานช่วง) {H.length ? '· ข้อมูล ' + H.length + ' เดือน' : '· ยังไม่มีข้อมูล เล่นจบเดือนแรกก่อน'}</p>
           <button className="sm" data-act="card" data-id="variance">หลักคิด</button>
         </section>

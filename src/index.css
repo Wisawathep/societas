@@ -44,6 +44,11 @@
 /* ----- Review 2026-12-22, screens (U1-U13) ----- */
 /* U1 notices shown over a pop-up sit at the bottom, clear of its title and close button */
 body:has(#modal.open) .logtw{top:auto;bottom:16px}
+/* UI2-14 a notice at the bottom lets a tap through to the button under it, and leaves room to scroll the form clear of it */
+body:has(#modal.open) button.logtoast{pointer-events:none}
+body:has(#modal.open):has(#logToast.in) #mbox{padding-bottom:110px}
+/* UI2-12 the hours of a probe stay readable on the white hover colour */
+.ssprobes button:hover:not(:disabled) small{color:#333}
 /* U2 game-over bar: the sentence keeps a readable width, buttons go below on phones */
 .overbar span{flex:1 1 220px}
 @media(max-width:560px){.overbar b,.overbar span{flex-basis:100%}}

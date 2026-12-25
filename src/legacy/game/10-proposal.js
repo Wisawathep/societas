@@ -6,12 +6,12 @@ function propose(id){
 }
 function sendProp(id){
  const d=deal(id),c=CLIENTS[id],o=c.options.find(x=>x.id===$('pOpt').value),price=+$('pPrice').value||0,term=$('pTerm').value,type=$('pType').value;
- if(price<50000)return;if(c.type.startsWith('gov')&&blk())return toast('บริษัทอยู่ในบัญชีผู้ทิ้งงาน หน่วยงานรัฐรับข้อเสนอไม่ได้จนถึง '+mLab(S.blk.until));if(!spend(2))return;
+ if(price<50000)return toast('ราคาต้องไม่ต่ำกว่า 50,000 บาท');if(c.type.startsWith('gov')&&blk())return toast('บริษัทอยู่ในบัญชีผู้ทิ้งงาน หน่วยงานรัฐรับข้อเสนอไม่ได้จนถึง '+mLab(S.blk.until));if(!spend(2))return;
  learn('cost');
  const r=d.facts.length/Object.keys(c.facts).length,P=S.profile;
  // win chance: src/engine/sales.ts; kept on the deal so a deferred answer uses the same number (review 2026-12-22 LG-07)
  const ch=ENGINE.winChance({fit:o.fit,price,budget:c.budget,type:c.type,facts:d.facts.length,factsTotal:Object.keys(c.facts).length,knowsValue:d.facts.includes('value'),termPen:TERMS[term].pen,strat:plan().strat,inFocus:ENGINE.inFocus(P.focus,c),rep:repWinAdj(c),trust:repSeg(mseg(c)),newMarket:!!(S.growth&&S.growth.k==='mdev'&&S.growth.seg===mseg(c)&&S.month-S.growth.m<6),
-  bonus:(type==='tm'?-.05:0)+CEO_BG[P.ceo].ch+(P.focus==='priv'&&c.type!=='govs'?.05:0)+(has('UX/UI Designer')&&c.type!=='govs'?.05:0)+OFFICE[P.office].rep/100+ENGINE.domainWin(S,c)+ENGINE.briefWin(d)+.03*nSales()+ENGINE.provenBonus(S,mseg(c))+(meddN(d)-4)*.015-(($('pIP')||{}).value==='keep'?(c.type==='priv'&&c.budget>=900000?.08:.04):0)-(id==='factory'&&!d.facts.includes('quote')?.1:0)-(id==='factory'&&term==='50/50'?.2:0)});
+  bonus:(type==='tm'?-.05:0)+CEO_BG[P.ceo].ch+(P.focus==='priv'&&c.type!=='govs'?.05:0)+(has('UX/UI Designer')&&c.type!=='govs'?.05:0)+OFFICE[P.office].rep/100+ENGINE.domainWin(S,c)+ENGINE.briefWin(d)+.03*nSales()+ENGINE.provenBonus(S,mseg(c))+(meddN(d)-4)*.015-(($('pIP')||{}).value==='keep'?(c.type==='priv'&&c.budget>=900000?.08:.04):0)-(id==='factory'&&!d.facts.includes('quote')?.1:0)});
  const why=($('pWhy')?.value||'').trim(),cst=o.effort*dcPt(),np=ENGINE.netPrice(price,c),gmA=np?(np-cst)/np:0,o2=outflow(),rwA=o2?S.cash/o2:9,nf=Object.keys(c.facts).length;
  const ev=evalDec('proposal',`ส่งข้อเสนอ: ${c.name}`,[
   d.facts.includes('pain')?[2,'รู้ Pain จริงก่อนเสนอ']:d.facts.length>=2?[1,'รู้สถานการณ์บางส่วน แต่ยังไม่รู้ Pain จริง']:[0,'เสนอโดยแทบไม่รู้ปัญหาของลูกค้า'],
@@ -29,7 +29,7 @@ function resolveProp(d,ch){
  if(ch===undefined)ch=d.ch;
  if(ch===undefined){/* sent before d.ch existed */const o=c.options.find(x=>x.id===d.opt);ch=ENGINE.proposalChance({fit:o.fit,price:d.price,budget:c.budget,facts:d.facts.length,factsTotal:Object.keys(c.facts).length,termPen:TERMS[d.term].pen})}
  if(rnd()>clamp(ch+(d.vc||0),.02,.97)){d.stage='lost';repAdj(d.price>c.budget?-2:-1,d.id,'แพ้การเสนอราคา: '+c.who);log(`${c.who} ปฏิเสธข้อเสนอ`);const cw=Math.round(c.budget*(.72+rnd()*.2)/10000)*10000;d.compWin=cw;
-  modal('',{k:'propLost',who:c.who,known:d.facts.length,total:Object.keys(c.facts).length,rival:rival(mseg(c)).n,compWin:d.compWin,price:d.price});return}
+  modal('',{k:'propLost',who:c.who,why:ENGINE.whyLost(d,c,repSeg(mseg(c))),rival:rival(mseg(c)).n,compWin:d.compWin,price:d.price});return}
  negModal(d)}
 function negModal(d){const c=CLIENTS[d.id];S.negCur=d.id;d.negP=false;d.negS=true;if(d.ask==null){d.ask=negAsk(c);sigPush('ask',d.ask)}const aP=Math.round(d.ask*100);
  const disc=ENGINE.negotiationAsk(d,c),O=ENGINE.negotiationOptions(S,d,c,batna(d));

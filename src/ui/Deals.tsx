@@ -3,6 +3,8 @@
 import { legacyHelpers, useGame } from '../store/bridge';
 import type { ReactElement } from 'react';
 import { activeDeals } from '../engine/projects';
+import { mLab } from '../engine/calendar';
+import { blacklisted } from '../engine/reputation';
 import { deliveryV } from '../engine/work';
 import type { Deal } from '../engine/projects';
 import { baht } from './format';
@@ -33,11 +35,17 @@ function DealCard({ d }: { d: any }) {
     if (kickoff) acts = [btn('kickoff', 'ประชุม Kick-off (1)', true)];
     if (d.stage === 'prep') acts = [btn('tor', 'อ่าน TOR อีกรอบ (1)'), btn('bidprep', 'เตรียมยื่นซอง (2)', true), btn('drop', 'ไม่ยื่น')];
   } else {
+    // nothing left to ask, or barred from government work: no meeting that only costs time (audit 2026-12-25 UI2-08, UI2-11)
+    const all = Object.keys(c.facts || {}).every((k) => d.facts.includes(k)), barred = String(c.type).startsWith('gov') && blacklisted(s);
     status = ({ lead: 'New Lead · ยังไม่ได้ประเมินโอกาส', qual: 'Qualified · พร้อมทำ Discovery', met: 'Discovery · ประชุมแล้ว', proposed: 'Proposal · รอคำตอบ', won: 'Won · เซ็นสัญญาแล้ว', lost: d.nogo ? 'No-Go · ตัดสินใจไม่รับ' : 'Lost · ไม่ได้งาน' } as Record<string, string>)[d.stage];
     if (d.stage === 'lead') acts = [btn('qualify', 'ประเมิน Go/No-Go (1)', true)];
     if (kickoff) acts = [btn('kickoff', 'ประชุม Kick-off (1)', true)];
     if (d.maOffer && !d.maDone) acts = [btn('maoffer', 'เสนอสัญญา MA (1)', true)];
-    if (d.stage === 'qual' || d.stage === 'met') acts = [btn('meet', 'นัดประชุม Discovery (2)'), ...(d.stage === 'met' ? [btn('propose', 'ทำ Proposal (2)', true)] : [])];
+    if ((d.stage === 'qual' || d.stage === 'met') && barred) status = `${status} · อยู่ในบัญชีผู้ทิ้งงานถึง ${mLab((s.blk as { until: number }).until)} หน่วยงานรัฐรับข้อเสนอไม่ได้`;
+    else if (d.stage === 'qual' || d.stage === 'met') {
+      acts = [...(all ? [] : [btn('meet', 'นัดประชุม Discovery (2)')]), ...(d.stage === 'met' || all ? [btn('propose', 'ทำ Proposal (2)', true)] : [])];
+      if (all) status += ' · รู้ข้อมูลครบแล้ว ไม่ต้องประชุมเพิ่ม';
+    }
   }
   if (d.price) status = status + ` · มูลค่า ${baht(d.price)}`;
   const ma = ((s.ma as any[]) || []).find((m) => m.id === d.id);

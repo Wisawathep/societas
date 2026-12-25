@@ -231,9 +231,9 @@ button.achtoast[hidden]{display:none}button.achtoast{position:fixed;top:74px;rig
 .hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:22px;margin-bottom:22px}
 .rank{display:inline-block;background:#fff;color:#0a0a0a;font-weight:800;font-style:italic;padding:4px 16px;transform:skew(-10deg);font-size:18px;margin:10px 0}
 .kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.kv div{border:2px solid #fff;padding:10px 12px;background:#141414}
+.kv div{container-type:inline-size;border:2px solid #fff;padding:10px 12px;background:#141414}
 .kv div:nth-child(3n+2){background:#fff;color:#0a0a0a}
-.kv b{display:block;font-family:"Anton","Kanit",sans-serif;font-weight:400;font-size:26px;line-height:1.15}
+.kv b{display:block;font-family:"Anton","Kanit",sans-serif;font-weight:400;font-size:26px;font-size:min(26px,19cqi);line-height:1.15}
 .kv span{font-size:13px}
 .ach{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .ach div{border:2px dashed #555;padding:8px 12px;color:#777}

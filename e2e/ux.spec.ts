@@ -232,3 +232,58 @@ test('mail count, closed deals, mentor chat start and paused figures (U17, U18, 
   await expect.poll(moving).toBe(0);
   await expect(p.locator('#modal')).toHaveAttribute('aria-labelledby', 'mboxh');
 });
+
+// Audit 2026-12-25 (reviews/2026-12-25/browser.md)
+test('UI2-13: what was typed into the set-up and the proposal comes back after Esc', async ({ page }) => {
+  await boot(page, {});
+  await page.getByRole('button', { name: /^เริ่มเกม/ }).click();
+  await page.locator('#sName').fill('DraftCo');
+  await page.locator('input[name=sFund][value=angel]').check({ force: true });
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: /^เริ่มเกม/ }).click();
+  await expect(page.locator('#sName')).toHaveValue('DraftCo');
+  await expect(page.locator('input[name=sFund][value=angel]')).toBeChecked();
+});
+
+test('UI2-07, UI2-08, BL2-07: nothing left to ask means no meeting; the proposal says why it is not sent', async ({ page }) => {
+  const p = await continueWith(page, (s) => { s.deals = [{ id: 'clinic', stage: 'qual', facts: ['process', 'pain', 'impact', 'value', 'dm', 'deadline'], meet: 0 }, { id: 'factory', stage: 'met', facts: ['pain'], meet: 1 }]; });
+  await go(p, 'sales');
+  const clinic = p.locator('.deal', { has: p.locator('[data-act="propose"][data-id="clinic"]') });
+  await expect(clinic).toContainText('รู้ข้อมูลครบแล้ว');
+  await expect(clinic.locator('[data-act="meet"]')).toHaveCount(0);
+  await clinic.locator('[data-act="propose"]').click();
+  await p.locator('#pPrice').fill('49999');
+  await p.locator('#mbox [data-act="sendprop"]').click();
+  await expect(p.locator('#toast, .toast, #logToast').filter({ hasText: '50,000' }).first()).toBeVisible();
+  await p.locator('#pWhy').fill('ร่างเหตุผล'); await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+  await clinic.locator('[data-act="propose"]').click();
+  await expect(p.locator('#pWhy')).toHaveValue('ร่างเหตุผล'); await expect(p.locator('#pPrice')).toHaveValue('49999');
+  await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+  await p.locator('[data-act="propose"][data-id="factory"]').click();
+  await expect(p.locator('#pTerm option[value="50/50"]')).toBeDisabled();
+  await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+  await p.locator('[data-act="meet"][data-id="factory"]').click();
+  await expect(p.locator('#chat')).toBeVisible(); await expect(p.locator('#qin')).toHaveCount(0);
+});
+
+test('UI2-01, UI2-06, UI2-09: phone: the yearly review and the strategy page fit; big numbers stay in their box', async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  const p = await continueWith(page, (s) => {
+    s.month = 13; s.cash = 12_246_516; s.fin.rev = 21_702_800; s.fin.cost = 23_949_316;
+    s.hist = Array.from({ length: 12 }, (_, i) => ({ m: i + 1, cash: 1e6, rev: 1_808_567, cost: 1_995_776, cin: 0, dc: 9e5 })); s.annualPend = true;
+    s.years = [{ y: 1, rev: 21_702_800, cost: 23_949_316, pf: -2_246_516, tax: 0, cash: 12_246_516, team: 4, rep: 55, cards: 30 }];
+  });
+  await go(p, 'strategy'); await p.waitForTimeout(200); expect(await sideways(p)).toBeLessThanOrEqual(0);
+  await p.setViewportSize({ width: 1440, height: 900 }); await go(p, 'company'); await p.waitForTimeout(200);
+  expect(await p.locator('#company .kv b').evaluateAll((e) => e.filter((x) => { const r = document.createRange(); r.selectNodeContents(x); return r.getBoundingClientRect().width > x.parentElement!.clientWidth; }).length)).toBe(0);
+  await p.setViewportSize(PHONE); await go(p, 'hq');
+  await p.locator('[data-act="pendannual"]').first().click();
+  await expect(p.locator('#mbox')).toContainText('Balanced Scorecard');
+  expect(await p.locator('#mbox').evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
+});
+
+test('UI2-15: no decisions are asked for once the game is over', async ({ page }) => {
+  const p = await continueWith(page, (s) => { s.over = true; s.month = 13; });
+  await go(p, 'hq');
+  await expect(p.locator('#dDec')).toContainText('เกมจบแล้ว'); await expect(p.locator('#dDec .tip')).toHaveCount(0);
+});

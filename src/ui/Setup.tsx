@@ -1,8 +1,9 @@
 // The three steps of founding a company: profile, initial business plan, first team.
 // Legacy setup / planStep / setupTeamStep open them (src/ui/modals.tsx views setup1..3) and read
 // the uncontrolled inputs by name and id when the player moves on (#sNext, #pNext, #sGo onclick).
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { baht } from './format';
+import { dropDrafts, useDraft } from './drafts';
 
 type Choice = [k: string, t: string, d: string];
 
@@ -36,6 +37,7 @@ export interface Setup1 { name: string; colors: [string, string][]; ceo: Choice[
 
 /** Step 1: name, colour, CEO background, focus, funding, office, vision, game length, mode. */
 export function SetupProfile({ v, nameMissing }: { v: Setup1; nameMissing: boolean }) {
+  useDraft('setup:1');
   const c = v.cur ?? {};
   return (
     <>
@@ -62,6 +64,7 @@ export function SetupProfile({ v, nameMissing }: { v: Setup1; nameMissing: boole
 
 /** Step 2: the initial business plan, locked once the company opens. */
 export function SetupPlan({ plan, strats }: { plan: Plan; strats: Choice[] }) {
+  useDraft('setup:2');
   return (
     <>
       <p className="note">ขั้นที่ 2 จาก 3</p>
@@ -80,6 +83,8 @@ export interface Setup3 {
 
 /** Step 3: pick the first team from résumés; the summary shows monthly outflow and runway. */
 export function SetupTeam({ v }: { v: Setup3 }) {
+  // not an onClick prop: React would replace the legacy onclick of this button
+  useEffect(() => { const go = document.getElementById('sGo'), f = () => dropDrafts('setup:'); go?.addEventListener('click', f); return () => go?.removeEventListener('click', f); }, []);
   const [ids, setIds] = useState(() => v.cands.filter((c) => c.on).map((c) => c.id));
   const t = v.cands.filter((c) => ids.includes(c.id)), [rate, cap] = v.sso;
   const pay = t.reduce((a, c) => a + c.s + Math.min(c.s * rate, cap), 0) + v.office + v.tools - (t.some((c) => c.r === 'DevOps Engineer') ? 5000 : 0) + v.fundPay;

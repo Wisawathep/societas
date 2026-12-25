@@ -34,6 +34,7 @@ describe('company setup pop-ups match the v10 build', async () => {
       const run = (x: Side) => {
         L.setS(JSON.parse(JSON.stringify(base))); realm.sync();
         L.ev('Date.now=()=>1767225600000;CANDN=0;SETUPP=null;VIEW="title";document.getElementById("modal").classList.remove("open");document.getElementById("mbox").innerHTML=""');
+        L.ev('window.__UI.dropDrafts("")'); // typed answers come back now (audit 2026-12-25 UI2-13)
         L.seed(i);
         const shown: string[] = [];
         x.setup(); shown.push(realm.mbox());

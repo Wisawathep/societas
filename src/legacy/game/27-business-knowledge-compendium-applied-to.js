@@ -66,7 +66,7 @@ function ooDo(t,id){const p=S.team.find(x=>x.id===id),v=t.dataset.v;if(!p)return
 function bscRows(Y){const y=Y.y,H=S.hist.filter(h=>yr(h.m)===y),rv=H.reduce((a,h)=>a+h.rev,0),dc=H.reduce((a,h)=>a+(h.dc||0),0),D=S.deals.filter(d=>d.stage==='won'&&d.proj&&d.doneM&&yr(d.doneM)===y),
  ont=D.filter(d=>!ENGINE.deliveredLate(d,d.doneM,/^gov/.test((CLIENTS[d.id]||{}).type))).length,q=D.length?Math.round(D.reduce((a,d)=>a+d.proj.q,0)/D.length):'-',
  ma=(S.ma||[]).filter(m=>m.fee>0).length,rep=S.deals.filter(d=>d.parent).length,ak=S.team.length?(S.team.reduce((a,p)=>a+p.k,0)/S.team.length).toFixed(1):'-';learn('bsc');
- return [['การเงิน',`กำไร ${B(Y.pf)} · GM ${rv?pct(rv-dc,rv)+'%':'-'} · เงินสด ${B(Y.cash)}`],['ลูกค้า',`หนังสือรับรองผลงาน ${portN()} ฉบับ · ลูกค้าแนะนำต่อ ${sigSum('ref',12)} ครั้ง · ลูกค้า MA ${ma} ราย · งานต่อยอดจากลูกค้าเดิม ${rep} งาน`],['กระบวนการภายใน',`ส่งมอบ ${D.length} โครงการ ตรงเวลา ${ont} · คุณภาพเฉลี่ย ${q}`],['การเรียนรู้และเติบโต',`ทักษะเฉลี่ย ${ak}/5 · ขวัญ ${Math.round(avgM())} · การ์ดความรู้ ${S.cards.length}`]]}
+ return [['การเงิน',`กำไร ${B(Y.pf)} · GM ${rv?pct(rv-dc,rv)+'%':'-'} · เงินสด ${B(Y.cash)}`],['ลูกค้า',`หนังสือรับรองผลงาน ${portN()} ฉบับ · ลูกค้าแนะนำต่อ ${sigSum('ref',12)} ครั้ง · ลูกค้า MA ${ma} ราย · งานต่อยอดจากลูกค้าเดิม ${rep} งาน`],['กระบวนการภายใน',`ส่งมอบ ${D.length} โครงการ ตรงเวลา ${ont} · คุณภาพเฉลี่ย ${q}`],['การเรียนรู้และเติบโต',`ทักษะเฉลี่ย ${ak}/5 · ขวัญ ${Math.round(avgM())} · การ์ดความรู้ ${Y.cards}`]]}
 
 // ----- VRIO -----
 // vrioHTML: src/ui/KnowledgePanels.tsx (Vrio); rows [resource, valuable, rare, inimitable, organized]

@@ -21,7 +21,7 @@ export function TitleMenu() {
       ) : P ? (
         <button data-go={s.over ? 'company' : 'hq'}>{s.over ? 'ดูผลบริษัท' : 'เล่นต่อ'}<span>{where}</span></button>
       ) : null}
-      <button data-act="newgame">{P ? 'ก่อตั้งบริษัทใหม่' : 'เริ่มเกม'}<span>{P ? 'เลือกช่องว่างเพื่อเก็บบริษัทเดิมไว้' : 'ตั้งชื่อ เลือกเงินทุน และทีมแรก'}</span></button>
+      <button data-act="newgame">{P ? 'ก่อตั้งบริษัทใหม่' : 'เริ่มเกม'}<span>{P ? T.slots >= T.nSlot ? 'ครบทุกช่องแล้ว ต้องเลือกช่องที่จะเขียนทับ' : 'เลือกช่องว่างเพื่อเก็บบริษัทเดิมไว้' : 'ตั้งชื่อ เลือกเงินทุน และทีมแรก'}</span></button>
       <button data-ss="open">Side Story<span>8 ตำแหน่ง เล่นแยกจากเกม CEO ไม่มีผลต่อกัน</span></button>
       <button data-act="howto">วิธีเล่น<span>อ่าน 1 นาทีก่อนเริ่ม</span></button>
       <button data-go="codex">คลังความรู้<span>ปลดล็อกแล้ว {cards}/{T.nCards} ใบ</span></button>

@@ -59,6 +59,28 @@ export const trustCap = (trust: number): number => (trust >= 25 ? 0.95 : 0.25 + 
 /** Cheaper than the budget helps up to 20% below it; under 60% the client doubts we can deliver (SG-02). */
 export const priceAppeal = (p: number): number => (p >= 1 ? 0 : 0.1 * Math.min(1, (1 - p) / 0.2)) - Math.max(0, 0.6 - p);
 
+/** Clients from this budget up never pay more than 30% before work starts (audit 2026-12-24 SG-01, 2026-12-25 BL2-07). */
+export const BIG_CLIENT = 900_000;
+
+/**
+ * What pulled a lost proposal down, worst first; empty when it was a good offer and another company
+ * was simply chosen (audit 2026-12-25 UI2-17: the pop-up always gave the same reasons).
+ */
+export function lossReasons(x: { fit: number; price: number; budget: number; facts: number; factsTotal: number; knowsValue: boolean; trust: number }): string[] {
+  const p = x.price / x.budget, out: string[] = [];
+  if (x.fit < 0.8) out.push('ขอบเขตที่เสนอไม่ตรงกับ Pain จริงของลูกค้า');
+  if (p > 1) out.push(`ราคาเกินงบ ${Math.round((p - 1) * 100)}%${x.knowsValue ? '' : ' โดยที่ลูกค้ายังไม่เห็นมูลค่า'}`);
+  if (p < 0.6) out.push('ราคาต่ำมากจนลูกค้าไม่มั่นใจว่าจะส่งมอบได้');
+  if (x.facts / x.factsTotal < 0.6) out.push(`รู้ข้อมูลลูกค้าน้อยเกินไป (รู้ ${x.facts}/${x.factsTotal} เรื่อง)`);
+  if (x.trust < 40) out.push('ลูกค้ากลุ่มนี้ยังไม่ไว้ใจชื่อเสียงของบริษัท');
+  return out;
+}
+
+/** lossReasons of a deal, with what the client's segment thinks of us. */
+export function whyLost(d: { opt?: string; price: number; facts: string[] }, c: { budget: number; facts: object; options: { id: string; fit: number }[] }, trust: number): string[] {
+  return lossReasons({ fit: c.options.find((o) => o.id === d.opt)?.fit ?? 1, price: d.price, budget: c.budget, facts: d.facts.length, factsTotal: Object.keys(c.facts).length, knowsValue: d.facts.includes('value'), trust });
+}
+
 /** Bonuses add up to this much at most, each one worth less than the one before (audit 2026-12-25 SG2-01). */
 export const BONUS_MAX = 0.25;
 export const softBonus = (b: number): number => (b <= 0 ? b : BONUS_MAX * (1 - Math.exp(-b / BONUS_MAX)));
@@ -174,6 +196,17 @@ export function closeChance(d: PipeDeal): number {
 /** Weighted pipeline: each open deal's value (price, else the client's budget) × its close chance. */
 export const weightedPipeline = (deals: readonly PipeDeal[], clients: Readonly<Record<string, { budget: number } | undefined>>): number =>
   deals.filter((d) => closeChance(d) && clients[d.id]).reduce((a, d) => a + (d.price || clients[d.id]!.budget) * closeChance(d), 0);
+
+/**
+ * The client the company leans on most: its project's revenue against everything earned in the last
+ * 12 months, subcontract, MA and other income included (audit 2026-12-25 UI2-03: only project revenue
+ * was counted, so one small project looked like 100%). Projects finished before that do not count.
+ */
+export function topClient(s: { month: number; hist: readonly { m: number; rev: number }[]; deals: readonly { id: string; doneM?: number; proj?: { rec?: number } | null }[] }): { id: string; share: number } | null {
+  const from = s.month - 12, all = s.hist.filter((h) => h.m >= from).reduce((a, h) => a + h.rev, 0);
+  const top = s.deals.filter((d) => (d.proj?.rec ?? 0) > 0 && (d.doneM ?? s.month) >= from).sort((a, b) => b.proj!.rec! - a.proj!.rec!)[0];
+  return top && all > 0 ? { id: top.id, share: Math.min(1, top.proj!.rec! / all) } : null;
+}
 
 /**
  * MEDDPICC checklist of a deal (legacy `medd`): Metrics, Economic buyer, Decision criteria,

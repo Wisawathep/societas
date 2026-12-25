@@ -14,7 +14,7 @@ import { whtRate } from './tax';
 import { outflow, type MonthClose, type Receivable, type YearRow } from './finance';
 import { burnoutDue, lateInvoice } from './events';
 import { investXp } from './org';
-import { activeDeals, avgMorale, closeOut, misfit, type Client, type Deal, type Ma } from './projects';
+import { activeDeals, avgMorale, closeOut, misfit, type Client, type Deal, type Ma, projectV } from './projects';
 import { MONTH_XP, growSkill, pickLeaver } from './people';
 import { repSegment } from './reputation';
 import type { Employee, GameState } from './state';
@@ -76,17 +76,21 @@ export function moraleDelta(s: GameState, p: Employee, act: readonly Deal[]): nu
   return (pd ? (pd.proj!.ot ? -8 : 1) : p.as === 'train' ? 3 : p.as === 'sales' ? 0 : -2) + office + teach - (p.tr === 'ย้ายงานบ่อย' ? 2 : 0);
 }
 
-/** Tenure, billable months and morale for everyone; returns utilization (people on billable work). */
+/** People on billable work: on a project that moves this month. One with only an account manager stands still (audit 2026-12-25 UI2-02). */
+export function billable(s: GameState, act: readonly Deal[]): { busy: number; util: number } {
+  const moving = new Set(act.filter((d) => projectV(s, d) > 0).map((d) => d.id)), busy = s.team.filter((p) => moving.has(p.as ?? '')).length;
+  return { busy, util: s.team.length ? Math.round((busy / s.team.length) * 100) : 0 };
+}
+/** Tenure, billable months and morale for everyone; returns utilization. */
 export function teamMonth(s: GameState, act: readonly Deal[]): { busy: number; util: number } {
-  const ds = s.team.map((p) => moraleDelta(s, p, act));
+  const ds = s.team.map((p) => moraleDelta(s, p, act)), use = billable(s, act);
   s.team.forEach((p, i) => {
     const pd = act.find((d) => d.id === p.as);
     p.tm = num(p.tm) + 1;
     if (pd) p.bm = num(p.bm) + 1;
     p.m = clamp(p.m + ds[i]!, 0, 100);
   });
-  const busy = s.team.filter((p) => act.some((d) => d.id === p.as)).length;
-  return { busy, util: s.team.length ? Math.round((busy / s.team.length) * 100) : 0 };
+  return use;
 }
 
 /** OT is per month; people on a finished project go back to the bench. */

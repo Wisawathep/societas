@@ -129,7 +129,8 @@ describe('HR matches the build before the port (legacy/index.v10.html)', () => {
     for (let n = 0; n < 24; n++) {
       const s = company(r, base);
       s.cash += 5_000_000; // a bonus the company cannot pay is not offered (audit 2026-12-25 FN2-05)
-      both(L, OLD, NEW, s, n, (x) => x.annualReview!()); // the review pop-up itself
+      both(L, OLD, NEW, s, n, (x) => x.annualReview!(), 
+        (o) => { o.modal = o.modal.replace(' class="kvt"', '').replace(/· การ์ดความรู้ \d+/, ''); }); // readable on a phone, same card count as the table above it (audit 2026-12-25 UI2-01, UI2-18) // the review pop-up itself
       for (const raise of [0, 3, 5, 8]) for (const bonus of [0, 0.5, 1, 2]) {
         both(L, OLD, NEW, s, n, (x) => {
           x.annualReview!();
