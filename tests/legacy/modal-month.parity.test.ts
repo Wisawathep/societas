@@ -35,7 +35,7 @@ function company(r: Rng, base: any) {
     if (d.stage === 'won') { d.proj.effort += 400; if (d.id === 'startup' || d.id === 'district') d.stage = 'lead'; }
   }
   for (const p of s.team) if (p.as === 'startup' || p.as === 'district') p.as = '';
-  if (r() < 0.6) s.deals.push({ gcrEv: 1, id: 'gov', stage: 'bid', decide: s.month, way: pick(r, ['self', 'self']), price: pick(r, [1600000, 2000000, 2300000]), qual: ri(0, 1), facts: ['req', 'crit', 'ref', 'pay', 'fine', 'bond', 'mig'].filter(() => r() < 0.6), meet: 0 });
+  if (r() < 0.6) s.deals.push({ gcrEv: 1, id: 'gov', stage: 'bid', decide: s.month, way: pick(r, ['self', 'self']), price: pick(r, [1600000, 2000000, 2300000]), qual: ri(1, 1), /* SG2-06 */ facts: ['req', 'crit', 'ref', 'pay', 'fine', 'bond', 'mig'].filter(() => r() < 0.6), meet: 0 });
   if (r() < 0.1) s.blk = { until: s.month + 2 };
   s.evSeen = { resign: s.month + 5 }; // who resigns depends on the person now, with its own chance (audit 2026-12-24 PH-04)
   return s;
@@ -93,6 +93,7 @@ describe('month-end summary matches the v10 build', async () => {
         S.mail = (S.mail ?? []).filter((x: { from: string }) => x.from !== 'CFO').map((x: object) => ({ ...x, id: '' }));
         for (const k of ['cards', 'unread', 'queue', 'chist']) if (S[k]) S[k] = S[k].filter((x: string) => x !== 'scenario');
         delete S.fneg; delete S.mailN;
+        if (S.team.length <= 4) delete S.outc?.ops; // a small team fully booked is no waste (audit 2026-12-24 PH-20)
         delete S.used; for (const c of S.market) c.n = ''; delete S.evSeen; // a worn-out team is remembered for 3 months now (audit 2026-12-24 PH-01)
       }
       expect(b.S, `state ${i}`).toEqual(a.S);
@@ -113,7 +114,8 @@ describe('month-end summary matches the v10 build', async () => {
     const html = (h: string) => { const d = L.ev<any>('document.createElement("div")'); d.innerHTML = h; return (d.innerHTML as string).replace(/&nbsp;/g, ' '); };
     for (let i = 0; i < 300; i++) {
       const s = company(r, base);
-      s.deals = [{ id: 'gov', stage: 'bid', decide: s.month, way: pick(r, ['self', 'self']), price: pick(r, [900000, 1600000, 2000000, 2300000]), qual: pick(r, [0, 1]), facts: ['req', 'crit', 'ref', 'pay', 'fine', 'bond', 'mig'].filter(() => r() < 0.6), meet: 0 }];
+      s.deals = [{ id: 'gov', stage: 'bid', decide: s.month, way: pick(r, ['self', 'self']), price: pick(r, [900000, 1600000, 2000000, 2300000]), qual: pick(r, [1, 1]), // a bid without the extra effort scores 6 less now (audit 2026-12-25 SG2-06)
+        facts: ['req', 'crit', 'ref', 'pay', 'fine', 'bond', 'mig'].filter(() => i % 10 && r() < 0.6), meet: 0 }];
       s.hist = [{ rev: pick(r, [0, 500000, 5000000]) }];
       if (r() < 0.3) s.deals.push({ id: 'district', stage: 'won', wonM: s.month, price: 3000000, facts: [] });
       L.ev(`CLIENTS.gov.w=${pick(r, [0.5, 1, 1])}`);

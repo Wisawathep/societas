@@ -122,7 +122,7 @@ export interface GovQualityInput {
 }
 /** Our technical score before the cap (legacy q0 in govResult). */
 export const govQuality = (x: GovQualityInput): number =>
-  52 + x.qual * 12 + Math.min(6, x.facts) * 2.5 + (x.govFocus ? 8 : 0) + (x.sa ? 6 : 0) + (x.pm ? 4 : 0) + (x.ux ? 3 : 0) + (x.hasReference ? 4 : 0) + (x.org ?? 0);
+  46 + (x.qual ? 6 + x.qual * 12 : 0) + Math.min(6, x.facts) * 2.5 + (x.govFocus ? 8 : 0) + (x.sa ? 6 : 0) + (x.pm ? 4 : 0) + (x.ux ? 3 : 0) + (x.hasReference ? 4 : 0) + (x.org ?? 0);
 
 export interface BidInput {
   price: number; budget: number; nComp: number;

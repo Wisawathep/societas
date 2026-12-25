@@ -293,7 +293,7 @@ export function closeFilings(s: GameState, c: Close) {
     const extra = extraSum(lateCharges(f, forced)), T = TAX_FORMS[f.k];
     s.cash -= f.amt + extra; c.cost += extra;
     c.lines.push([forced ? `${AGENCY[T.agency].name}อายัดบัญชีและหัก ${T.code} ของ ${filingPeriod(f)} ที่ค้างเกิน ${COLLECT_AFTER} เดือน` : `สำนักงานบัญชียื่นและจ่าย ${T.code} ของ ${filingPeriod(f)}`, -(f.amt + extra)]);
-    if (extra) c.lines.push([`  ในนี้เป็นเงินเพิ่ม เบี้ยปรับ และค่าปรับ ${extra.toLocaleString('th-TH')} ฿ หักเป็นรายจ่ายทางภาษีไม่ได้`, 0]);
+    if (extra) c.lines.push([`  ในนี้เป็นเงินเพิ่ม เบี้ยปรับ และค่าปรับ ${extra.toLocaleString('th-TH')} ฿${f.k === 'sso' ? '' : ' หักเป็นรายจ่ายทางภาษีไม่ได้'}`, 0]);
     settle(s, f, extra);
   };
   for (const f of openReturns(s).filter((f) => f.due <= s.month)) {

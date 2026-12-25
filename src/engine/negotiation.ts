@@ -59,7 +59,7 @@ export function negotiationOptions(s: GameState, d: Deal, c: Client, b: Batna): 
   const known = (d.facts ?? []).includes('value') ? 'known' : 'unknown';
   if (d.id === 'startup') {
     const [fr, fh] = NEG.startupFirm[known];
-    return NEG.startup.map((o) => o.map((x) => fill(x, { firmRisk: fr, firmHint: fh })) as Opt);
+    return NEG.startup.filter(([k]) => !(k === 'trade' && !tradeTerm(d, c))).map((o) => o.map((x) => fill(x, { firmRisk: fr, firmHint: fh })) as Opt);
   }
   const [fr, fh] = NEG.otherFirm[known], dep = tradeTerm(d, c);
   const pct = Math.round(Number(d.ask) * 100);

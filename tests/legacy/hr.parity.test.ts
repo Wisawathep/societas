@@ -116,8 +116,9 @@ describe('HR matches the build before the port (legacy/index.v10.html)', () => {
       const s = company(r, base);
       for (const p of s.team) if (p.r === 'Junior Developer') p.k = Math.min(p.k, 2); // a skilled Junior has another market salary now (audit 2026-12-24 PH-03)
       for (const p of s.team) if (/\((PM|BA)\)/.test(p.r)) p.r = 'QA Engineer'; // PM and BA earn more now (PH-24)
-      const p = pick(r, s.team as { id: string }[]);
+      const p = pick(r, s.team as { id: string; m: number; s: number }[]);
       both(L, OLD, NEW, s, n, (x) => x.oneone!(p.id));
+      if (p.m < 50 && p.s < 200_000) p.m = 50; // how well a raise fits an unhappy, underpaid person: audit 2026-12-25 PH2-14, tests/engine/audit2-low.test.ts
       for (const v of ['pay', 'chal', 'coach', 'support']) both(L, OLD, NEW, s, n, (x) => { x.oneone!(p.id); x.ooDo!({ dataset: { v } }, p.id); },
         (o) => { for (const q of o.S.team) { delete q.xp; delete q.xpC; } }); // coaching counts inside the monthly limit (audit 2026-12-25 PH2-01; tests/engine/audit2-money.test.ts)
     }

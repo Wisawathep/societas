@@ -61,7 +61,9 @@ export const hrd = (s: GameState) => s.hrd as Hrd | undefined;
 export const idpOf = (p: Employee) => p.idp as CareerPlan | undefined;
 export const trackOf = (p: Employee) => p.trk as CareerTrack | undefined;
 /** The track this person would choose; the CEO learns it in a 1:1. */
-export const wants = (p: Employee): CareerTrack => (seedOf(p) % 5 < 3 ? 'spec' : 'mgmt');
+export const wants = (p: Employee): CareerTrack => (p.want as CareerTrack | undefined) ?? (seedOf(p) % 5 < 3 ? 'spec' : 'mgmt');
+/** A Junior becomes a Senior and still wants the same career (audit 2026-12-25 PH2-09: the new title changed the wish). */
+export function toSenior(p: Employee) { p.want = wants(p); p.r = 'Senior Developer'; }
 export const wantKnown = (p: Employee) => typeof p.oo === 'number';
 export const careerTitle = (p: Employee) => { const t = trackOf(p); return t ? CAREERS.tracks[t].title : ''; };
 /** What a person says about it in a 1:1. */

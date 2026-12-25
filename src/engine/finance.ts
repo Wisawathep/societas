@@ -191,6 +191,12 @@ interface Invoice { no: number; st: string; pm?: number; [k: string]: unknown }
 
 const findDeal = (s: GameState, id: string) => s.deals.find((d) => d.id === id) as Record<string, unknown> | undefined;
 
+/** What the client's invoice still brings in, before VAT: less once part of it was sold (audit 2026-12-25 FN2-07). */
+export function invoiceLeft(s: GameState, v: { no: number; net: number }): { a: number; sold: boolean } {
+  const r = (s.recv as Receivable[]).find((x) => x.no === v.no);
+  return { a: r ? r.a : v.net, sold: !!r?.fac };
+}
+
 /** Collect receivables due this month (legacy "receivables" block). */
 export function collectReceivables(s: GameState, c: MonthClose) {
   const recv = s.recv as Receivable[];
@@ -566,7 +572,7 @@ export function closeFinance(s: GameState, gameLength: number, hooks: CloseHooks
 export interface Inflow { m: number; a: number }
 export interface ForecastRow { m: number; rin: number; ein: number; out: number; end: number }
 
-interface MaContract { fee: number; until: number }
+interface MaContract { fee: number; until: number; from?: number }
 
 /**
  * Cash forecast for the next n months (legacy `forecast`). Project milestone estimates are
@@ -584,7 +590,7 @@ export function forecast(s: GameState, n = 6, est: Inflow[] = [], plan: Inflow[]
     const inMonth = recv.filter((r) => (i === 0 ? r.m <= m : r.m === m));
     const rin = inMonth.reduce((a, r) => a + r.a + (r.v || 0), 0);
     const ein = est.filter((e) => e.m === m).reduce((a, e) => a + e.a, 0);
-    const ma = ((s.ma as (MaContract & { id?: string })[] | undefined) ?? []).filter((x) => x.fee > 0 && x.until >= m - 1 && m > s.month);
+    const ma = ((s.ma as (MaContract & { id?: string })[] | undefined) ?? []).filter((x) => x.fee > 0 && x.until >= m - 1 && num(x.from) < m && m > s.month);
     // review logic.md L4: MA clients on e-WHT withhold 1%; input VAT, scheduled tax, OD interest,
     // the April audit fee and a CIT refund are all known in advance
     const wht = (x: { id?: string }) => (findDeal(s, String(x.id))?.ewht && ewhtOn(m) ? CFG.WHT_E : CFG.WHT_PRIVATE);

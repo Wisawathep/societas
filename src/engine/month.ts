@@ -14,7 +14,8 @@ import { whtRate } from './tax';
 import { outflow, type MonthClose, type Receivable, type YearRow } from './finance';
 import { burnoutDue, lateInvoice } from './events';
 import { investXp } from './org';
-import { activeDeals, avgMorale, closeOut, misfit, type Client, type Deal, type Ma, projectV } from './projects';
+import { LIB } from './library';
+import { activeDeals, avgMorale, closeOut, misfit, type Client, type Deal, type Ma, projectV, runningMa } from './projects';
 import { MONTH_XP, growSkill, pickLeaver } from './people';
 import { repSegment } from './reputation';
 import type { Employee, GameState } from './state';
@@ -45,7 +46,7 @@ export const randInt = (rng: Rng, a: number, b: number) => a + Math.floor(rng() 
 
 /** Bill every paid MA contract (revenue now, receivable next month) and roll the SLA incident. */
 export function billMaintenance(s: GameState, c: MonthClose, e: MonthEnv) {
-  for (const m of (s.ma as Ma[]).filter((x) => x.fee > 0)) {
+  for (const m of runningMa(s).filter((x) => x.fee > 0)) {
     const cl = e.client(m.id)!;
     const w = whtRate(cl.type, !!deal(s, m.id)?.ewht, s.month);
     // work nobody did is not paid (audit 2026-12-24 PH-07)
@@ -168,10 +169,10 @@ export function startupBust(s: GameState, e: Pick<MonthEnv, 'rng' | 'client'>, l
   return true;
 }
 
-/** People on sales count 1 (BA and AM count 2), capped at 3; subcontracted staff don't sell. */
+/** People on sales count 1 (BA and AM count 2), less the time spent on the code library (audit 2026-12-25 PH2-14), capped at 3; subcontracted staff don't sell. */
 export const salesPower = (s: GameState) => {
   const sub = s.sub as { ids?: string[] } | null | undefined;
-  return Math.min(3, s.team.filter((p) => p.as === 'sales' && !(sub && (sub.ids ?? []).includes(p.id))).reduce((a, p) => a + (p.r === 'Business Analyst (BA)' || p.r === 'Account Manager' ? 2 : 1), 0));
+  return Math.min(3, s.team.filter((p) => p.as === 'sales' && !(sub && (sub.ids ?? []).includes(p.id))).reduce((a, p) => a + (p.r === 'Business Analyst (BA)' || p.r === 'Account Manager' ? 2 : 1) * (s.libOwn === p.id ? 1 - LIB.time : 1), 0));
 };
 
 const OPEN = ['lead', 'qual', 'met', 'proposed', 'tor', 'prep', 'bid'];
@@ -207,8 +208,8 @@ export function phase2Offers(s: GameState, e: Pick<MonthEnv, 'rng' | 'dirOn'>, p
 // ---------- outcome scores ----------
 
 /** Outcome scores (finance runway, utilization, morale) and the low-runway month count. */
-/** Everyone booked is no waste in a team of up to 4 that works no overtime (audit 2026-12-24 PH-20). */
-const fullButFine = (s: GameState, util: number) => util > 90 && s.team.length <= 4 && !activeDeals(s).some((d) => d.proj!.ot);
+/** Everyone booked is no waste in a team of up to 4 that works no overtime (audit 2026-12-24 PH-20); the switch is off again by now, `otM` remembers it (audit 2026-12-25 PH2-10). */
+const fullButFine = (s: GameState, util: number) => util > 90 && s.team.length <= 4 && !deals(s).some((d) => d.otM === s.month || d.proj?.ot);
 
 export function scoreOutcomes(s: GameState, util: number, outc: (k: string, v: number) => void) {
   const o = outflow(s), rw = o ? s.cash / o : 9;
@@ -266,7 +267,7 @@ export interface EventPick { k: string; t?: unknown }
 export function drawEvent(s: GameState, e: Pick<MonthEnv, 'rng' | 'client'>, xev: Readonly<Record<string, ExtraEvent>>) {
   if (s.event) return;
   const pool: string[] = [];
-  const star = s.team.slice().sort((a, b) => b.k - a.k)[0];
+  const star = s.team.filter((p) => !p.leaving).sort((a, b) => b.k - a.k)[0]; // who has resigned is not poached (audit 2026-12-25 PH2-11)
   const st = deal(s, 'startup');
   if (star && s.month >= 3 && !(s.poached && s.month - num(s.poachM) < 12)) pool.push('poach');
   // change requests on government contracts are a different event (govcr; review 2026-12-22 LG-16)

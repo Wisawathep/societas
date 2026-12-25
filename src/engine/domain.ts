@@ -189,7 +189,7 @@ export function domainMonth(s: GameState, lines: [string, number][], e: DomainEn
       if (!d.dk || p.done < p.effort * DOMAIN.missAt) continue;
       const x = Math.max(0.5, Math.round(p.effort * DOMAIN.miss * d.dk * 2) / 2);
       p.effort += x; d.dk = 0;
-      say(`${e.projName(d.id)}: เพิ่งรู้เรื่องเฉพาะของธุรกิจ${DOMAINS[k]!.n}ระหว่างทำ เช่น ${DOMAINS[k]!.law[0]![0]} งานเพิ่มเล็กน้อย ${x} แต้ม`);
+      say(`${e.projName(d.id)}: เพิ่งรู้เรื่องเฉพาะของธุรกิจ${DOMAINS[k]!.n} ระหว่างทำ เช่น ${DOMAINS[k]!.law[0]![0]} งานเพิ่มเล็กน้อย ${x} แต้ม`);
       e.learn('domres');
     } else if (!d.dx) {
       d.dx = 1;

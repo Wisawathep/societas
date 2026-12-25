@@ -4,7 +4,9 @@
 //   saves/meta     = { cur: slot number in use }
 // Pure (no DB access) so it can be tested; src/platform/saves.ts does the I/O.
 import roleMap from '../content/legacy/ROLE_MAP.json';
-import type { GameState } from './state';
+import type { Employee, GameState } from './state';
+import { toSenior } from './careers';
+import { PROMOTE } from './people';
 
 export const NSLOT = 5;
 export const slotPath = (n: number) => `saves/slot${n}`;
@@ -44,6 +46,8 @@ export const parseState = (raw: string | undefined | null): GameState | null => 
   try { s = JSON.parse(raw); } catch { return null; }
   if (!s || s.v !== 2 || !s.profile) return null;
   migrateRoles(s as never);
+  // Juniors who grew past the role before the PH-03 rule are Seniors too (audit 2026-12-25 PH2-14)
+  for (const p of (s.team ?? []) as Employee[]) if (p.r === 'Junior Developer' && p.k >= PROMOTE) toSenior(p);
   if (!s.plans) s.plans = [{ strat: 'diff', gm: 40, rev: 400000, swot: {}, v: 1, m: 1 }];
   return s;
 };
