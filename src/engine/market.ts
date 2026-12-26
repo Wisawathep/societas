@@ -32,12 +32,20 @@ export function tenderEffort(budget: number, month: number, rng: Rng): { eff: nu
   return { eff, hid: Math.round(eff * h) };
 }
 
-interface PhaseClient { type?: string; budget: number; options: { effort: number; [k: string]: unknown }[]; rate0?: number }
-/** A returning client's next phase: budget and work shrink together, and its price per point stays near the first job's. */
-export function nextPhase<C extends PhaseClient>(c: C, rng: Rng): Pick<PhaseClient, 'budget' | 'options' | 'rate0'> {
+interface PhaseClient { type?: string; budget: number; options: { effort: number; [k: string]: unknown }[]; /** Price per point of the first job. */ rate0?: number; /** Month `rate0` was agreed, and month this budget is from. */ rate0M?: number; rateM?: number }
+/**
+ * A returning client's next phase: budget and work shrink together, and its price per point stays
+ * near the first job's, in the prices of the year. It used to stay at the first job's price for
+ * ever while wages rose 4% a year, so from year 7, when most work comes from returning clients,
+ * nearly every job lost money (audit 2026-12-24 BL-04). `since`: month the last job was signed.
+ */
+export function nextPhase<C extends PhaseClient>(c: C, rng: Rng, month = 1, since = month): Pick<PhaseClient, 'budget' | 'options' | 'rate0' | 'rate0M' | 'rateM'> {
   const size = 0.5 + rng() * 0.6, rate = 0.95 + rng() * 0.15, full = Math.max(...c.options.map((o) => o.effort));
-  const rate0 = c.rate0 ?? c.budget / full;
-  const options = c.options.map((o) => ({ ...o, effort: Math.max(5, Math.round(o.effort * size)) }));
-  const cap = rate0 * 1.2 * Math.max(...options.map((o) => o.effort));
-  return { rate0, options, budget: Math.max(50_000, Math.round(Math.min(c.budget * size * rate, cap, c.type === 'govs' ? DIRECT_AWARD_MAX : Infinity) / 10_000) * 10_000) };
+  const grown = (from: number) => priceIndex(month) / priceIndex(Math.min(from, month));
+  const rateM = c.rateM ?? since, rate0 = c.rate0 ?? c.budget / full, rate0M = c.rate0M ?? rateM;
+  const efforts = (x: number) => c.options.map((o) => ({ ...o, effort: Math.max(5, Math.round(o.effort * x)) }));
+  let options = efforts(size), budget = Math.min(c.budget * size * rate * grown(rateM), rate0 * grown(rate0M) * 1.2 * Math.max(...options.map((o) => o.effort)));
+  // the limit for a direct award does not rise with prices: the agency buys less work instead
+  if (c.type === 'govs' && budget > DIRECT_AWARD_MAX) { options = efforts(size * DIRECT_AWARD_MAX / budget); budget = DIRECT_AWARD_MAX; }
+  return { rate0, rate0M, rateM: month, options, budget: Math.max(50_000, Math.round(budget / 10_000) * 10_000) };
 }
