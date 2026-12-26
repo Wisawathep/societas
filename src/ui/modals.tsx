@@ -23,6 +23,7 @@ import TAGS from '../content/tags.json';
 import { useDraft } from './drafts';
 import { GovResults, type GovResult } from './GovResult';
 import { Html } from './Html';
+import { Guard } from './Crash';
 import { DocPaper, type DocBlock } from './DocPaper';
 import { onModal } from './audio/scene';
 import { PlanForm, SetupPlan, SetupProfile, SetupTeam, type Plan, type Setup1, type Setup3 } from './Setup';
@@ -859,6 +860,10 @@ let cardOpen: string | null = null;
 /** Setup step 1 was sent on without a company name. */
 let nameMissing = false;
 
+/** The pop-up with its crash message; a new tick at each drawing tries a broken one again. */
+let tick = 0;
+const page = (v: ModalView) => <Guard where={`หน้าต่าง ${v.k}`} tick={++tick}><View v={v} /></Guard>;
+
 /** Called by legacy modal() on every pop-up: drops the previous React view, then draws `v` in `el`. */
 export function modal(el: HTMLElement | null, v?: ModalView) {
   root?.unmount();
@@ -867,14 +872,14 @@ export function modal(el: HTMLElement | null, v?: ModalView) {
   if (!el || !v) return;
   root = createRoot(el); cur = v;
   const r = root;
-  flushSync(() => r.render(<View v={v} />));
+  flushSync(() => r.render(page(v)));
 }
 
 /** Draw the open pop-up again from the current state; fields the player filled in stay. */
 export function redraw() {
   if (!root || !cur) return;
   const r = root, v = cur;
-  flushSync(() => r.render(<View v={v} />));
+  flushSync(() => r.render(page(v)));
 }
 
 /**

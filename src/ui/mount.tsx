@@ -33,6 +33,7 @@ import { startSound } from './audio/scene';
 import { watchFocus } from './focus';
 import { watchMotion } from './motion';
 import { SaveAlert } from './SaveAlert';
+import { Guard, watchCrash } from './Crash';
 import { LogMini, Market, Receivables, Stats, Team } from './Hq';
 
 const SCREENS: [id: string, node: ReactNode][] = [
@@ -87,10 +88,14 @@ const SCREENS: [id: string, node: ReactNode][] = [
   ['sbProg', <SbProgress />],
 ];
 
+/** Ornaments: a crash there leaves a gap, not a message. */
+const QUIET = new Set(['ceoPor', 'cutinR', 'city', 'tcity', 'hcity', 'logtw', 'achtw', 'cbCo', 'sbYM', 'sbMon', 'sbPips', 'sbApN', 'sbProg', 'ap', 'mailPop']);
+
 export function mountScreens() {
+  watchCrash();
   for (const [id, node] of SCREENS) {
     const el = document.getElementById(id);
-    if (el) createRoot(el).render(node);
+    if (el) createRoot(el).render(<Guard where={id} quiet={QUIET.has(id)}>{node}</Guard>);
   }
   watchFocus();
   watchMotion();
@@ -100,7 +105,7 @@ export function mountScreens() {
 export function mountSound() {
   for (const id of ['setR', 'setT']) {
     const el = document.getElementById(id);
-    if (el) createRoot(el).render(<SoundControl />);
+    if (el) createRoot(el).render(<Guard where={id} quiet><SoundControl /></Guard>);
   }
   startSound();
 }
