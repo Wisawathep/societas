@@ -4,8 +4,13 @@ import './legacy/style.css';
 import './index.css';
 import body from './legacy/body.html?raw';
 import { mountScreens, mountSound } from './ui/mount';
+import { bootCrash } from './ui/Crash';
 
 document.body.insertAdjacentHTML('afterbegin', body);
-mountScreens();
-mountSound();
-await import('virtual:legacy-game');
+try {
+  mountScreens();
+  mountSound();
+  await import('virtual:legacy-game');
+} catch (e) {
+  bootCrash(e);
+}

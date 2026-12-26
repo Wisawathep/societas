@@ -226,6 +226,13 @@ seeded game; first recorded from legacy v9.1).
   each cut-in).
 - `src/ui/SoundControl.tsx`: on/off and volumes, kept in `localStorage` (not in the game save).
 
+## When something breaks
+
+`src/ui/Crash.tsx`: every React screen and pop-up is wrapped in `Guard`, so a crash stays in that
+screen and is tried again at the next change of the game (`QUIET` in `mount.tsx` lists the ornaments that
+leave a gap instead of a message). Errors in legacy actions show a notice with a reload button; only
+code mistakes count (`isBug`), not refused requests. A game that cannot start shows a full page.
+
 ## Tests
 
 - `npm test`: engine unit tests and parity tests (`tests/legacy/oracle.ts` runs the frozen
