@@ -78,6 +78,24 @@ describe('jobs and prices over the years', () => {
     }
   });
 
+  it('a returning client pays the prices of the year, at the rate of its first job (BL-04)', () => {
+    const r = mulberry32(3), at = (month: number) => {
+      let x = 0; for (let k = 0; k < 200; k++) { const c = nextPhase({ budget: 1_800_000, options: [{ effort: 60 }] }, r, month, 1); x += c.budget / c.options[0]!.effort / 200; } return x;
+    };
+    expect(at(1) / 30_000).toBeCloseTo(1.02, 1);
+    expect(at(97) / at(1)).toBeCloseTo(priceIndex(97), 1);
+    // over a chain of phases the rate keeps to 1.2 times the first job's in today's money, with no price rise counted twice
+    let c: Parameters<typeof nextPhase>[0] = { budget: 1_800_000, options: [{ effort: 60 }] };
+    for (let m = 13; m <= 109; m += 12) { c = nextPhase(c, r, m, 1); if (c.budget > 60_000) expect(c.budget / c.options[0]!.effort).toBeLessThan(30_000 * priceIndex(m) * 1.25); }
+    // an old save: the rate of the first job is there, its month is not
+    expect(nextPhase({ budget: 600_000, rate0: 30_000, options: [{ effort: 20 }] }, () => 1, 60, 60).budget).toBeLessThanOrEqual(30_000 * 1.2 * 22);
+  });
+  it('a direct award at the limit buys less work, not cheaper work (BL-04)', () => {
+    const c = nextPhase({ type: 'govs', budget: 480_000, options: [{ effort: 16 }] }, () => 1, 97, 1);
+    expect(c.budget).toBe(500_000);
+    expect(c.budget / c.options[0]!.effort).toBeGreaterThan(30_000 * priceIndex(97) * 0.95);
+  });
+
   it('no next phase from a client whose problem was not solved (BL-01)', () => {
     const d = won('clinic', { doneM: 1, fit: 0.55, proj: { done: 60 } as never }), got: string[] = [];
     const run = (fit: number) => { got.length = 0; d.fit = fit; phase2Offers(co({ deals: [d] }), { rng: () => 0, dirOn: () => false }, (x) => got.push(x.id)); return got.length; };
