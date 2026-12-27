@@ -12,7 +12,8 @@ const $ = (id: string) => document.getElementById(id);
 export function onModal(k: string | null, ok?: boolean) {
   modalKey = k;
   if (k) sound.sfx(k === 'quizAns' ? (ok ? 'correct' : 'wrong') : modalSfx(k));
-  update();
+  // the old pop-up is cleared before the next one is drawn: wait for it, or the music would switch away and back
+  setTimeout(update, 0);
 }
 
 /** Called by CutIn when a cut-in (deal won, bid won, lost, delivered, hired, broke) shows. */

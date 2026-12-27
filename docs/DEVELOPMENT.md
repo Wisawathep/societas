@@ -224,6 +224,8 @@ seeded game; first recorded from legacy v9.1).
   on the first click or key press, never calls `Math.random`), `scene.ts` (watches the page:
   `#v-*`, `#modal`, `#logToast`, `#achToast`; `UI.modal` reports each pop-up view and `CutIn`
   each cut-in).
+- One `<audio>` element per track: scenes that share a track let it play on, and a track that was
+  left goes on from where it stopped (`e2e/music.spec.ts`).
 - `src/ui/SoundControl.tsx`: on/off and volumes, kept in `localStorage` (not in the game save).
 
 ## When something breaks

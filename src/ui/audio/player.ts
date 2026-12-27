@@ -28,6 +28,8 @@ class Player {
   private lastBig = 0;
   private duckEnd = 0;
   private old: Bus[] = [];
+  /** One element per track file, so a track that comes back goes on from where it stopped. */
+  private tracks = new Map<string, HTMLAudioElement>();
   scene = '';
   /** Whether the current scene's track file failed and its synth theme plays instead. */
   get synth() { const f = themeFor(this.scene).file; return !f || this.failed.has(f); }
@@ -79,32 +81,45 @@ class Player {
     this.volumes();
   }
 
-  /** Switches the background music to `scene`, crossfading from the one playing. */
+  /**
+   * Switches the background music to `scene`, crossfading from the one playing. A scene with the same
+   * track file lets it play on, and a track that was left goes on from where it stopped.
+   */
   play(scene: string) {
     if (scene === this.scene) return;
     this.scene = scene; this.emit();
     const c = this.ctx;
     if (!c) return;
-    const old = this.bus, t = c.currentTime;
+    const theme = themeFor(scene), old = this.bus, t = c.currentTime;
+    if (old?.el && old.theme.file === theme.file) { old.scene = scene; old.theme = theme; return; }
     if (old) {
       old.gain.gain.cancelScheduledValues(t); old.gain.gain.setValueAtTime(old.gain.gain.value, t); old.gain.gain.linearRampToValueAtTime(0, t + 1.2);
       old.to = 0; this.old.push(old);
       setTimeout(() => { old.gain.disconnect(); }, 1500);
     }
-    const theme = themeFor(scene), gain = c.createGain();
+    const gain = c.createGain();
     gain.gain.setValueAtTime(0, t); gain.gain.linearRampToValueAtTime(1, t + 1.5);
     gain.connect(this.music);
     const bus: Bus = { scene, gain, theme, next: t + 0.1, n: 0, el: null, fade: 0, to: 1 };
     if (theme.file && !this.failed.has(theme.file)) {
-      const el = new Audio(theme.file);
-      el.loop = true; el.volume = 0;
-      // a missing or blocked file falls back to the scene's synth theme
-      el.addEventListener('error', () => { this.failed.add(theme.file); if (bus.el === el) { bus.el = null; bus.next = 0; } this.emit(); });
+      const el = this.track(theme.file), fading = this.old.find((b) => b.el === el);
+      if (fading) { bus.fade = fading.fade; this.old = this.old.filter((b) => b !== fading); }
       bus.el = el;
       if (this.settings.on) void el.play().catch(() => {});
     }
     this.bus = bus;
     this.timer ??= setInterval(() => this.tick(), 50);
+  }
+
+  private track(file: string): HTMLAudioElement {
+    const had = this.tracks.get(file);
+    if (had) return had;
+    const el = new Audio(file);
+    el.loop = true; el.volume = 0;
+    // a missing or blocked file falls back to the scene's synth theme
+    el.addEventListener('error', () => { this.failed.add(file); this.tracks.delete(file); if (this.bus?.el === el) { this.bus.el = null; this.bus.next = 0; } this.emit(); });
+    this.tracks.set(file, el);
+    return el;
   }
 
   /** Fades and volume of the track files (the synth themes fade with Web Audio gains). */
